@@ -30,7 +30,9 @@ export type Notes = Record<string, Schema>;
  * metadata (default aspect and model, whether a mood is accepted, whether the
  * look is experimental) never depends on probing an option's shape.
  */
-function creativeNotes(): Notes {
+function creativeNotes(options?: { withCamera?: boolean }): Notes {
+  const after =
+    options?.withCamera === false ? "the look" : "the look, shot and lens";
   return {
     look: {
       description:
@@ -40,21 +42,29 @@ function creativeNotes(): Notes {
         LOOKS.map((look) => [
           look.id,
           {
-            acceptsMood: look.acceptsMood,
             clause: look.clause,
             defaultAspect: look.aspect,
+            ...(look.defaultLens !== undefined && {
+              defaultLens: look.defaultLens,
+            }),
             defaultModel: look.model,
+            ...(look.defaultShot !== undefined && {
+              defaultShot: look.defaultShot,
+            }),
             description: look.description,
+            ...(look.exclusions !== undefined && {
+              exclusions: look.exclusions,
+            }),
             experimental: look.experimental === true,
             label: look.label,
+            photographic: look.photographic,
           },
         ])
       ),
       type: "string",
     },
     mood: {
-      description:
-        "Light mood id, appended after the look. null (or --no-mood) drops any mood, including a Series' pinned one. Flat looks refuse a mood",
+      description: `Light mood id, appended after ${after}. null (or --no-mood) drops any mood, including a Series' pinned one. Flat looks refuse a mood`,
       enum: CREATIVE_TAXONOMY.mood.map((mood) => mood.id),
       enumDescriptions: Object.fromEntries(
         CREATIVE_TAXONOMY.mood.map((mood) => [
@@ -67,6 +77,49 @@ function creativeNotes(): Notes {
         ])
       ),
       type: ["string", "null"],
+    },
+  };
+}
+
+/**
+ * Shot and lens properties, in photographers' terms. Taken by generate,
+ * series gen and series run; refused by flat looks.
+ */
+function cameraNotes(scope?: "series"): Notes {
+  const seriesSuffix =
+    scope === "series"
+      ? " (series gen and series run; series create pins look and mood only)"
+      : "";
+  return {
+    shot: {
+      description: `Shot id: where the camera stands, in photographers' terms. Appended after the look${seriesSuffix}. Flat looks refuse a shot`,
+      enum: CREATIVE_TAXONOMY.shot.map((shot) => shot.id),
+      enumDescriptions: Object.fromEntries(
+        CREATIVE_TAXONOMY.shot.map((shot) => [
+          shot.id,
+          {
+            clause: shot.clause,
+            description: shot.description,
+            label: shot.label,
+          },
+        ])
+      ),
+      type: "string",
+    },
+    lens: {
+      description: `Lens id: how the camera sees. Appended after the shot${seriesSuffix}. Flat looks refuse a lens`,
+      enum: CREATIVE_TAXONOMY.lens.map((lens) => lens.id),
+      enumDescriptions: Object.fromEntries(
+        CREATIVE_TAXONOMY.lens.map((lens) => [
+          lens.id,
+          {
+            clause: lens.clause,
+            description: lens.description,
+            label: lens.label,
+          },
+        ])
+      ),
+      type: "string",
     },
   };
 }
@@ -201,6 +254,7 @@ export const COMMAND_NOTES: Record<string, Notes> = {
       type: "boolean",
     },
     ...creativeNotes(),
+    ...cameraNotes(),
   },
   resume: {
     requestId: {
@@ -261,6 +315,7 @@ export const COMMAND_NOTES: Record<string, Notes> = {
       type: "string",
     },
     ...creativeNotes(),
+    ...cameraNotes("series"),
   },
   sheet: {
     cols: {
@@ -305,7 +360,7 @@ export const COMMAND_NOTES: Record<string, Notes> = {
         "What the variations should be (default: the source generation's prompt)",
       type: "string",
     },
-    ...creativeNotes(),
+    ...creativeNotes({ withCamera: false }),
   },
 };
 

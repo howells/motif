@@ -192,7 +192,7 @@ export const COMMAND_PROSE: Record<string, Schema> = {
   },
   sheet: {
     description:
-      "Lay images out on one contact sheet: each cell fitted into a 512 px square on a warm off-white ground, captioned from history (look, mood, cost) or with the filename",
+      "Lay images out on one contact sheet: each cell fitted into a 512 px square on a warm off-white ground, captioned from history (look, shot, lens, mood, cost) or with the filename",
     output: {
       properties: {
         cols: { type: "integer" },

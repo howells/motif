@@ -428,7 +428,7 @@ function idLines(ids: readonly string[]): string[] {
   return lines;
 }
 
-/** The `--help` block: commands by task, then the look and mood ids. */
+/** The `--help` block: commands by task, then the creative direction ids. */
 export function helpTaskList(): string {
   return [
     "Commands, by task:",
@@ -439,7 +439,11 @@ export function helpTaskList(): string {
     "",
     "Looks, a house style added to the prompt: --look <id>",
     ...idLines(LOOKS.map((look) => look.id)),
-    "Moods, the light for looks that take one: --mood <id>",
+    "Shots, where the camera stands: --shot <id>",
+    ...idLines(CREATIVE_TAXONOMY.shot.map((shot) => shot.id)),
+    "Lenses, how the camera sees: --lens <id>",
+    ...idLines(CREATIVE_TAXONOMY.lens.map((lens) => lens.id)),
+    "Moods, the light for photographic looks: --mood <id>",
     ...idLines(CREATIVE_TAXONOMY.mood.map((mood) => mood.id)),
   ].join("\n");
 }

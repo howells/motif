@@ -50,11 +50,15 @@ export interface Generation {
   id: string;
   /** Reference images the run took besides its source, e.g. restyle's --like. */
   references?: string[];
+  /** Lens id, when the run used one. */
+  lens?: string;
   /** Look id, when the run used one. */
   look?: string;
   model: string;
   /** Mood id, when the run used one. */
   mood?: string;
+  /** Shot id, when the run used one. */
+  shot?: string;
   output: string;
   prompt: string;
   resolution: Resolution;
@@ -361,9 +365,11 @@ export function newGeneration(fields: GenerationFields): Generation {
     cost: fields.cost,
     ...(hasText(fields.editedFrom) && { editedFrom: fields.editedFrom }),
     id: generateId(),
+    ...(hasText(fields.lens) && { lens: fields.lens }),
     ...(hasText(fields.look) && { look: fields.look }),
     model: fields.model,
     ...(hasText(fields.mood) && { mood: fields.mood }),
+    ...(hasText(fields.shot) && { shot: fields.shot }),
     output: fields.output,
     prompt: fields.prompt,
     ...(fields.references !== undefined &&

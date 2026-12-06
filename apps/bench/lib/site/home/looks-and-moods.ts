@@ -1,4 +1,4 @@
-import type { LookId, MoodId } from "@howells/motif-sdk";
+import type { LensId, LookId, MoodId, ShotId } from "@howells/motif-sdk";
 
 import { docs } from "./commands";
 import type { Chapter, Command, Entry, ImageRef } from "./types";
@@ -18,6 +18,18 @@ export interface MoodPlate {
   readonly label: string;
   readonly mood: MoodId;
 }
+
+export type CameraPlate =
+  | {
+      readonly image: ImageRef;
+      readonly label: string;
+      readonly shot: ShotId;
+    }
+  | {
+      readonly image: ImageRef;
+      readonly label: string;
+      readonly lens: LensId;
+    };
 
 /** The nine house Looks, in the order the board draws them. */
 export const LOOK_PLATES: readonly LookPlate[] = [
@@ -178,14 +190,62 @@ export const MOOD_PLATES: readonly MoodPlate[] = [
   },
 ];
 
-/** `--look` and `--mood` are flags on any prompt, not commands, so they link
- * to the docs page that lists every Look and Mood. */
+/** One potter prompt, four cameras: two shots and two lenses, each at native 3:2. */
+export const CAMERA_PLATES: readonly CameraPlate[] = [
+  {
+    shot: "wide",
+    label: "Wide",
+    image: {
+      alt: "A potter small in the middle of a whitewashed studio, light falling from a tall window",
+      height: 672,
+      src: "/demo/camera/wide.jpg",
+      width: 1008,
+    },
+  },
+  {
+    shot: "overhead",
+    label: "Overhead",
+    image: {
+      alt: "The potter's hands and wheel photographed straight down from directly above, tools arranged around the floor",
+      height: 672,
+      src: "/demo/camera/overhead.jpg",
+      width: 1008,
+    },
+  },
+  {
+    lens: "85mm",
+    label: "85mm",
+    image: {
+      alt: "The potter's hands shaping the bowl, compressed perspective with the background shelves dissolved in blur",
+      height: 672,
+      src: "/demo/camera/85mm.jpg",
+      width: 1008,
+    },
+  },
+  {
+    lens: "macro",
+    label: "Macro",
+    image: {
+      alt: "Wet clay ridges and slip trails on the side of a spinning bowl filling the frame, the potter's hands behind dissolved in blur",
+      height: 672,
+      src: "/demo/camera/macro.jpg",
+      width: 1008,
+    },
+  },
+];
+
+/** `--look`, `--mood`, `--shot` and `--lens` are flags on any prompt, not
+ * commands, so they link to the docs pages that list them. */
 function lookFlag(look: LookId): Command {
   return { docs: docs("looks-and-moods"), text: `--look ${look}` };
 }
 
 function moodFlag(mood: MoodId): Command {
   return { docs: docs("looks-and-moods"), text: `--mood ${mood}` };
+}
+
+function shotFlag(shot: ShotId): Command {
+  return { docs: docs("shots-and-lenses"), text: `--shot ${shot}` };
 }
 
 /** The nine Look plates in a strip, and the `--look` flag below them. */
@@ -208,11 +268,20 @@ const MOOD_ROW: Entry = {
   figures: MOOD_PLATES.map(({ image, label }) => ({ caption: label, image })),
 };
 
+/** Four Shot and Lens plates under their headline, and a `--shot` flag. */
+const CAMERA_ROW: Entry = {
+  id: "camera",
+  headline: "One prompt, four cameras.",
+  command: shotFlag("overhead"),
+  figures: CAMERA_PLATES.map(({ image, label }) => ({ caption: label, image })),
+};
+
 export const LOOKS_AND_MOODS: Chapter = {
   id: "looks-and-moods",
   title: "Looks and moods",
-  intro: "Nine house styles you can add to any prompt. A mood sets the light.",
+  intro:
+    "Nine house styles you can add to any prompt. A mood sets the light; a shot and a lens set the camera.",
   nav: "Looks",
   tone: "ground",
-  entries: [LOOK_ROW, MOOD_ROW],
+  entries: [LOOK_ROW, MOOD_ROW, CAMERA_ROW],
 };

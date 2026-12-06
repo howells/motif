@@ -299,9 +299,11 @@ export async function finishGeneration(
             ? null
             : output.cost.usd / output.files.length,
         editPaths: run.editPaths,
+        lens: run.creative?.lens,
         look: run.creative?.look,
         model: output.model,
         mood: run.creative?.mood,
+        shot: run.creative?.shot,
         prompt: output.prompt ?? run.basePrompt,
         requireTransparency: run.transparent,
         resolution: run.resolution,
@@ -481,6 +483,8 @@ export async function generateImage(
     ...(mask !== undefined && { mask }),
     ...(markup !== undefined && { markup }),
     ...(hasText(creative?.look) && { look: creative.look }),
+    ...(hasText(creative?.shot) && { shot: creative.shot }),
+    ...(hasText(creative?.lens) && { lens: creative.lens }),
     ...(hasText(creative?.mood) && { mood: creative.mood }),
     ...(ephemeral && { ephemeral }),
   };

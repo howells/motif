@@ -74,6 +74,9 @@ function getStructuredDetails(err: unknown): unknown {
     return {
       availableIds: err.availableIds,
       field: err.field,
+      ...(err.incompatibleFields !== undefined && {
+        incompatibleFields: err.incompatibleFields,
+      }),
       value: err.value,
     };
   }

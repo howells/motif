@@ -39,6 +39,8 @@ export const CARRIED_FIELDS = [
   "duration",
   "rig",
   "look",
+  "shot",
+  "lens",
   "mood",
 ] as const satisfies readonly (keyof TaskInput)[];
 

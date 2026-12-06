@@ -72,6 +72,7 @@ const GENERATION_KEYS: Readonly<
 > = {
   aspect: ["aspect_ratio", "image_size"],
   count: ["num_images"],
+  lens: ["prompt"],
   look: ["prompt"],
   mood: ["prompt"],
   negativePrompt: ["negative_prompt"],
@@ -79,6 +80,7 @@ const GENERATION_KEYS: Readonly<
   prompt: ["prompt"],
   resolution: ["resolution", "image_size"],
   seed: ["seed"],
+  shot: ["prompt"],
   transparent: ["background", "output_format"],
 };
 

@@ -162,7 +162,7 @@ describe("generateImage save flow", () => {
 
     await generateImage(
       "a blue square on white",
-      { output: "hosted.png" },
+      { lens: "85mm", output: "hosted.png", shot: "overhead" },
       null,
       config,
       { format: "json", sanitize: true }
@@ -174,6 +174,14 @@ describe("generateImage save flow", () => {
     const payload: unknown = JSON.parse(jsonLine ?? "{}");
     expect(payload).toMatchObject({
       images: [{ path: actualPath, remoteUrl }],
+    });
+
+    const { loadHistory } = await import("../src/utils/config");
+    const history = await loadHistory();
+    expect(history.generations.at(-1)).toMatchObject({
+      lens: "85mm",
+      output: actualPath,
+      shot: "overhead",
     });
   });
 });

@@ -57,8 +57,8 @@ motif series run "brutalist architecture" --count 6 --dry-run --format json
 
 Errors are JSON on stderr. Exit codes: `2` bad input, `3` authentication, `4` not found, `5` provider failure.
 
-## Series, Looks and Moods
+## Series, Looks, Shots, Lenses and Moods
 
-A Series holds related scenes that share a style and references; read `motif series --help` and the subcommand's help before planning one. A Look (`--look`) is Motif's house register and a Mood (`--mood`) sets its light; list IDs in the schema. A Look can choose its own Model, overriding the Tier. A user's own reusable visual identity belongs in a Series, not a Look.
+A Series holds related scenes that share a style and references; read `motif series --help` and the subcommand's help before planning one. A Look (`--look`) is Motif's house register, a Shot (`--shot`) places the camera, a Lens (`--lens`) sets how it sees, and a Mood (`--mood`) sets the light; list IDs in the schema. A Look can choose its own Model, overriding the Tier. Flat looks (`object`, `surface`, `abstract`, `illustration`) refuse shots, lenses and moods. A user's own reusable visual identity belongs in a Series, not a Look.
 
 For longer Series workflows, read the [Series guide](https://github.com/howells/motif/blob/main/apps/cli/docs/series.md). For Node integration, use the [SDK README](https://github.com/howells/motif/blob/main/packages/motif-sdk/README.md).

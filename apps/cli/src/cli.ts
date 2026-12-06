@@ -165,6 +165,8 @@ export function registerGenerate(program: Command, parseFormat: OutputFormat) {
     )
     // Creative direction
     .option("--look <id>", "House look id, e.g. editorial")
+    .option("--shot <id>", "Shot id, e.g. low-angle")
+    .option("--lens <id>", "Lens id, e.g. 85mm")
     .option("--mood <id>", "Light mood id, e.g. overcast")
     .option("--no-mood", "Drop any mood, including one from stdin JSON")
     // Introspection & history

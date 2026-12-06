@@ -57,11 +57,18 @@ export interface PlanContext {
 }
 
 function creativeOf(input: TaskInput): CreativeDirection | undefined {
-  if (input.look === undefined && input.mood === undefined) {
+  if (
+    input.look === undefined &&
+    input.shot === undefined &&
+    input.lens === undefined &&
+    input.mood === undefined
+  ) {
     return undefined;
   }
   return {
     ...(input.look !== undefined && { look: input.look }),
+    ...(input.shot !== undefined && { shot: input.shot }),
+    ...(input.lens !== undefined && { lens: input.lens }),
     ...(input.mood !== undefined && { mood: input.mood }),
   };
 }
@@ -290,6 +297,9 @@ function withCode(error: unknown, model: string, task: TaskId): MotifError {
     return invalidOption(error.message, {
       available: error.availableIds,
       field: error.field,
+      ...(error.incompatibleFields !== undefined && {
+        incompatibleFields: error.incompatibleFields,
+      }),
       task,
     });
   }
@@ -335,6 +345,7 @@ function planBody(
 const GENERATION_FIELDS: ReadonlySet<CarriedField> = new Set([
   "aspect",
   "count",
+  "lens",
   "look",
   "markup",
   "mask",
@@ -345,6 +356,7 @@ const GENERATION_FIELDS: ReadonlySet<CarriedField> = new Set([
   "references",
   "resolution",
   "seed",
+  "shot",
   "transparent",
 ]);
 
@@ -416,6 +428,8 @@ function generationPlan(
 ): Result<PlanBody, MotifError> {
   const allowed = new Set(GENERATION_FIELDS);
   if (task === "vary") {
+    allowed.delete("shot");
+    allowed.delete("lens");
     allowed.add("image");
   }
   const refused = refuseOthers(input, allowed, model, task);

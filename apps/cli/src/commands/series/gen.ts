@@ -55,6 +55,7 @@ export async function cmdGenerate(
   opts: {
     aspect?: string;
     dryRun?: boolean;
+    lens?: string;
     look?: string;
     model?: string;
     mood?: string | false;
@@ -63,6 +64,7 @@ export async function cmdGenerate(
     output?: string;
     refs?: string;
     resolution?: string;
+    shot?: string;
   },
   emitOpts: EmitOptions
 ): Promise<void> {
@@ -87,7 +89,7 @@ export async function cmdGenerate(
       : undefined;
     const requestPrompt = creativeResult?.prompt ?? sanitized;
 
-    // The style prefix and the scene; the SDK appends the Look and Mood.
+    // The style prefix and the scene; the SDK appends the Look, Shot, Lens and Mood.
     const basePrompt = buildSeriesPrompt(config, sanitized);
 
     // Resolve which reference images to include
@@ -200,11 +202,13 @@ export async function cmdGenerate(
         result.cost.usd === null || result.files.length === 0
           ? null
           : result.cost.usd / result.files.length,
+      lens: creative?.lens,
       look: creative?.look,
       model: result.model,
       mood: creative?.mood,
       prompt: result.prompt ?? fullPrompt,
       resolution,
+      shot: creative?.shot,
     });
     if (!isStructured(emitOpts.format)) {
       for (const image of saved.images) {

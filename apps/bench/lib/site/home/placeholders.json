@@ -1,4 +1,8 @@
 {
+  "/demo/camera/85mm.jpg": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADQAQCdASoMAAgAAsBMJYwCdADZYUUG4AD+tA5e+V7ltISHCZhvtB7ynZj/vKCh+8jRrwE9jb6ftBv+M7YhWBZEU0qG0SsjEsDJr+Prk9m0AA==",
+  "/demo/camera/macro.jpg": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoMAAgAAsBMJZQCdAEQ/eOI4QAA/rIvkDH2DwYeRWdELyEUqPBOJRbmufv1Abp9dmANH0bFqXwr6agdMxFxyCMgAAA=",
+  "/demo/camera/overhead.jpg": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAAAQAgCdASoMAAgAAsBMJZQCdAEQdqcNzBzwAPjIPQHMlDiT+G0nliXmPPsTWBpbsFToO09u92dEmQzbgt+nd2xnMz4AAA==",
+  "/demo/camera/wide.jpg": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAAAQAgCdASoMAAgAAsBMJZQCdAYs3kr3cTJQAP7il/ovy6eoRXDIbY6QJ5yPUEsx9zr5fiXcpGDHer1z+onkAIq9yljTmQlgQtzBwAAA",
   "/demo/depth/interior.jpg": "data:image/webp;base64,UklGRjwAAABXRUJQVlA4IDAAAACQAQCdASoMAAcAAsBMJaQAAuaeu+AA/vtpkgL37NlcnKbB1AVWv3HAfNd8y9iIAAA=",
   "/demo/depth/studio.png": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAACQAQCdASoMAAwAAsBMJaQAAlwTQwAA/vp2i8+uSUQe2fvmbuu3u/whD2GybqJPbucHz04WZ2xhMK4oBwAAAA==",
   "/demo/edges/vessel.jpg": "data:image/webp;base64,UklGRjAAAABXRUJQVlA4ICQAAACQAQCdASoMAAwAAsBMJaQAAudPjMAA/vtmbKmQVEULcbkxAAA=",

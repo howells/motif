@@ -180,6 +180,7 @@ const FLAG_PAGES = new Map([
   ["--dry-run", "/docs/quickstart"],
   ["--look editorial", "/docs/looks-and-moods"],
   ["--mood lamplit", "/docs/looks-and-moods"],
+  ["--shot overhead", "/docs/shots-and-lenses"],
 ]);
 
 describe("the homepage content", () => {

@@ -213,6 +213,38 @@ describe("createMotif plan", () => {
     expect(noNetwork.calls).toHaveLength(0);
   });
 
+  it("carries a shot and a lens into the generation prompt", () => {
+    const plan = planned("generate", {
+      lens: "85mm",
+      model: "flux2-pro",
+      prompt: "a potter",
+      shot: "low-angle",
+    });
+
+    expect(plan.body).toMatchObject({
+      prompt:
+        "A potter. Low-angle shot from near the ground, looking up at the subject. Shot on an 85mm lens, compressed perspective, shallow depth of field, soft background.",
+    });
+  });
+
+  it("refuses shot and lens on vary", () => {
+    const motif = createMotif({ fetch: noNetwork.fetch });
+    for (const extra of [{ shot: "wide" }, { lens: "35mm" }]) {
+      const result = motif.plan(
+        "vary",
+        {
+          image: "https://example.com/vase.jpg",
+          ...extra,
+        },
+        { dryRun: true }
+      );
+      expect(result.isErr()).toBe(true);
+      if (result.isErr()) {
+        expect(result.error.code).toBe("INVALID_OPTION");
+      }
+    }
+  });
+
   it("maps a banana generation's ratio and count", () => {
     const plan = planned("generate", {
       aspect: "3:2",

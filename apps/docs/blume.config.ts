@@ -70,6 +70,7 @@ export default defineConfig({
           label: "Commands",
         },
         "/looks-and-moods",
+        "/shots-and-lenses",
         "/agents",
         "/sdk",
       ],

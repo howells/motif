@@ -407,12 +407,19 @@ describe("CLI contract", () => {
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
 
-    const enrichment = `${clause("look", "still-life")}. ${cap(clause("mood", "raking"))}.`;
+    const stillLife = CREATIVE_TAXONOMY.look.find(
+      (option) => option.id === "still-life"
+    );
+    const enrichment = `${clause("look", "still-life")}. ${cap(clause("mood", "raking"))}. ${stillLife?.exclusions}.`;
     const payload = parseJsonLine(result.stdout);
     expect(payload).toMatchObject({
       command: "series-run",
       creative: {
-        clauses: [clause("look", "still-life"), clause("mood", "raking")],
+        clauses: [
+          clause("look", "still-life"),
+          clause("mood", "raking"),
+          stillLife?.exclusions,
+        ],
         selected: {
           look: "still-life",
           mood: "raking",
@@ -468,10 +475,19 @@ describe("CLI contract", () => {
     expect(result.stderr).toBe("");
 
     const payload = parseJsonLine(result.stdout);
+    const interior = CREATIVE_TAXONOMY.look.find(
+      (option) => option.id === "interior"
+    );
     expect(payload).toMatchObject({
       command: "series-generate",
       creative: {
-        clauses: [clause("look", "interior"), clause("mood", "window")],
+        clauses: [
+          clause("look", "interior"),
+          interior?.defaultShot,
+          interior?.defaultLens,
+          clause("mood", "window"),
+          interior?.exclusions,
+        ],
         selected: {
           look: "interior",
           mood: "window",
@@ -482,8 +498,39 @@ describe("CLI contract", () => {
       scenePrompt: "hero watch on steel table",
     });
     expect(payload.prompt).toBe(
-      `Editorial product language. Hero watch on steel table. ${clause("look", "interior")}. ${cap(clause("mood", "window"))}.`
+      `Editorial product language. Hero watch on steel table. ${clause("look", "interior")}. ${cap(interior?.defaultShot ?? "")}. ${cap(interior?.defaultLens ?? "")}. ${cap(clause("mood", "window"))}. ${interior?.exclusions}.`
     );
+
+    const withCamera = await runMotif(
+      [
+        "series",
+        "gen",
+        String(series.slug),
+        "hero watch on steel table",
+        "--dry-run",
+        "--format",
+        "json",
+        "--look",
+        "interior",
+        "--shot",
+        "overhead",
+        "--lens",
+        "85mm",
+      ],
+      "",
+      home
+    );
+    expect(withCamera.code).toBe(0);
+    const cameraPayload = parseJsonLine(withCamera.stdout);
+    expect(cameraPayload).toMatchObject({
+      creative: {
+        selected: { lens: "85mm", look: "interior", shot: "overhead" },
+      },
+    });
+    expect(String(cameraPayload.prompt)).not.toContain("eye level");
+    expect(String(cameraPayload.prompt)).not.toContain("35mm");
+    expect(String(cameraPayload.prompt)).toContain("Overhead");
+    expect(String(cameraPayload.prompt)).toContain("85mm");
   });
 
   it("pins a look and mood on a series and applies them to series gen", async () => {
@@ -559,8 +606,11 @@ describe("CLI contract", () => {
       model: "flux2-pro",
       stylePrompt: "warm family kitchens",
     });
+    const interior = CREATIVE_TAXONOMY.look.find(
+      (option) => option.id === "interior"
+    );
     expect(payload.prompt).toBe(
-      `Warm family kitchens. A green kitchen. ${clause("look", "interior")}. ${cap(clause("mood", "overcast"))}.`
+      `Warm family kitchens. A green kitchen. ${clause("look", "interior")}. ${cap(interior?.defaultShot ?? "")}. ${cap(interior?.defaultLens ?? "")}. ${cap(clause("mood", "overcast"))}. ${interior?.exclusions}.`
     );
 
     const overridden = await runMotif(
@@ -664,7 +714,11 @@ describe("CLI contract", () => {
     expect(result.code).toBe(2);
     expect(parseJsonLine(result.stderr)).toMatchObject({
       code: "INVALID_OPTION",
-      details: { field: "mood", value: "lamplit" },
+      details: {
+        field: "look",
+        incompatibleFields: ["mood"],
+        value: "surface",
+      },
     });
   });
 
@@ -763,14 +817,23 @@ describe("CLI contract", () => {
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
 
-    const expectedPrompt = `A green kitchen. ${clause("look", "interior")}. ${cap(clause("mood", "overcast"))}.`;
+    const interior = CREATIVE_TAXONOMY.look.find(
+      (option) => option.id === "interior"
+    );
+    const expectedPrompt = `A green kitchen. ${clause("look", "interior")}. ${cap(interior?.defaultShot ?? "")}. ${cap(interior?.defaultLens ?? "")}. ${cap(clause("mood", "overcast"))}. ${interior?.exclusions}.`;
     const dryRun = parseJsonLine(result.stdout);
     expect(dryRun).toMatchObject({
       aspect: "3:2",
       basePrompt: "a green kitchen",
       command: "generate",
       creative: {
-        clauses: [clause("look", "interior"), clause("mood", "overcast")],
+        clauses: [
+          clause("look", "interior"),
+          interior?.defaultShot,
+          interior?.defaultLens,
+          clause("mood", "overcast"),
+          interior?.exclusions,
+        ],
         selected: {
           look: "interior",
           mood: "overcast",
@@ -782,6 +845,41 @@ describe("CLI contract", () => {
       valid: true,
     });
     expect(asRecord(dryRun.request).prompt).toBe(expectedPrompt);
+  });
+
+  it("applies --shot and --lens on generate dry runs and via stdin JSON", async () => {
+    const cliResult = await runMotif([
+      "a potter at the wheel",
+      "--shot",
+      "wide",
+      "--lens",
+      "35mm",
+      "--dry-run",
+      "--format",
+      "json",
+    ]);
+    expect(cliResult.code).toBe(0);
+    const cliPayload = parseJsonLine(cliResult.stdout);
+    expect(cliPayload).toMatchObject({
+      creative: { selected: { lens: "35mm", shot: "wide" } },
+      valid: true,
+    });
+    expect(String(cliPayload.prompt)).toContain("Wide shot");
+    expect(String(cliPayload.prompt)).toContain("35mm");
+
+    const stdinResult = await runMotif(
+      ["--dry-run", "--format", "json"],
+      JSON.stringify({
+        command: "generate",
+        creative: { lens: "85mm", shot: "overhead" },
+        prompt: "a potter at the wheel",
+      })
+    );
+    expect(stdinResult.code).toBe(0);
+    expect(parseJsonLine(stdinResult.stdout)).toMatchObject({
+      creative: { selected: { lens: "85mm", shot: "overhead" } },
+      valid: true,
+    });
   });
 
   it("applies the look's default model and aspect when none is given", async () => {
@@ -817,10 +915,13 @@ describe("CLI contract", () => {
     ]);
 
     expect(result.code).toBe(0);
+    const objectLook = CREATIVE_TAXONOMY.look.find(
+      (option) => option.id === "object"
+    );
     expect(parseJsonLine(result.stdout)).toMatchObject({
       aspect: "16:9",
       model: "flare",
-      prompt: `A lamp. ${clause("look", "object")}.`,
+      prompt: `A lamp. ${clause("look", "object")}. ${objectLook?.exclusions}.`,
     });
   });
 
@@ -860,6 +961,9 @@ describe("CLI contract", () => {
     expect(result.stderr).toBe("");
 
     const dryRun = parseJsonLine(result.stdout);
+    const portrait = CREATIVE_TAXONOMY.look.find(
+      (option) => option.id === "portrait"
+    );
     expect(dryRun).toMatchObject({
       aspect: "1:1",
       basePrompt: "an abstract study",
@@ -870,7 +974,7 @@ describe("CLI contract", () => {
         },
       },
       model: "seedream5",
-      prompt: `An abstract study. ${clause("look", "portrait")}. ${cap(clause("mood", "dawn"))}.`,
+      prompt: `An abstract study. ${clause("look", "portrait")}. ${cap(portrait?.defaultShot ?? "")}. ${cap(clause("mood", "dawn"))}. ${portrait?.exclusions}.`,
     });
   });
 
@@ -946,8 +1050,12 @@ describe("CLI contract", () => {
     });
   });
 
-  it("refuses a mood on a flat look with a structured error", async () => {
-    const result = await runMotif([
+  it("refuses a mood, shot or lens on a flat look with a structured look error", async () => {
+    const photographicLooks = CREATIVE_TAXONOMY.look
+      .filter((look) => look.photographic)
+      .map((look) => look.id);
+
+    const moodResult = await runMotif([
       "oak veneer",
       "--look",
       "surface",
@@ -958,20 +1066,126 @@ describe("CLI contract", () => {
       "json",
     ]);
 
-    expect(result.code).toBe(2);
-    const error = parseJsonLine(result.stderr);
-    expect(error).toMatchObject({
+    expect(moodResult.code).toBe(2);
+    const moodError = parseJsonLine(moodResult.stderr);
+    expect(moodError).toMatchObject({
       code: "INVALID_OPTION",
       details: {
-        availableIds: CREATIVE_TAXONOMY.look
-          .filter((look) => look.acceptsMood)
-          .map((look) => look.id),
-        field: "mood",
-        value: "lamplit",
+        availableIds: photographicLooks,
+        field: "look",
+        incompatibleFields: ["mood"],
+        value: "surface",
       },
       error: true,
     });
-    expect(String(error.message)).toContain("surface");
+    expect(String(moodError.message)).toContain("surface");
+
+    const multiResult = await runMotif([
+      "oak veneer",
+      "--look",
+      "surface",
+      "--shot",
+      "wide",
+      "--mood",
+      "lamplit",
+      "--dry-run",
+      "--format",
+      "json",
+    ]);
+    expect(multiResult.code).toBe(2);
+    expect(parseJsonLine(multiResult.stderr)).toMatchObject({
+      code: "INVALID_OPTION",
+      details: {
+        availableIds: photographicLooks,
+        field: "look",
+        incompatibleFields: ["shot", "mood"],
+        value: "surface",
+      },
+      error: true,
+    });
+
+    const lensResult = await runMotif([
+      "a ceramic jug",
+      "--look",
+      "illustration",
+      "--lens",
+      "85mm",
+      "--dry-run",
+      "--format",
+      "json",
+    ]);
+    expect(lensResult.code).toBe(2);
+    expect(parseJsonLine(lensResult.stderr)).toMatchObject({
+      code: "INVALID_OPTION",
+      details: {
+        availableIds: photographicLooks,
+        field: "look",
+        incompatibleFields: ["lens"],
+        value: "illustration",
+      },
+      error: true,
+    });
+  });
+
+  it("describes shot and lens on generate and series, not vary, and lists them in --help", async () => {
+    const described = await runMotif(["--describe", "--format", "json"]);
+    expect(described.code).toBe(0);
+    const commands = asRecord(parseJsonLine(described.stdout).commands);
+    const genProps = asRecord(
+      asRecord(asRecord(commands.generate).input).properties
+    );
+    const seriesProps = asRecord(
+      asRecord(asRecord(commands.series).input).properties
+    );
+    const varyProps = asRecord(
+      asRecord(asRecord(commands.vary).input).properties
+    );
+
+    expect(asRecord(genProps.shot).enum).toStrictEqual(
+      CREATIVE_TAXONOMY.shot.map((s) => s.id)
+    );
+    expect(asRecord(genProps.lens).enum).toStrictEqual(
+      CREATIVE_TAXONOMY.lens.map((l) => l.id)
+    );
+    expect(
+      asRecord(asRecord(asRecord(genProps.look).enumDescriptions).surface)
+        .photographic
+    ).toBe(false);
+    expect(seriesProps).toHaveProperty("shot");
+    expect(seriesProps).toHaveProperty("lens");
+    expect(varyProps).not.toHaveProperty("shot");
+    expect(varyProps).not.toHaveProperty("lens");
+    expect(String(asRecord(varyProps.mood).description)).not.toContain("shot");
+
+    const help = await runMotif(["--help"]);
+    expect(help.code).toBe(0);
+    expect(help.stdout).toContain(
+      "Shots, where the camera stands: --shot <id>"
+    );
+    expect(help.stdout).toContain("Lenses, how the camera sees: --lens <id>");
+  });
+
+  it("applies --shot and --lens in series run dry runs", async () => {
+    const result = await runMotif([
+      "series",
+      "run",
+      "pottery studio",
+      "--count",
+      "2",
+      "--shot",
+      "wide",
+      "--lens",
+      "35mm",
+      "--dry-run",
+      "--format",
+      "json",
+    ]);
+
+    expect(result.code).toBe(0);
+    expect(parseJsonLine(result.stdout)).toMatchObject({
+      creative: { selected: { lens: "35mm", shot: "wide" } },
+      valid: true,
+    });
   });
 
   it("accepts a mood on a look that takes one", async () => {

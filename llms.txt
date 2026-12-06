@@ -4,16 +4,16 @@
 
 ## Start here
 
-- [README](./README.md) - install, the task table, Tiers, overriding the Model, looks and moods, series, the SDK and config.
+- [README](./README.md) - install, the task table, Tiers, overriding the Model, looks, shots, lenses, moods, series, the SDK and config.
 - [Agent instructions](./AGENTS.md) - repo commands, package map, architecture rules and permission boundaries.
 - [CLI agent guide](./apps/cli/AGENTS.md) - driving the `motif` command from an agent.
-- [Domain language](./GLOSSARY.md) - Task, Model, Tier, Source, Reference, Series, Look, Mood.
+- [Domain language](./GLOSSARY.md) - Task, Model, Tier, Source, Reference, Series, Look, Shot, Lens, Mood.
 
 ## What do you want to do?
 
 One verb per Task. `motif --describe tasks --format json` maps task words to verbs and says what to use instead; `motif --describe <verb> --format json` is one Task's schema.
 
-- `motif "prompt"` - make an image, or change one passed with `-e`. Add `--look <id>` and `--mood <id>` for a house style and light.
+- `motif "prompt"` - make an image, or change one passed with `-e`. Add `--look <id>`, `--shot <id>`, `--lens <id>` and `--mood <id>` for house style, camera and light.
 - `motif vary [image]` - variations of an image.
 - `motif erase "what" [image]` - remove something and fill the gap (`--text`, `--boxes`, `--mask`, `--with`).
 - `motif cutout [image-or-video]` - remove the background.
@@ -44,11 +44,11 @@ Motif recommends 23 generation Models, ordered by Arena (read 29 October 2026). 
 ## CLI reference
 
 - [Tasks](./apps/cli/docs/verbs.md) - every verb: usage, modes, flags, examples, what to use instead.
-- [Generate and vary](./apps/cli/docs/generate.md) - Tiers, override Models, looks and moods, stdin JSON, transparency, prompt warnings.
+- [Generate and vary](./apps/cli/docs/generate.md) - Tiers, override Models, looks, shots, lenses and moods, stdin JSON, transparency, prompt warnings.
 - [Costs](./apps/cli/docs/costs.md) - per-Model prices by Task, for overrides.
 - [Output](./apps/cli/docs/output.md) - where each command puts its path, field masks, chaining, pagination.
 - [Errors](./apps/cli/docs/errors.md) - the catalogue, including `NO_MODEL_AVAILABLE` and `TASK_FAILED`.
-- [Series](./apps/cli/docs/series.md) - themed runs, references, pinned looks and moods.
+- [Series](./apps/cli/docs/series.md) - themed runs, references, pinned looks and moods, per-call shots and lenses.
 
 ## SDK
 

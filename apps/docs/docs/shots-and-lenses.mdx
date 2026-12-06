@@ -1,0 +1,182 @@
+---
+title: Shots and Lenses
+description: A Shot places the camera. A Lens sets how it sees.
+sidebar:
+  label: Shots and Lenses
+---
+
+<figure class="docs-camera-hero">
+  <img
+    src="/images/shots/hero.jpg"
+    alt="A potter seated at a wheel in a whitewashed studio, seen wide as low sun streams through a tall window on the left"
+    width="2016"
+    height="1344"
+    loading="eager"
+  />
+</figure>
+
+```sh
+motif "a potter shaping a bowl at the wheel in a small whitewashed studio" --shot wide --lens 35mm --mood raking
+```
+
+## Shots
+
+The same prompt from six camera positions. One shot per image.
+
+<div class="docs-shots">
+  <figure>
+    <img
+      src="/images/shots/close-up.jpg"
+      alt="Clay-coated hands shaping a bowl rim filling the frame"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      Close-up<code>{"--shot close-up"}</code>
+    </figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/shots/full.jpg"
+      alt="The potter seated at the wheel with shelves of pottery behind"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      Full<code>{"--shot full"}</code>
+    </figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/shots/wide.jpg"
+      alt="The potter small in the middle of the whitewashed studio, light falling from a tall window"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      Wide<code>{"--shot wide"}</code>
+    </figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/shots/low-angle.jpg"
+      alt="Seen from below the wheel rim, looking up at the bowl and the potter"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      Low angle<code>{"--shot low-angle"}</code>
+    </figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/shots/high-angle.jpg"
+      alt="Looking down from above the wheel at the bowl and the studio floor"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      High angle<code>{"--shot high-angle"}</code>
+    </figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/shots/overhead.jpg"
+      alt="Straight down from directly above the potter's hands, the wheel and surrounding tools"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      Overhead<code>{"--shot overhead"}</code>
+    </figcaption>
+  </figure>
+</div>
+
+## Lenses
+
+The same prompt on five lenses, beside the prompt with no lens.
+
+<div class="docs-lenses">
+  <figure>
+    <img
+      src="/images/lenses/none.jpg"
+      alt="The potter's hands on the bowl with no lens flag set"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      Prompt alone<span class="docs-camera-baseline">no lens</span>
+    </figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/lenses/24mm.jpg"
+      alt="Wide 24mm view taking in the whole wheel, shelves, window and floor in deep focus"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      24mm<code>{"--lens 24mm"}</code>
+    </figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/lenses/35mm.jpg"
+      alt="Natural 35mm documentary view of the potter in profile beside the studio shelves"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      35mm<code>{"--lens 35mm"}</code>
+    </figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/lenses/85mm.jpg"
+      alt="Compressed 85mm view of the hands and bowl with the background shelves dissolved in blur"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      85mm<code>{"--lens 85mm"}</code>
+    </figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/lenses/135mm.jpg"
+      alt="Compressed 135mm telephoto framing of the potter's clay-coated hands and bowl with the window and shelves behind completely dissolved into bokeh"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      135mm<code>{"--lens 135mm"}</code>
+    </figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/lenses/macro.jpg"
+      alt="Extreme macro view of wet clay ridges and slip trails on the side of the spinning bowl filling the frame, the potter's hands behind dissolved in blur"
+      width="1008"
+      height="672"
+      loading="lazy"
+    />
+    <figcaption>
+      Macro<code>{"--lens macro"}</code>
+    </figcaption>
+  </figure>
+</div>
+
+Use `--shot` and `--lens` with [generate](/commands/generate), [series gen](/commands/series) and [series run](/commands/series), on their own or alongside a photographic Look and Mood on [Looks and Moods](/looks-and-moods). When set, a Shot or Lens replaces the default framing or lens carried by `interior`, `architectural`, `portrait` and `editorial`.
+
+Object, Surface, Abstract and Illustration take no Shot or Lens.

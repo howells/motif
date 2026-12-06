@@ -22,7 +22,11 @@ Motif is a creative automation interface for fal.ai media endpoints, built aroun
 
 **Scene Prompt**: The per-image instruction generated from a Theme or supplied by the user. _Avoid_: Prompt, when referring to one image inside a series
 
-**Look**: A named house visual register (medium, finish, framing, exclusions) that Motif adds to a prompt, carrying its own default Model and aspect ratio. Only Motif defines Looks. _Avoid_: Style, preset, recipe
+**Look**: A named house visual register (medium, finish, exclusions, and optional default framing or lens) that Motif adds to a prompt, carrying its own default Model and aspect ratio. Only Motif defines Looks. _Avoid_: Style, preset, recipe
+
+**Shot**: A named camera position or framing (`close-up`, `full`, `wide`, `low-angle`, `high-angle`, `overhead`), one per image, replacing any default framing a photographic Look carries. Flat Looks refuse a Shot. _Avoid_: Angle, composition
+
+**Lens**: A named optical focal length or macro treatment (`24mm`, `35mm`, `85mm`, `135mm`, `macro`), replacing any default lens or depth-of-field wording a photographic Look carries. Flat Looks refuse a Lens. _Avoid_: Focal length, camera
 
 **Mood**: A named light condition, added alongside a photographic Look or applied to an existing image by relighting it. Flat Looks refuse a Mood. _Avoid_: Lighting, atmosphere
 
@@ -30,5 +34,5 @@ Motif is a creative automation interface for fal.ai media endpoints, built aroun
 
 - Every Task ranks its Models; Motif uses the highest-ranked Model that can do what the request asks for at the chosen Tier. What the prompt says never affects the choice; whether there is a prompt, and any other option, can rule out a Model that cannot take it.
 - An explicit Model overrides the ranking, and a Look's Model comes before the Task's ranking, so a Tier has no effect on a Look.
-- A Series has no Model of its own, and can pin one Look and one Mood for every generation in it.
+- A Series has no Model of its own, and can pin one Look and one Mood for every generation in it; Shot and Lens are passed per call on `series gen` and `series run`.
 - Motif knows images, words and settings, never what product is in a picture. Whoever calls Motif keeps product identity, true size and samples.

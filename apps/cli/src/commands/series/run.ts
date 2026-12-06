@@ -84,6 +84,7 @@ export async function cmdRun(
     aspect?: string;
     count?: string;
     dryRun?: boolean;
+    lens?: string;
     look?: string;
     model?: string;
     mood?: string | false;
@@ -91,6 +92,7 @@ export async function cmdRun(
     refs?: string;
     resolution?: string;
     series?: string;
+    shot?: string;
     style?: string;
     tier?: string;
   },
@@ -146,7 +148,7 @@ export async function cmdRun(
     const dryRun = opts.dryRun === true;
     const client = motifClient(appConfig);
 
-    // The style and the scene; the SDK appends the Look and Mood.
+    // The style and the scene; the SDK appends the Look, Shot, Lens and Mood.
     const withStyle = (prompt: string) =>
       stylePrompt ? `${stylePrompt}. ${prompt}` : prompt;
     const scenes = buildSeriesRunScenes(sanitizedTheme, count).map(
@@ -318,11 +320,13 @@ export async function cmdRun(
         {
           aspect,
           costPerImage: result.cost.usd,
+          lens: creative?.lens,
           look: creative?.look,
           model: result.model,
           mood: creative?.mood,
           prompt,
           resolution,
+          shot: creative?.shot,
         }
       );
       const [image] = saved.images;

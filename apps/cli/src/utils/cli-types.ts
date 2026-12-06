@@ -18,6 +18,7 @@ export interface CliOptions {
   format?: string;
   history?: boolean;
   last?: boolean;
+  lens?: string;
   limit?: string;
   look?: string;
   markup?: string;
@@ -34,6 +35,7 @@ export interface CliOptions {
   param?: string[];
   resolution?: string;
   seed?: string;
+  shot?: string;
   tier?: string;
   transparent?: boolean;
 }
@@ -44,7 +46,7 @@ export interface StdinPayload {
   /** generate, last, history or describe. */
   command?: string;
   dryRun?: boolean;
-  /** Look and mood ids; `mood: null` drops any mood. */
+  /** Look, shot, lens and mood ids; `mood: null` drops any mood. */
   creative?: CreativeInput;
   editImages?: string[];
   ephemeral?: boolean;

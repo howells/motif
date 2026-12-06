@@ -56,8 +56,8 @@ interface SheetOptions {
 }
 
 /**
- * Caption for one image: look, mood and cost from the newest history
- * entry whose output is this file, or the filename when there is none.
+ * Caption for one image: look, shot, lens, mood and cost from the newest
+ * history entry whose output is this file, or the filename when there is none.
  */
 export function captionFor(
   path: string,
@@ -72,6 +72,8 @@ export function captionFor(
   }
   return [
     match.look,
+    match.shot,
+    match.lens,
     match.mood,
     match.cost === null ? "cost unknown" : formatCost(match.cost),
   ]

@@ -38,9 +38,11 @@ export {
   getLook,
   LOOKS,
   type LookId,
+  type LensId,
   type LookOption,
   type MoodId,
   sanitizePrompt,
+  type ShotId,
   validateCreativeDirection,
 } from "./creative";
 export {

@@ -50,10 +50,12 @@ export interface SaveMeta {
   /** Per-image USD from the plan, or null when unknown. */
   costPerImage: number | null;
   editPaths?: string[];
+  lens?: string;
   look?: string;
   model: string;
   mood?: string;
   prompt: string;
+  shot?: string;
   /** Check every saved file for transparent pixels before recording it. */
   requireTransparency?: boolean;
   resolution: Resolution;
@@ -125,11 +127,13 @@ export async function saveGeneratedImages(
       aspect: meta.aspect,
       cost: meta.costPerImage,
       editedFrom,
+      lens: meta.lens,
       look: meta.look,
       model: meta.model,
       mood: meta.mood,
       output: file.path,
       prompt: meta.prompt,
+      shot: meta.shot,
       resolution: meta.resolution,
       timestamp: now,
     })

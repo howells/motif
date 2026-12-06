@@ -97,12 +97,14 @@ describe(captionFor, () => {
       generation(path, { model: "flux2-pro" }),
       generation(path, {
         cost: 0.211,
+        lens: "35mm",
         look: "editorial",
         model: "sunburst",
         mood: "dawn",
+        shot: "wide",
       }),
     ]);
-    expect(caption).toBe("editorial · dawn · $0.211");
+    expect(caption).toBe("editorial · wide · 35mm · dawn · $0.211");
   });
 
   it("says cost unknown rather than guessing", () => {

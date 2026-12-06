@@ -97,8 +97,8 @@ export function planScenes(
 }
 
 /**
- * The generate input a Series call sends. The Look and Mood go to the SDK,
- * which appends their clauses to the prompt and lets a Look choose its Model.
+ * The generate input a Series call sends. The Look, Shot, Lens and Mood go to
+ * the SDK, which appends their clauses to the prompt and lets a Look choose its Model.
  */
 export function seriesInput(options: {
   count: number;
@@ -117,6 +117,8 @@ export function seriesInput(options: {
     ...(options.references.length > 0 && { references: options.references }),
     ...(hasText(options.model) && { model: options.model }),
     ...(hasText(options.creative?.look) && { look: options.creative.look }),
+    ...(hasText(options.creative?.shot) && { shot: options.creative.shot }),
+    ...(hasText(options.creative?.lens) && { lens: options.creative.lens }),
     ...(hasText(options.creative?.mood) && { mood: options.creative.mood }),
   };
 }

@@ -7,11 +7,11 @@ const TRAILING_PERIODS_REGEX = /\.+$/;
 /**
  * Creative direction fields applied to prompts in Motif's canonical order.
  *
- * A look sets the overall register of the image; a mood sets its light. The
- * order matters because clauses are appended look first, then mood, for
- * stable dry runs, tests, and history.
+ * A look sets the overall register of the image, a shot where the camera
+ * stands, a lens how it sees, and a mood the light. The order matters because
+ * clauses are appended in that order, for stable dry runs, tests, and history.
  */
-export type CreativeField = "look" | "mood";
+export type CreativeField = "look" | "shot" | "lens" | "mood";
 
 /**
  * Selected creative option ids keyed by direction field.
@@ -38,14 +38,24 @@ export interface CreativeOption {
  * model it was tuned for. Callers apply these only when the user named none.
  */
 export interface LookOption extends CreativeOption {
-  /**
-   * Whether a mood may be combined with this look. Flat looks (surfaces,
-   * paintings, illustrations, studio objects) carry their own light and
-   * refuse one.
-   */
-  acceptsMood: boolean;
   /** Default aspect ratio, e.g. `"3:2"`. */
   aspect: AspectRatio;
+  /**
+   * Default lens or depth-of-field wording appended when the caller passes no
+   * `lens`. Omitted automatically when a `lens` is chosen so the two never fight.
+   */
+  defaultLens?: string;
+  /**
+   * Default camera distance or angle wording appended when the caller passes no
+   * `shot`. Omitted automatically when a `shot` is chosen so the two never fight.
+   */
+  defaultShot?: string;
+  /**
+   * Closing exclusions sentence (e.g. `"No text, no logos, no people"`), always
+   * appended after any shot, lens and mood so camera and light clauses stay
+   * with the positive description.
+   */
+  exclusions?: string;
   /**
    * Marks a look still being tuned. It works, but its text and defaults may
    * change more than the others.
@@ -53,18 +63,27 @@ export interface LookOption extends CreativeOption {
   experimental?: boolean;
   /** Default generation Model id, e.g. `"flux2-pro"`. */
   model: string;
+  /**
+   * Whether camera and light options (`shot`, `lens`, `mood`) may be combined
+   * with this look. Flat looks (surfaces, paintings, illustrations, studio
+   * objects) carry their own framing and light and refuse them.
+   */
+  photographic: boolean;
 }
 
-/** Structured details returned when a creative direction id is not recognized. */
+/** Structured details returned when a creative direction id is not recognized or incompatible. */
 export interface CreativeOptionErrorDetails {
   availableIds: string[];
   code: "INVALID_OPTION";
   field: CreativeField;
+  /** Present when a flat look refused one or more camera/light fields. */
+  incompatibleFields?: CreativeField[];
   value: string;
 }
 
 /**
- * Error thrown when prompt enrichment receives an unknown creative option id.
+ * Error thrown when prompt enrichment receives an unknown creative option id
+ * or a flat look paired with camera or light fields.
  *
  * The extra fields make CLI and agent callers able to show field-specific
  * recovery hints without parsing the error message.
@@ -76,6 +95,7 @@ export class CreativeOptionError
   readonly availableIds: string[];
   readonly code = "INVALID_OPTION";
   readonly field: CreativeField;
+  readonly incompatibleFields?: CreativeField[];
   readonly value: string;
 
   constructor(
@@ -86,6 +106,9 @@ export class CreativeOptionError
     this.name = "CreativeOptionError";
     this.availableIds = details.availableIds;
     this.field = details.field;
+    if (details.incompatibleFields !== undefined) {
+      this.incompatibleFields = details.incompatibleFields;
+    }
     this.value = details.value;
   }
 }
@@ -93,11 +116,14 @@ export class CreativeOptionError
 /** Canonical creative field order used for prompt enrichment and schema output. */
 export const CREATIVE_FIELDS = [
   "look",
+  "shot",
+  "lens",
   "mood",
 ] as const satisfies readonly CreativeField[];
 
 /**
- * Built-in creative direction catalogue: nine house looks and six light moods.
+ * Built-in creative direction catalogue: nine house looks, six shots, five
+ * lenses and six light moods. Shots and lenses use photographers' terms.
  *
  * Each option carries the exact prompt sentence appended when it is selected.
  * Looks also carry the aspect ratio and model they were tuned for. The five
@@ -106,104 +132,192 @@ export const CREATIVE_FIELDS = [
 export const CREATIVE_TAXONOMY = {
   look: [
     {
-      acceptsMood: true,
       aspect: "1:1",
       clause:
-        "Editorial photograph in the register of Atelier Ellis, Aman hotels, Kinfolk magazine and Aesop, pigment-rich mineral colour on named matte surfaces, quiet composition with generous negative space, shallow depth of field, shot on film with fine grain, restrained and materially rich. No text, no logos, no people",
+        "Editorial photograph in the register of Atelier Ellis, Aman hotels, Kinfolk magazine and Aesop, pigment-rich mineral colour on named matte surfaces, quiet composition with generous negative space, shot on film with fine grain, restrained and materially rich",
+      defaultLens: "shallow depth of field",
       description:
         "Quiet, materially rich editorial photography for brand and mood imagery.",
+      exclusions: "No text, no logos, no people",
       id: "editorial",
       label: "Quiet editorial",
       model: "flux2-pro",
+      photographic: true,
     },
     {
-      acceptsMood: true,
       aspect: "1:1",
       clause:
-        "Editorial still life in the register of Aesop and Kinfolk, on a warm bone plaster ground, chalky unglazed surfaces in muted mineral colour, a long soft shadow, generous empty space, shot on film with fine grain, restrained and materially rich. No text, no logos, no people",
+        "Editorial still life in the register of Aesop and Kinfolk, on a warm bone plaster ground, chalky unglazed surfaces in muted mineral colour, a long soft shadow, generous empty space, shot on film with fine grain, restrained and materially rich",
       description:
         "Objects and products on a plaster ground, for product and editorial still life.",
+      exclusions: "No text, no logos, no people",
       id: "still-life",
       label: "Editorial still life",
       model: "flux2-pro",
+      photographic: true,
     },
     {
-      acceptsMood: true,
       aspect: "3:2",
       clause:
-        "Interior photograph in the register of House & Garden and Kinfolk, shot square-on at eye level on a 35mm lens, warm off-white plaster, wide oak floorboards, linen, brass and a little pattern, light, bright and layered, collected rather than styled, lived-in rather than showroom-perfect, soft natural daylight, shot on film with fine grain. No text, no logos, no people",
+        "Interior photograph in the register of House & Garden and Kinfolk, warm off-white plaster, wide oak floorboards, linen, brass and a little pattern, light, bright and layered, collected rather than styled, lived-in rather than showroom-perfect, soft natural daylight, shot on film with fine grain",
+      defaultLens: "shot on a 35mm lens",
+      defaultShot: "shot square-on at eye level",
       description:
         "Bright, collected rooms that feel lived in, for interior scenes.",
+      exclusions: "No text, no logos, no people",
       id: "interior",
       label: "Interior",
       model: "flux2-pro",
+      photographic: true,
     },
     {
-      acceptsMood: true,
       aspect: "4:5",
       clause:
-        "Architectural photograph in the register of House & Garden and Kinfolk, a considered house seen from outside at editorial distance with its garden and setting, pale render, stone or timber meeting precise detailing, clipped planting, soft warm daylight and long shadow, generous negative space, immaculate and calm, shot on film with fine grain. No text, no logos, no people",
+        "Architectural photograph in the register of House & Garden and Kinfolk, a considered house with its garden and setting, pale render, stone or timber meeting precise detailing, clipped planting, soft warm daylight and long shadow, generous negative space, immaculate and calm, shot on film with fine grain",
+      defaultShot: "the building seen from outside at editorial distance",
       description:
         "Buildings and their settings from outside, for architecture, property and place.",
+      exclusions: "No text, no logos, no people",
       id: "architectural",
       label: "Architectural exterior",
       model: "banana",
+      photographic: true,
     },
     {
-      acceptsMood: true,
       aspect: "1:1",
       clause:
-        "Editorial documentary portrait in the register of Kinfolk, muted warm palette, waist-up and unposed against a plain plaster or linen ground, plain clothing with no logos, soft natural light, shot on film with fine grain. No text",
+        "Editorial documentary portrait in the register of Kinfolk, muted warm palette, unposed against a plain plaster or linen ground, plain clothing with no logos, soft natural light, shot on film with fine grain",
+      defaultShot: "framed waist-up",
       description:
         "Natural, unposed documentary portraits of people. Pair with a mood for the light.",
+      exclusions: "No text",
       id: "portrait",
       label: "Documentary portrait",
       model: "seedream5",
+      photographic: true,
     },
     {
-      acceptsMood: false,
       aspect: "1:1",
       clause:
-        "A single matte object centred with generous empty space, soft diffused studio light, minimal and quiet in the register of Aesop, one committed muted mineral colour on a plain ground. No text, no logos, no people",
+        "A single matte object centred with generous empty space, soft diffused studio light, minimal and quiet in the register of Aesop, one committed muted mineral colour on a plain ground",
       description:
         "One object in one colour on a clean ground, for icons and simple product shots.",
+      exclusions: "No text, no logos, no people",
       id: "object",
       label: "Studio object",
       model: "flux2-pro",
+      photographic: false,
     },
     {
-      acceptsMood: false,
       aspect: "1:1",
       clause:
-        "Straight-on orthographic photograph of the surface filling the entire frame edge to edge, even shadowless studio light, crisp macro texture, colour-accurate and quietly material. No text, no logos",
+        "Straight-on orthographic photograph of the surface filling the entire frame edge to edge, even shadowless studio light, crisp macro texture, colour-accurate and quietly material",
       description:
         "Flat, edge-to-edge surface photographs, for textures, backgrounds and material swatches.",
+      exclusions: "No text, no logos",
       id: "surface",
       label: "Flat surface",
       model: "flux2-pro",
+      photographic: false,
     },
     {
-      acceptsMood: false,
       aspect: "3:2",
       clause:
-        "Painted abstraction filling the frame edge to edge, mineral pigment and chalk gesso on coarse natural linen, two or three confident gestures, warm ivory, oatmeal, putty and soft charcoal, flat diffuse reproduction light. No text",
+        "Painted abstraction filling the frame edge to edge, mineral pigment and chalk gesso on coarse natural linen, two or three confident gestures, warm ivory, oatmeal, putty and soft charcoal, flat diffuse reproduction light",
       description:
         "Painted abstraction edge to edge, for wall art, heroes and calm backgrounds.",
+      exclusions: "No text",
       id: "abstract",
       label: "Painted abstract",
       model: "banana",
+      photographic: false,
     },
     {
-      acceptsMood: false,
       aspect: "1:1",
       clause:
-        "Stylised editorial illustration in the register of Kinfolk, colour laid as flat planes in a warm muted palette of ivory, putty, sage and charcoal, fine hand-drawn line with a gentle gouache wash, generous empty space, clearly a drawing rather than a photograph. No text, no logos",
+        "Stylised editorial illustration in the register of Kinfolk, colour laid as flat planes in a warm muted palette of ivory, putty, sage and charcoal, fine hand-drawn line with a gentle gouache wash, generous empty space, clearly a drawing rather than a photograph",
       description:
         "Line and gouache illustration of any subject, for drawn editorial imagery.",
+      exclusions: "No text, no logos",
       experimental: true,
       id: "illustration",
       label: "Editorial illustration",
       model: "flare",
+      photographic: false,
+    },
+  ],
+  shot: [
+    {
+      clause: "close-up, the subject filling the frame",
+      description: "The subject fills the frame.",
+      id: "close-up",
+      label: "Close-up",
+    },
+    {
+      clause: "full shot, the whole subject in frame with space around it",
+      description: "The whole subject, with space around it.",
+      id: "full",
+      label: "Full shot",
+    },
+    {
+      clause: "wide shot, the subject small within its setting",
+      description: "The subject small within its setting.",
+      id: "wide",
+      label: "Wide shot",
+    },
+    {
+      clause: "low-angle shot from near the ground, looking up at the subject",
+      description: "From near the ground, looking up.",
+      id: "low-angle",
+      label: "Low angle",
+    },
+    {
+      clause: "high angle, the camera above the subject looking down",
+      description: "From above, looking down.",
+      id: "high-angle",
+      label: "High angle",
+    },
+    {
+      clause: "overhead, shot straight down from directly above",
+      description: "Straight down from directly above.",
+      id: "overhead",
+      label: "Overhead",
+    },
+  ],
+  lens: [
+    {
+      clause:
+        "shot on a 24mm wide-angle lens, expansive perspective, everything in focus",
+      description: "Wide angle: more of the scene, stretched perspective.",
+      id: "24mm",
+      label: "24mm",
+    },
+    {
+      clause: "shot on a 35mm lens, natural documentary perspective",
+      description: "Natural, documentary perspective.",
+      id: "35mm",
+      label: "35mm",
+    },
+    {
+      clause:
+        "shot on an 85mm lens, compressed perspective, shallow depth of field, soft background",
+      description: "Compressed, with a soft background.",
+      id: "85mm",
+      label: "85mm",
+    },
+    {
+      clause:
+        "shot on a 135mm f/1.8 telephoto lens, strong telephoto compression, extremely shallow depth of field, background completely dissolved into smooth bokeh",
+      description: "Telephoto: flat perspective, background melted into bokeh.",
+      id: "135mm",
+      label: "135mm",
+    },
+    {
+      clause:
+        "extreme macro photograph centimetres from the surface, fine texture filling the frame, razor-thin plane of focus with everything else dissolved into blur",
+      description: "Extreme close detail filling the frame, razor-thin focus.",
+      id: "macro",
+      label: "Macro",
     },
   ],
   mood: [
@@ -249,8 +363,10 @@ export const CREATIVE_TAXONOMY = {
     },
   ],
 } as const satisfies {
+  lens: readonly CreativeOption[];
   look: readonly LookOption[];
   mood: readonly CreativeOption[];
+  shot: readonly CreativeOption[];
 };
 
 /** Every house look, in catalogue order. */
@@ -258,6 +374,12 @@ export const LOOKS: readonly LookOption[] = CREATIVE_TAXONOMY.look;
 
 /** Stable id of a house look, e.g. `"interior"`. */
 export type LookId = (typeof CREATIVE_TAXONOMY.look)[number]["id"];
+
+/** Stable id of a shot, e.g. `"low-angle"`. */
+export type ShotId = (typeof CREATIVE_TAXONOMY.shot)[number]["id"];
+
+/** Stable id of a lens, e.g. `"85mm"`. */
+export type LensId = (typeof CREATIVE_TAXONOMY.lens)[number]["id"];
 
 /** Stable id of a light mood, e.g. `"overcast"`. */
 export type MoodId = (typeof CREATIVE_TAXONOMY.mood)[number]["id"];
@@ -315,19 +437,40 @@ function joinSentences(parts: readonly string[]): string {
   return `${sentences.join(". ")}.`;
 }
 
+/** Camera and light fields refused by flat looks (`photographic: false`). */
+const PHOTOGRAPHIC_ONLY_FIELDS = [
+  "shot",
+  "lens",
+  "mood",
+] as const satisfies readonly CreativeField[];
+
+function joinList(items: readonly string[], conjunction: "and" | "or"): string {
+  if (items.length <= 1) {
+    return items[0] ?? "";
+  }
+  if (items.length === 2) {
+    return `${items[0]} ${conjunction} ${items[1]}`;
+  }
+  return `${items.slice(0, -1).join(", ")} ${conjunction} ${items.at(-1)}`;
+}
+
 /**
  * Validate a creative direction and return its clauses in canonical order.
  *
- * Throws `CreativeOptionError` for an unknown id, and for a mood paired with a
- * look whose `acceptsMood` is false; that error is on field `mood` and its
- * `availableIds` lists the looks that do accept a mood. A mood with no look is
- * valid. Empty-string ids are treated as unset.
+ * Throws `CreativeOptionError` for an unknown id, and for any camera or light
+ * field (`shot`, `lens`, `mood`) paired with a flat look (`photographic: false`);
+ * that error is on `field: "look"` with `value` set to the flat look id,
+ * `availableIds` listing the photographic looks, and `incompatibleFields`
+ * listing every forbidden field passed. When a photographic look defines
+ * `defaultShot` or `defaultLens`, each is appended only when the caller did not
+ * choose a `shot` or `lens` of their own. Camera and light fields with no look
+ * are valid. Empty-string ids are treated as unset.
  */
 export function validateCreativeDirection(
   creative: CreativeDirection | undefined
 ): CreativePromptResult["creative"] {
-  const clauses: string[] = [];
   const selected: CreativeDirection = {};
+  const chosenClauses: Partial<Record<CreativeField, string>> = {};
 
   for (const field of CREATIVE_FIELDS) {
     const optionId = creative?.[field];
@@ -346,20 +489,42 @@ export function validateCreativeDirection(
     }
 
     selected[field] = option.id;
-    if (!clauses.includes(option.clause)) {
-      clauses.push(option.clause);
-    }
+    chosenClauses[field] = option.clause;
   }
 
   const look = selected.look === undefined ? undefined : getLook(selected.look);
-  if (look && !look.acceptsMood && selected.mood !== undefined) {
-    const moodLooks = LOOKS.filter((candidate) => candidate.acceptsMood).map(
-      (candidate) => candidate.id
+  if (look && !look.photographic) {
+    const forbidden = PHOTOGRAPHIC_ONLY_FIELDS.filter(
+      (field) => selected[field] !== undefined
     );
-    throw new CreativeOptionError(
-      { availableIds: moodLooks, field: "mood", value: selected.mood },
-      `The ${look.id} look is flat and takes no mood, so mood ${selected.mood} cannot be applied. Drop the mood, or use a look that accepts one: ${moodLooks.join(", ")}`
-    );
+    if (forbidden.length > 0) {
+      const photographicLooks = LOOKS.filter(
+        (candidate) => candidate.photographic
+      ).map((candidate) => candidate.id);
+      throw new CreativeOptionError(
+        {
+          availableIds: photographicLooks,
+          field: "look",
+          incompatibleFields: forbidden,
+          value: look.id,
+        },
+        `The ${look.id} look is flat and takes no ${joinList(forbidden, "or")}. Drop ${joinList(forbidden, "and")}, or use a photographic look: ${photographicLooks.join(", ")}`
+      );
+    }
+  }
+
+  const ordered = [
+    chosenClauses.look,
+    chosenClauses.shot ?? look?.defaultShot,
+    chosenClauses.lens ?? look?.defaultLens,
+    chosenClauses.mood,
+    look?.exclusions,
+  ];
+  const clauses: string[] = [];
+  for (const clause of ordered) {
+    if (clause !== undefined && !clauses.includes(clause)) {
+      clauses.push(clause);
+    }
   }
 
   return { clauses, selected };
@@ -369,7 +534,7 @@ export function validateCreativeDirection(
  * Append selected creative direction clauses to a prompt as sentences.
  *
  * Options are validated by `validateCreativeDirection` and applied in
- * `CREATIVE_FIELDS` order (look, then mood). The base prompt comes first; each
+ * `CREATIVE_FIELDS` order (look, shot, lens, mood). The base prompt comes first; each
  * part loses any trailing period and gets a capital first letter, then they
  * are joined with `". "` and closed with a period. With no clauses the sanitized prompt is returned unchanged.
  */

@@ -117,6 +117,8 @@ export interface TaskInput {
   /** mesh: rig the mesh for animation. */
   rig?: boolean;
   look?: string;
+  shot?: string;
+  lens?: string;
   mood?: string;
   tier?: Tier;
   model?: string;

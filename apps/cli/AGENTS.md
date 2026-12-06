@@ -181,20 +181,22 @@ Flag values override stdin JSON values for the same field. The schema is in [gen
 
 ## Creative Direction
 
-Creative direction adds house presets to the prompt before the request body is built. There are two fields, applied in this order:
+Creative direction adds house presets to the prompt before the request body is built. There are four fields, applied in this order:
 
 | Field  | CLI flag      | Purpose                                            |
 | ------ | ------------- | -------------------------------------------------- |
 | `look` | `--look <id>` | The kind of image, plus a default aspect and model |
-| `mood` | `--mood <id>` | The light, added after the look                    |
+| `shot` | `--shot <id>` | Where the camera stands (`generate`, `series`)     |
+| `lens` | `--lens <id>` | How the camera sees (`generate`, `series`)         |
+| `mood` | `--mood <id>` | The light                                          |
 
-Each option is one or more full sentences. The final prompt is your prompt, then the look, then the mood, joined as sentences: any trailing period is stripped from each part, the parts are joined with `". "`, and the result ends with a period. With no look or mood the prompt is sent unchanged.
+Each option is one or more full sentences. The final prompt is your prompt, then the look, shot, lens and mood, joined as sentences: any trailing period is stripped from each part, the parts are joined with `". "`, and the result ends with a period. With none of them the prompt is sent unchanged.
 
 ### Looks
 
 In `generate`, a look sets the Model and aspect when you gave none. Explicit `-m`/`--model`, `-a`/`--aspect`, a preset flag such as `--og`, or stdin `model`, `aspect` or `preset` always win. A look's Model comes before a pinned Model and the Tier ranking, so `--tier` has no effect with `--look`. Resolution is never changed.
 
-Four looks are flat and take no mood: `object`, `surface`, `abstract` and `illustration` (`acceptsMood: false` in `--describe`). A mood with one of them fails with `INVALID_OPTION` (exit `2`) on field `mood`, and `details.availableIds` lists the looks that do accept a mood. A mood with no look is valid. `--no-mood` on `generate`, `series gen` and `series run` (or `"mood": null` in `generate`'s stdin `creative`) drops any mood, including a Series' pinned one, so `series gen <slug> "x" --look surface --no-mood` works on a Series pinned to a mood.
+Four looks are flat and take no shot, lens or mood: `object`, `surface`, `abstract` and `illustration` (`photographic: false` in `--describe`). Any of those three with a flat look fails with `INVALID_OPTION` (exit `2`) on `field: "look"`, with `details.value` set to the flat look id, `details.availableIds` listing the photographic looks, and `details.incompatibleFields` naming every forbidden field passed. Camera and light fields with no look are valid. `--no-mood` on `generate`, `series gen` and `series run` (or `"mood": null` in `generate`'s stdin `creative`) drops any mood, including a Series' pinned one, so `series gen <slug> "x" --look surface --no-mood` works on a Series pinned to a mood.
 
 The `illustration` look is experimental (`experimental: true` in `--describe`): it works, but its text and defaults may change. Look defaults outrank `tasks.generate.model` and `defaultAspect` in `~/.motif/config.json`; explicit flags and stdin outrank both.
 
@@ -211,6 +213,27 @@ No look renders lettering. For type in the picture, override the Model: `-m ideo
 | `surface` | Flat, edge-to-edge surface photographs for textures and swatches | 1:1 | `flux2-pro` |
 | `abstract` | Painted abstraction edge to edge, for wall art and backgrounds | 3:2 | `banana` |
 | `illustration` | Line and gouache illustration of any subject (experimental) | 1:1 | `flare` |
+
+### Shots and lenses
+
+Photographers' terms, each one sentence. Pass them on `generate`, `series gen` and `series run` (one shot per image; a Series pins only its look and mood). They work with or without a photographic look; when you pass a shot or lens, a look's own default framing or lens wording (`interior`, `architectural`, `portrait`, `editorial`) is omitted so the two never fight. Flat looks refuse both.
+
+| Shot         | Camera                                  |
+| ------------ | --------------------------------------- |
+| `close-up`   | The subject fills the frame             |
+| `full`       | The whole subject, with space around it |
+| `wide`       | The subject small within its setting    |
+| `low-angle`  | From near the ground, looking up        |
+| `high-angle` | From above, looking down                |
+| `overhead`   | Straight down from directly above       |
+
+| Lens    | Effect                                                 |
+| ------- | ------------------------------------------------------ |
+| `24mm`  | Wide angle: more of the scene, stretched perspective   |
+| `35mm`  | Natural, documentary perspective                       |
+| `85mm`  | Compressed, with a soft background                     |
+| `135mm` | Telephoto: flat perspective, background melted in blur |
+| `macro` | Extreme close detail filling the frame, thin focus     |
 
 ### Moods
 
@@ -264,7 +287,7 @@ motif animate "the camera pushes in" still.png --dry-run     # video costs 5-10x
 
 ## Contact Sheets
 
-`motif sheet` lays images out on one PNG, JPEG or WebP: each cell is the image fitted into a 512 px square (aspect kept) on a warm off-white ground, with a caption underneath. Captions come from history, matched by output path: model, look and mood when used, and cost (`cost unknown` when it isn't known). With no history match the caption is the filename. `generate`, `series gen` and `series run` record `look` and `mood` on history entries for this.
+`motif sheet` lays images out on one PNG, JPEG or WebP: each cell is the image fitted into a 512 px square (aspect kept) on a warm off-white ground, with a caption underneath. Captions come from history, matched by output path: look, shot, lens and mood when used, and cost (`cost unknown` when it isn't known). With no history match the caption is the filename. `generate`, `series gen` and `series run` record `look`, `shot`, `lens` and `mood` on history entries for this.
 
 ```bash
 motif sheet a.png b.png c.png -o sheet.png --format json

@@ -319,4 +319,4 @@ motif sheet a.png b.png c.png -o sheet.png
 motif sheet --last 6 --cols 3 --format json
 ```
 
-`sheet` lays images out on one captioned PNG, JPEG or WebP, captioned from history (model, look, mood, cost). Series are in [series](series.md).
+`sheet` lays images out on one captioned PNG, JPEG or WebP, captioned from history (look, shot, lens, mood, cost). Series are in [series](series.md).
