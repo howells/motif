@@ -1,5 +1,23 @@
 # @howells/motif-sdk
 
+## 8.0.0
+
+Released alongside `@howells/motif-cli` 5.5.0.
+
+### Major Changes
+
+- Rename `LookOption.acceptsMood` to `photographic`, widen `CreativeField` to `"look" | "mood" | "shot" | "lens"`, and report flat-look rejections (`object`, `surface`, `abstract`, `illustration`) with `field: "look"`, `availableIds` set to photographic Looks, and `incompatibleFields` naming every rejected option.
+- Move Look framing defaults (`defaultShot`), lens defaults (`defaultLens`), and closing exclusions (`exclusions`) onto `LookOption`. Prompts now compose in order: look, shot (or Look default), lens (or Look default), mood, and exclusions, so an explicit Shot or Lens replaces a Look's default framing or lens rather than contradicting it.
+
+### Minor Changes
+
+- Add Shots (`SHOTS`: `close-up`, `full`, `wide`, `low-angle`, `high-angle`, `overhead`) and Lenses (`LENSES`: `24mm`, `35mm`, `85mm`, `135mm`, `macro`) to `CREATIVE_TAXONOMY`, `validateCreativeDirection`, `plan`, and `generate`. `vary` refuses `shot` and `lens`. New types: `ShotId`, `LensId`, `ShotOption`, `LensOption`.
+
+### CLI 5.5.0
+
+- Add `--shot` and `--lens` to `generate`, `series gen`, and `series run`, saved to history and shown in `sheet` captions, `--help`, and `--describe`.
+- `--describe` exposes `photographic`, `defaultShot`, `defaultLens`, and `exclusions` on Looks, and flat-look errors forward `incompatibleFields`.
+
 ## CLI 5.4.2
 
 A CLI-only release; the SDK stays at 7.4.1.
