@@ -1,5 +1,20 @@
 # @howells/motif-sdk
 
+## 8.1.0
+
+Released alongside `@howells/motif-cli` 5.6.0.
+
+### Minor Changes
+
+- Add Nano Banana 3 (`banana3`, `google/nano-banana-3` and `google/nano-banana-3/edit`, queued) as the lead `balanced` generation model and second `balanced` editing model, supporting up to 14 reference images, `maxCount: 4`, and `1K` / `2K` / `4K` / `8K` resolutions.
+- Add `"8K"` to `Resolution` / `RESOLUTIONS` (and `exactImageSize`), capping existing non-8K models (`flare`, `sunburst`, `banana2`, and exact-size tools) at `0.5K`–`4K`.
+- Add `"medium"` to `ThinkingLevel`.
+- Add `gemini-nano-banana-3` and `gemini-nano-banana-2.1` to the OpenRouter image provider (`@howells/motif-sdk/image`).
+
+### CLI 5.6.0
+
+- Pick up `@howells/motif-sdk` 8.1.0 (`banana3`, `8K` resolution support in `--resolution`, and updated agent, cost, and generate docs).
+
 ## 8.0.0
 
 Released alongside `@howells/motif-cli` 5.5.0.
