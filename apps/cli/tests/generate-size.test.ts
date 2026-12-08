@@ -83,7 +83,7 @@ describe("what generate sends", () => {
     const result = await dryRun(config, args);
     expect(result).toMatchObject({ aspect, resolution: size });
     expect(result.request).toMatchObject(
-      result.model === "banana21"
+      result.model === "banana3"
         ? { aspect_ratio: aspect, resolution: size }
         : {}
     );

@@ -129,6 +129,7 @@ const GENERATION_MODELS_RANKED: readonly RankedModel[] = withImageBenchmarks(
     { model: "seedream5", tier: "quality" },
     { model: "gpt", tier: "quality" },
     { model: "mai-image-2.5-pro", tier: "quality" },
+    { model: "banana3", tier: "balanced" },
     { model: "banana21", tier: "balanced" },
     { model: "grok-image-2", tier: "balanced" },
     { model: "muse-image", tier: "balanced" },
@@ -164,6 +165,7 @@ const EDITING_MODELS_RANKED: readonly RankedModel[] = withImageBenchmarks(
     { model: "gpt", tier: "quality" },
     { model: "mai-image-2.5-pro", tier: "quality" },
     { model: "grok-image-2", tier: "balanced" },
+    { model: "banana3", tier: "balanced" },
     { model: "banana21", tier: "balanced" },
     { model: "mai-image-2.5", tier: "balanced" },
     { model: "muse-image", tier: "balanced" },
@@ -284,7 +286,7 @@ export const TASKS = {
   },
   generate: {
     basis:
-      "Order follows Arena text-to-image (https://arena.ai/leaderboard/image/text-to-image), read 2026-10-29. Sunburst and Flare lead quality at the benchmarked max setting. Balanced starts with Nano Banana 2.1 on preliminary Arena evidence, then Grok Image 2 and Muse Image. Models not yet on the board follow the ranked ones in their Tier, in their previous order. The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded benchmark data. Fast keeps Nano Banana 2 Lite, budget Grok and Seedream 5 Lite, and FLUX.2 Turbo. Design, transparency and tuned Look routes are capability exceptions. Generation with References uses the separate editing ranking. Older routes are explicit/pin/Look-only.",
+      "Order follows Arena text-to-image (https://arena.ai/leaderboard/image/text-to-image), read 2026-10-29. Sunburst and Flare lead quality at the benchmarked max setting. Balanced starts with Nano Banana 3 as Google's same-price successor to Nano Banana 2.1 (unscored on Arena; adds 8K), followed by Nano Banana 2.1, Grok Image 2 and Muse Image. Models not yet on the board follow the ranked ones in their Tier, in their previous order. The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded benchmark data. Fast keeps Nano Banana 2 Lite, budget Grok and Seedream 5 Lite, and FLUX.2 Turbo. Design, transparency and tuned Look routes are capability exceptions. Generation with References uses the separate editing ranking. Older routes are explicit/pin/Look-only.",
     generationModels: true,
     models: GENERATION_MODELS_RANKED,
     needsPrompt: true,
@@ -572,7 +574,7 @@ export const TASKS = {
   },
   vary: {
     basis:
-      "Order follows Arena image edit, single image (https://arena.ai/leaderboard/image/image-edit/single-image), read 2026-10-29. Editing order differs from generation: Grok Image 2 leads balanced, ahead of Nano Banana 2.1, and Seedream 5 Pro outranks GPT Image 1.5. Arena scores Krea 3 only at its Ultra setting, which costs $0.27 to $0.35 an edit and ignores the requested size, so krea3, which runs fal's default setting, is ranked as unscored. Models not yet on the board follow the ranked ones in their Tier, in their previous order. The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded benchmark data. Sunburst and Flare use max quality. vary reuses a previously chosen Model when explicitly supplied, including retained legacy routes.",
+      "Order follows Arena image edit, single image (https://arena.ai/leaderboard/image/image-edit/single-image), read 2026-10-29. Editing order differs from generation: Grok Image 2 leads balanced, ahead of Nano Banana 3 (Google's same-price successor to Nano Banana 2.1, unscored on Arena) and Nano Banana 2.1, and Seedream 5 Pro outranks GPT Image 1.5. Arena scores Krea 3 only at its Ultra setting, which costs $0.27 to $0.35 an edit and ignores the requested size, so krea3, which runs fal's default setting, is ranked as unscored. Models not yet on the board follow the ranked ones in their Tier, in their previous order. The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded benchmark data. Sunburst and Flare use max quality. vary reuses a previously chosen Model when explicitly supplied, including retained legacy routes.",
     generationModels: true,
     models: EDITING_MODELS_RANKED,
     notFor:

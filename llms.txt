@@ -38,7 +38,7 @@ Rules for agents: `--dry-run` first, `--fields` in a pipeline (nothing opens in 
 
 ## Current image curation
 
-Motif recommends 23 generation Models, ordered by Arena (read 29 October 2026). Balanced starts with Nano Banana 2.1 (`banana21`), quality with Sunburst at `max`, and fast generation with Nano Banana 2 Lite. Editing has its own order; balanced editing starts with Grok Image 2 (`grok-image-2`) and fast editing with Grok. Generation with `-e` uses that editing order. Explicit Models, existing Looks and pins keep their choices.
+Motif recommends 24 generation Models, ordered by Arena (read 29 October 2026), with Nano Banana 3 (`banana3`) ahead of Nano Banana 2.1 as Google's same-price successor (unscored on Arena; adds 8K). Balanced starts with Nano Banana 3 (`banana3`), quality with Sunburst at `max`, and fast generation with Nano Banana 2 Lite. Editing has its own order; balanced editing starts with Grok Image 2 (`grok-image-2`), then Nano Banana 3 (`banana3`), and fast editing with Grok. Generation with `-e` uses that editing order. Explicit Models, existing Looks and pins keep their choices.
 
 
 ## CLI reference

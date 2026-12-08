@@ -32,7 +32,7 @@ const METADATA_KEY = "openrouter";
 
 /**
  * The Gemini image models Motif exposes, by their bare Google names, mapped to
- * the OpenRouter slug that serves them. All six are listed by
+ * the OpenRouter slug that serves them. All are listed by
  * `GET https://openrouter.ai/api/v1/images/models`.
  */
 export const OPENROUTER_GEMINI_IMAGE_MODELS: Readonly<Record<string, string>> =
@@ -43,6 +43,8 @@ export const OPENROUTER_GEMINI_IMAGE_MODELS: Readonly<Record<string, string>> =
     "gemini-3.1-flash-image": "google/gemini-3.1-flash-image",
     "gemini-3-pro-image": "google/gemini-3-pro-image",
     "gemini-3.1-flash-lite-image": "google/gemini-3.1-flash-lite-image",
+    "gemini-nano-banana-2.1": "google/gemini-nano-banana-2.1",
+    "gemini-nano-banana-3": "google/gemini-nano-banana-3",
   };
 
 /**
@@ -55,6 +57,8 @@ export const OPENROUTER_GEMINI_IMAGE_MODELS: Readonly<Record<string, string>> =
  *     pending a distinct published rate.
  *   - `gemini-3.1-flash-image`: $0.067 at 1K.
  *   - `gemini-3.1-flash-lite-image`: ≈ $0.0336 at 1K.
+ *   - `gemini-nano-banana-2.1`, `gemini-nano-banana-3`: 1120 output tokens at
+ *     $30 / 1M ≈ $0.0336 at 1K.
  * Source: https://ai.google.dev/gemini-api/docs/pricing
  */
 export const OPENROUTER_IMAGE_PRICE_USD: Readonly<Record<string, number>> = {
@@ -64,6 +68,8 @@ export const OPENROUTER_IMAGE_PRICE_USD: Readonly<Record<string, number>> = {
   "gemini-3.1-flash-image": 0.067,
   "gemini-3-pro-image": 0.134,
   "gemini-3.1-flash-lite-image": 0.0336,
+  "gemini-nano-banana-2.1": 0.0336,
+  "gemini-nano-banana-3": 0.0336,
 };
 
 /**

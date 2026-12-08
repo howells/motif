@@ -24,7 +24,7 @@ export const ASPECT_RATIOS: AspectRatio[] = [
   "1:8",
 ];
 
-export const RESOLUTIONS: Resolution[] = ["0.5K", "1K", "2K", "4K"];
+export const RESOLUTIONS: Resolution[] = ["0.5K", "1K", "2K", "4K", "8K"];
 
 /** Map aspect ratio to GPT image_size (GPT doesn't support arbitrary aspects) */
 export function aspectToGptSize(aspect: AspectRatio): string {
@@ -123,6 +123,7 @@ export const RESOLUTION_LONG_EDGE: Record<Resolution, number> = {
   "1K": 1536,
   "2K": 2048,
   "4K": 4096,
+  "8K": 8192,
 };
 
 /**

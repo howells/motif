@@ -44,7 +44,10 @@ function fakeOpenRouter(
 }
 
 describe("OpenRouter model mapping", () => {
-  it("maps every bare Gemini name to its google/ slug", () => {
+  it("maps every bare Gemini name to its google/ slug, including Nano Banana 3", () => {
+    expect(OPENROUTER_GEMINI_IMAGE_MODELS["gemini-nano-banana-3"]).toBe(
+      "google/gemini-nano-banana-3"
+    );
     for (const [name, slug] of Object.entries(OPENROUTER_GEMINI_IMAGE_MODELS)) {
       expect(slug).toBe(`google/${name}`);
       expect(openRouterModelSlug(name)).toBe(slug);

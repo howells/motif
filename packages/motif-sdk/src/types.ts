@@ -20,14 +20,14 @@ export type AspectRatio =
   | "1:4"
   | "1:8";
 
-export type Resolution = "0.5K" | "1K" | "2K" | "4K";
+export type Resolution = "0.5K" | "1K" | "2K" | "4K" | "8K";
 
 export type ModelType = "generation" | "utility" | "video";
 /** `gif` is an animation and `svg` a vector image, on the Models that make them. */
 export type ImageOutputFormat = "jpeg" | "png" | "webp" | "gif" | "svg";
 export type BackgroundMode = "auto" | "transparent" | "opaque";
 export type ImageQuality = "auto" | "low" | "medium" | "high" | "xhigh" | "max";
-export type ThinkingLevel = "minimal" | "high";
+export type ThinkingLevel = "minimal" | "medium" | "high";
 export type GptImageSize = "auto" | "1024x1024" | "1536x1024" | "1024x1536";
 export type FalImageSizePreset =
   | "auto"

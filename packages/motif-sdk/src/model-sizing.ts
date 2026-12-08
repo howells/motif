@@ -113,6 +113,13 @@ function enumValues(parameter: FalToolParameter | undefined): string[] {
   return match?.[1] === undefined ? [] : match[1].split("|");
 }
 
+const EXACT_TOOL_RESOLUTIONS: readonly Resolution[] = [
+  "0.5K",
+  "1K",
+  "2K",
+  "4K",
+];
+
 export function toolSizing(tool: string): ModelSizing {
   const parameters = FAL_TOOL_PARAMETERS[tool] ?? [];
   const imageSize = parameters.find(({ key }) => key === "image_size");
@@ -121,7 +128,7 @@ export function toolSizing(tool: string): ModelSizing {
     (imageSize !== undefined && imageSize.type.includes("object"));
   if (exact) {
     const tierSizes: Partial<Record<Resolution, CustomImageSize>> = {};
-    for (const resolution of RESOLUTIONS) {
+    for (const resolution of EXACT_TOOL_RESOLUTIONS) {
       const size = exactImageSize("1:1", resolution);
       if (size !== null) {
         tierSizes[resolution] = size;
@@ -130,7 +137,7 @@ export function toolSizing(tool: string): ModelSizing {
     return {
       defaultResolution: DEFAULT_TOOL_RESOLUTION,
       kind: "exact",
-      resolutions: RESOLUTIONS,
+      resolutions: EXACT_TOOL_RESOLUTIONS,
       tierSizes,
     };
   }

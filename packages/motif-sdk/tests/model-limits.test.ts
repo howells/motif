@@ -117,6 +117,20 @@ describe("resolutions fal's enum takes", () => {
     ).toThrow(/resolution/);
   });
 
+  it("ranks an 8K generate to Nano Banana 3 and refuses 8K on Models capped at 4K", () => {
+    for (const tier of ["fast", "balanced", "quality"] as const) {
+      expect(
+        planned("generate", { prompt: "a red chair", resolution: "8K", tier })
+          .model
+      ).toBe("banana3");
+    }
+    for (const model of ["sunburst", "flare", "banana2", "banana21"]) {
+      expect(
+        resolveTask("generate", { model, resolution: "8K" }, fal)
+      ).toMatchObject({ blockedBy: "resolution", ok: false });
+    }
+  });
+
   it("ranks a 0.5K generate past Models that can't take it", () => {
     const plan = planned("generate", {
       prompt: "a red chair",
@@ -295,6 +309,7 @@ describe("images per request fal's schema allows", () => {
     banana2: 4,
     "banana2-lite": 4,
     banana21: 4,
+    banana3: 4,
     flare: 10,
     "flux2-turbo": 4,
     gpt: 4,

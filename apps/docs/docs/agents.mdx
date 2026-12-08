@@ -23,7 +23,7 @@ motif erase "the parked car" street.jpg --dry-run --fields cost,costBasis,output
 
 ## Sizes
 
-Resolution names (`1K`, `2K`, `4K`) are tiers, not exact pixels, and what they mean depends on the Model. `--dry-run` reports `size` (`{ width, height }`) when Motif asks for an exact size and `null` when the Model decides; `motif --describe generate` lists each Model's `sizing`.
+Resolution names (`0.5K`, `1K`, `2K`, `4K`, `8K`) are tiers, not exact pixels, and what they mean depends on the Model (only Nano Banana 3 takes `8K`). `--dry-run` reports `size` (`{ width, height }`) when Motif asks for an exact size and `null` when the Model decides; `motif --describe generate` lists each Model's `sizing`.
 
 ## Image format
 

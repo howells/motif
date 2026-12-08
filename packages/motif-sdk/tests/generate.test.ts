@@ -78,6 +78,52 @@ describe(buildGenerateBody, () => {
     }
   );
 
+  it("routes Nano Banana 3 generation, 8K, references, and medium thinking", () => {
+    const reference = "https://example.com/reference.png";
+    const generated = buildGenerateBody({
+      aspect: "16:9",
+      model: "banana3",
+      prompt: "A sunlit linen tabletop",
+      resolution: "8K",
+      thinkingLevel: "medium",
+    });
+    expect(generated.endpoint).toBe("google/nano-banana-3");
+    expect(generated.body).toMatchObject({
+      aspect_ratio: "16:9",
+      output_format: "png",
+      resolution: "8K",
+      thinking_level: "medium",
+    });
+    const edited = buildGenerateBody({
+      aspect: "8:1",
+      editImageUrls: [reference],
+      model: "banana3",
+      prompt: "Change the glaze to cobalt",
+      resolution: "4K",
+    });
+    expect(edited.endpoint).toBe("google/nano-banana-3/edit");
+    expect(edited.body).toMatchObject({
+      aspect_ratio: "8:1",
+      image_urls: [reference],
+      resolution: "4K",
+    });
+    expect(estimateCost("banana3", "8K")).toBeNull();
+    expect(() =>
+      buildGenerateBody({
+        model: "banana3",
+        prompt: "A poster",
+        resolution: "0.5K",
+      })
+    ).toThrow("resolution must be one of 1K, 2K, 4K, 8K");
+    expect(() =>
+      buildGenerateBody({
+        editImageUrls: Array.from({ length: 15 }, () => reference),
+        model: "banana3",
+        prompt: "A poster",
+      })
+    ).toThrow("at most 14 reference images");
+  });
+
   it("routes Nano Banana 2.1 references and MAI 2.5's single-image edit", () => {
     const reference = "https://example.com/reference.png";
     const banana = buildGenerateBody({

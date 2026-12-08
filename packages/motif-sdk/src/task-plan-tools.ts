@@ -120,6 +120,8 @@ interface MappedOptions {
   options: Record<string, unknown>;
 }
 
+const EXACT_TOOL_RESOLUTIONS: readonly string[] = ["0.5K", "1K", "2K", "4K"];
+
 function aspectOptions(
   task: TaskId,
   model: FalToolId,
@@ -143,6 +145,16 @@ function aspectOptions(
       );
     }
     options.aspect_ratio = aspect;
+  }
+  const needsExactSize =
+    parameters.has("canvas_size") || ratioParameter === undefined;
+  if (needsExactSize && !EXACT_TOOL_RESOLUTIONS.includes(resolution)) {
+    return err(
+      invalidOption(
+        `${model} cannot take resolution ${resolution} for ${task}; it takes ${EXACT_TOOL_RESOLUTIONS.join(", ")}.`,
+        { accepts: EXACT_TOOL_RESOLUTIONS, field: "resolution", model, task }
+      )
+    );
   }
   const size = exactImageSize(aspect, resolution);
   if (parameters.has("canvas_size")) {

@@ -23,7 +23,8 @@ vary offers the Models marked edit.
 | `seedream5` | quality | $0.0675 / $0.135 | Edit. $0.135 above 1536² |
 | `gpt` | quality | ~$0.133 | Edit. Token input additional; transparency on fal |
 | `mai-image-2.5-pro` | quality | ~$0.17 | Edit. One reference; edits ~$0.18-$0.27 |
-| `banana21` | balanced | Metered | The default. Edit, 14 references, 1K/2K/4K. Representative generation ~$0.040/$0.059/$0.134; input/thinking/search usage varies |
+| `banana3` | balanced | Metered | The default. Edit, 14 references, 1K/2K/4K/8K, queued. Google rates ~$0.034/$0.050/$0.113/$0.340 before fal partner markup and input/thinking/search usage |
+| `banana21` | balanced | Metered | Edit, 14 references, 1K/2K/4K. Representative generation ~$0.040/$0.059/$0.134; input/thinking/search usage varies |
 | `grok-image-2` | balanced | $0.06 (1K) / $0.08 (2K) | Edit adds $0.01 per input image |
 | `muse-image` | balanced | $0.01 | Edit. 10 references; any aspect from 1:16 to 16:1 at about 2.5 MP |
 | `banana2` | balanced | $0.06/$0.08/$0.12/$0.16 | Edit. 0.5K/1K/2K/4K; search +$0.015, high thinking +$0.002 |

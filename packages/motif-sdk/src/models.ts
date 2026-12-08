@@ -68,6 +68,7 @@ export const MODELS: Record<string, ModelConfig> = {
     supportedEditOutputFormats: ["jpeg", "png", "webp", "gif"],
     supportsQuality: true,
     supportedQualities: ["auto", "low", "medium", "high", "xhigh", "max"],
+    supportedResolutions: ["0.5K", "1K", "2K", "4K"],
     supportsResolution: true,
     supportsSyncMode: true,
     type: "generation",
@@ -124,6 +125,7 @@ export const MODELS: Record<string, ModelConfig> = {
     supportedEditOutputFormats: ["jpeg", "png", "webp", "gif"],
     supportsQuality: true,
     supportedQualities: ["auto", "low", "medium", "high", "xhigh", "max"],
+    supportedResolutions: ["0.5K", "1K", "2K", "4K"],
     supportsResolution: true,
     supportsSyncMode: true,
     type: "generation",
@@ -184,6 +186,60 @@ export const MODELS: Record<string, ModelConfig> = {
     supportsResolution: false,
     supportsSyncMode: true,
     type: "generation",
+  },
+  banana3: {
+    benchmark: {
+      useCase:
+        "Google's latest generation and reference-editing model (up to 8K, 14 references); Arena has not scored it yet",
+    },
+    editEndpoint: "google/nano-banana-3/edit",
+    endpoint: "google/nano-banana-3",
+    // Google Gemini API docs, 2026-12-08: up to 14 reference images.
+    maxReferenceImages: 14,
+    name: "Nano Banana 3",
+    pricePerImageUsd: null,
+    // fal exposes google/nano-banana-3 as a token-metered partner API without a
+    // published per-token table yet; quote Google's direct rates ($1.50/M in,
+    // $7.50/M text/thinking out, $30/M image out) until fal publishes its markup.
+    pricing:
+      "Token-based (fal partner API): Google rates $1.50/M in, $7.50/M text/thinking out, $30/M image out (~$0.034 / $0.050 / $0.113 / $0.340 at 1K / 2K / 4K / 8K before fal markup and variable usage)",
+    sizeMode: "aspect_ratio",
+    supportedAspects: [
+      "auto",
+      "21:9",
+      "16:9",
+      "3:2",
+      "4:3",
+      "5:4",
+      "1:1",
+      "4:5",
+      "3:4",
+      "2:3",
+      "9:16",
+      "4:1",
+      "1:4",
+      "8:1",
+      "1:8",
+    ],
+    // fal OpenAPI schema for google/nano-banana-3 and /edit, 2026-12-08:
+    // resolution 1K/2K/4K/8K, output_format jpeg/png/webp (no svg or background yet).
+    supportedResolutions: ["1K", "2K", "4K", "8K"],
+    supportsAspect: true,
+    supportsEdit: true,
+    supportsLimitGenerations: true,
+    // fal OpenAPI schema for google/nano-banana-3, 2026-12-08: num_images up to 4.
+    maxCount: 4,
+    supportsNumImages: true,
+    supportsOutputFormat: true,
+    supportsResolution: true,
+    supportsSafetyTolerance: true,
+    supportsSeed: true,
+    supportsSyncMode: true,
+    supportsThinkingLevel: true,
+    supportsWebSearch: true,
+    type: "generation",
+    // fal warns 4K and 8K at high thinking can take several minutes.
+    useQueue: true,
   },
   banana21: {
     benchmark: {
@@ -312,6 +368,7 @@ export const MODELS: Record<string, ModelConfig> = {
     maxCount: 4,
     supportsNumImages: true,
     supportsOutputFormat: true,
+    supportedResolutions: ["0.5K", "1K", "2K", "4K"],
     supportsResolution: true,
     supportsSafetyTolerance: true,
     supportsSeed: true,
