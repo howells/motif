@@ -59,7 +59,7 @@ Pick the command by task. The last column is the same advice `motif --describe t
 | Make a set of related images that share one style from a single theme, such as six brutalist buildings. | `motif series run "theme"` | One image (generate), several takes of the same prompt (generate with -n), or variations of an image (vary). |
 | Keep a named style with reference images, a pinned look and mood, and its own history, so later images match it. | `motif series <subcommand>` | A one-off themed set (series run creates or reuses a series for you), or a house register for one image (generate with --look). |
 | Browse, generate and review images interactively in a terminal, as a person rather than a script. | `motif studio` | Agents and scripts, which call the commands directly with --format json. |
-| Collect a run fal accepted but Motif could not finish (its error says `motif resume <requestId>`), without paying again. | `motif resume <requestId>` | Running the original command again, which submits and bills a new run. |
+| Check status or collect an `--async` or interrupted queued run without paying again. | `motif resume <requestId> [--status]` | Running the original command again, which submits and bills a new run. |
 | Show the last generation | `motif --last` | Older generations (history). |
 | List past generations and spend | `motif --history` | Only the most recent generation (last), or one series' images (motif series history <slug>). |
 | Print the CLI schema as JSON | `motif --describe [command]` | The task routing alone (motif --describe tasks). |
@@ -267,7 +267,7 @@ An unknown id fails before any fal request with a structured `INVALID_OPTION` er
 
 ## Task Verbs
 
-Every Task has a verb. Each takes an optional trailing image path and falls back to the last generation, and each supports `--tier`, `-m`, `--param`, `--seed`, `--dry-run`, `-o/--output`, `--format`, `--fields` and `--open` (show the result in a viewer; nothing opens without it). A mode is a flag such as `--text` or `--pose`, one per call. `-o` ending in `/` writes every file the Model returned into that directory; anything else writes the primary file only.
+Every Task has a verb. Each takes an optional trailing image path and falls back to the last generation, and each supports `--tier`, `-m`, `--param`, `--seed`, `--dry-run`, `--async`, `-o/--output`, `--format`, `--fields` and `--open` (show the result in a viewer; nothing opens without it). A mode is a flag such as `--text` or `--pose`, one per call. `-o` ending in `/` writes every file the Model returned into that directory; anything else writes the primary file only.
 
 ```bash
 motif segment "the chair" room.png --dry-run --format json   # --rle for compact JSON masks, --auto for every region
@@ -315,7 +315,7 @@ motif resume <requestId> --status --format json    # single non-blocking status 
 motif resume <requestId> --format json       # wait for the same job, save and record it as the original would
 ```
 
-`resume` submits nothing, so nothing is billed twice. It saves where the original run was going to (`-o` overrides), records history once and removes the pending record; a second `motif resume <requestId>` is `PENDING_RUN_NOT_FOUND`. A job still running is waited for (or reported once with `--status`); a job fal reports failed is `TASK_FAILED` with fal's reason and is forgotten; an id fal has no record of, or a result fal no longer keeps, is `REQUEST_NOT_FOUND`. A synchronous run, an ephemeral run and a request that was never given an id (`SUBMISSION_UNCERTAIN`) have nothing to resume: look in fal's dashboard.
+`resume` submits nothing, so nothing is billed twice. It saves where the original run was going to (`-o` overrides), records history once and removes the pending record; a second `motif resume <requestId>` is `PENDING_RUN_NOT_FOUND`. A job still running is waited for (or reported once with `--status`); a job fal reports failed is `TASK_FAILED` with fal's reason on collect (or `status: "failed"` with `--status`) and its pending record is forgotten; an id fal has no record of, or a result fal no longer keeps, is `REQUEST_NOT_FOUND`. A synchronous run, an ephemeral run, a `series` scene and a request that was never given an id (`SUBMISSION_UNCERTAIN`) have nothing to resume: look in fal's dashboard.
 
 ## Schema Introspection
 

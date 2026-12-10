@@ -220,8 +220,6 @@ export interface SubmitOptions {
 }
 
 export interface SubmittedTask {
-  /** Queue path used for status/result polling (`owner/app`). */
-  endpoint: string;
   plan: TaskPlan;
   requestId: string;
 }
@@ -466,7 +464,7 @@ function taskStreamer(
   };
 }
 
-function validWebhookUrl(
+function webhookUrlError(
   webhookUrl: string | undefined
 ): MotifError | undefined {
   if (webhookUrl === undefined) {
@@ -517,10 +515,21 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     return planTask(task, input, context(), options);
   }
 
-  async function run(
+  function prepareExecution(
     task: TaskId,
     input: TaskInput
-  ): Promise<Result<TaskOutput, MotifError>> {
+  ): Result<
+    {
+      chosen: TaskPlan;
+      fal: FalConnection;
+      prepared: {
+        body: Record<string, unknown>;
+        endpoint: string;
+        headers: Record<string, string>;
+      };
+    },
+    MotifError
+  > {
     const fal = connection();
     if (fal.isErr()) {
       return err(fal.error);
@@ -533,26 +542,40 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
       return err(planned.error);
     }
     const chosen = planned.value;
-
     const headers: Record<string, string> =
       input.ephemeral === true ? { "X-Fal-Store-IO": "0" } : {};
-    const prepared = {
-      body: chosen.body,
-      endpoint: chosen.endpoint,
-      headers,
-    };
+    return ok({
+      chosen,
+      fal: fal.value,
+      prepared: {
+        body: chosen.body,
+        endpoint: chosen.endpoint,
+        headers,
+      },
+    });
+  }
+
+  async function run(
+    task: TaskId,
+    input: TaskInput
+  ): Promise<Result<TaskOutput, MotifError>> {
+    const ready = prepareExecution(task, input);
+    if (ready.isErr()) {
+      return err(ready.error);
+    }
+    const { chosen, fal, prepared } = ready.value;
     // Only fal's queue reports state or hands back a request id before the run
     // finishes. `onSubmitted` queues any Model; `onProgress` queues a generation
     // Model, and a tool Model without a queue runs synchronously and reports
     // nothing.
     const result = runsQueued(chosen, input)
       ? await runRequestQueued(
-          fal.value,
+          fal,
           prepared,
           input.onProgress,
           input.onSubmitted
         )
-      : await runRequest(fal.value, prepared);
+      : await runRequest(fal, prepared);
     return result.map((value) => falOutput(chosen, value));
   }
 
@@ -561,34 +584,20 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     input: TaskInput,
     options: SubmitOptions = {}
   ): Promise<Result<SubmittedTask, MotifError>> {
-    const badWebhook = validWebhookUrl(options.webhookUrl);
+    const badWebhook = webhookUrlError(options.webhookUrl);
     if (badWebhook !== undefined) {
       return err(badWebhook);
     }
-    const fal = connection();
-    if (fal.isErr()) {
-      return err(fal.error);
+    const ready = prepareExecution(task, input);
+    if (ready.isErr()) {
+      return err(ready.error);
     }
-    const planned = planTask(task, input, {
-      falKey: fal.value.apiKey,
-      pins: config.pins,
-    });
-    if (planned.isErr()) {
-      return err(planned.error);
-    }
-    const chosen = planned.value;
-    const headers: Record<string, string> =
-      input.ephemeral === true ? { "X-Fal-Store-IO": "0" } : {};
-    const job = await submitRequest(
-      fal.value,
-      { body: chosen.body, endpoint: chosen.endpoint, headers },
-      options.webhookUrl
-    );
+    const { chosen, fal, prepared } = ready.value;
+    const job = await submitRequest(fal, prepared, options.webhookUrl);
     if (job.isErr()) {
       return err(job.error);
     }
     return ok({
-      endpoint: job.value.endpoint,
       plan: chosen,
       requestId: job.value.requestId,
     });
@@ -611,34 +620,48 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     );
   }
 
-  async function status(
+  async function withQueuedPlan<T>(
     stored: TaskPlan,
-    requestId: string
-  ): Promise<Result<TaskStatus, MotifError>> {
+    requestId: string,
+    action: (
+      fal: FalConnection,
+      endpoint: string
+    ) => Promise<Result<T, MotifError>>
+  ): Promise<Result<T, MotifError>> {
     const fal = connection();
     if (fal.isErr()) {
       return err(fal.error);
     }
     const endpoint = queueAppPath(stored.endpoint);
-    const checked = await getJobStatus(fal.value, endpoint, requestId);
-    if (checked.isErr()) {
-      return err(notFoundError(checked.error, endpoint, requestId));
+    const result = await action(fal.value, endpoint);
+    if (result.isErr()) {
+      return err(notFoundError(result.error, endpoint, requestId));
     }
-    return ok(checked.value);
+    return result;
+  }
+
+  async function status(
+    stored: TaskPlan,
+    requestId: string
+  ): Promise<Result<TaskStatus, MotifError>> {
+    return await withQueuedPlan(
+      stored,
+      requestId,
+      async (fal, endpoint) => await getJobStatus(fal, endpoint, requestId)
+    );
   }
 
   async function collect(
     stored: TaskPlan,
     requestId: string
   ): Promise<Result<TaskOutput, MotifError>> {
-    const fal = connection();
-    if (fal.isErr()) {
-      return err(fal.error);
-    }
-    const endpoint = queueAppPath(stored.endpoint);
-    const fetched = await getJobResult(fal.value, { endpoint, requestId });
+    const fetched = await withQueuedPlan(
+      stored,
+      requestId,
+      async (fal, endpoint) => await getJobResult(fal, { endpoint, requestId })
+    );
     if (fetched.isErr()) {
-      return err(notFoundError(fetched.error, endpoint, requestId));
+      return err(fetched.error);
     }
     return ok(falOutput(stored, { data: fetched.value, requestId }));
   }
@@ -648,18 +671,14 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     requestId: string,
     onProgress?: TaskInput["onProgress"]
   ): Promise<Result<TaskOutput, MotifError>> {
-    const fal = connection();
-    if (fal.isErr()) {
-      return err(fal.error);
-    }
-    const endpoint = queueAppPath(stored.endpoint);
-    const result = await awaitQueuedRequest(
-      fal.value,
-      { endpoint, requestId },
-      onProgress
+    const result = await withQueuedPlan(
+      stored,
+      requestId,
+      async (fal, endpoint) =>
+        await awaitQueuedRequest(fal, { endpoint, requestId }, onProgress)
     );
     if (result.isErr()) {
-      return err(notFoundError(result.error, endpoint, requestId));
+      return err(result.error);
     }
     return ok(falOutput(stored, result.value));
   }

@@ -195,4 +195,32 @@ describe("CLI --async submission", () => {
     expect(json(missing.stderr).code).toBe("REQUEST_NOT_FOUND");
     expect(pendingFiles(dir)).toStrictEqual([]);
   });
+
+  it("refuses --status combined with --dry-run, --output, or --open, and clears failed pending records", async () => {
+    const dir = project();
+    await motif(dir, ["a cat", "--async", "--format", "json"], RESULT);
+
+    for (const extra of [["--dry-run"], ["-o", "x.png"], ["--open"]]) {
+      const conflict = await motif(
+        dir,
+        ["resume", "fake-request", "--status", ...extra, "--format", "json"],
+        RESULT
+      );
+      expect(conflict.code).toBe(2);
+      expect(json(conflict.stderr).code).toBe("INVALID_OPTION");
+    }
+
+    const failed = await motif(
+      dir,
+      ["resume", "fake-request", "--status", "--format", "json"],
+      RESULT,
+      { FAKE_FAL_STATUS: "FAILED", FAKE_FAL_STATUS_ERROR: "out of memory" }
+    );
+    expect(failed.code).toBe(0);
+    expect(json(failed.stdout)).toMatchObject({
+      error: "out of memory",
+      status: "failed",
+    });
+    expect(pendingFiles(dir)).toStrictEqual([]);
+  });
 });

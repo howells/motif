@@ -72,7 +72,6 @@ describe("createMotif.submit", () => {
     expect(calls[0]?.url).toBe("https://queue.fal.run/fal-ai/nano-banana-2");
     expect(calls[0]?.headers["X-Fal-Store-IO"]).toBe("0");
     expect(value.requestId).toBe("req-submit-1");
-    expect(value.endpoint).toBe("fal-ai/nano-banana-2");
     expect(value.plan.model).toBe("banana2");
   });
 

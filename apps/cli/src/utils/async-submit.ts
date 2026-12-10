@@ -12,7 +12,8 @@ import type {
 } from "@howells/motif-sdk";
 import chalk from "chalk";
 
-import { emit, isStructured } from "./output";
+import { exitForErrorCode } from "./errors";
+import { emit, emitError, isStructured } from "./output";
 import type { EmitOptions } from "./output";
 import { pendingRun, writePendingRun } from "./pending-runs";
 import type { PendingRun } from "./pending-runs";
@@ -65,25 +66,33 @@ export async function submitAsyncRun(
         ...taskFields(plan),
         output: request.output,
         requestId,
-        resume: resumeCommand,
+        ...(pendingFailure === undefined
+          ? { resume: resumeCommand }
+          : { pendingRecord: `not written: ${pendingFailure}` }),
         status: "queued",
-        ...(pendingFailure !== undefined && {
-          pendingRecord: `not written: ${pendingFailure}`,
-        }),
       },
       emitOpts
     );
-    return;
+  } else {
+    console.log(chalk.green(`✓ Submitted (${requestId})`));
+    console.log(
+      `  Output:       ${chalk.dim(request.output ?? "none, data only")}`
+    );
+    if (pendingFailure === undefined) {
+      console.log(`  Collect with: ${chalk.cyan(resumeCommand)}`);
+    }
   }
 
-  console.log(chalk.green(`✓ Submitted (${requestId})`));
-  console.log(
-    `  Output:       ${chalk.dim(request.output ?? "none, data only")}`
-  );
-  console.log(`  Collect with: ${chalk.cyan(resumeCommand)}`);
   if (pendingFailure !== undefined) {
-    console.log(
-      chalk.yellow(`  Warning: pending record not written (${pendingFailure})`)
+    emitError(
+      {
+        code: "FILE_ACCESS_FAILED",
+        details: { requestId, task: request.task },
+        instance: `urn:fal:request:${requestId}`,
+        message: `Run ${requestId} was accepted by fal, but Motif could not save its pending record: ${pendingFailure}`,
+      },
+      emitOpts.format
     );
+    exitForErrorCode("FILE_ACCESS_FAILED");
   }
 }

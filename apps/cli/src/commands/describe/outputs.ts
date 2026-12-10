@@ -115,10 +115,14 @@ export const COMMAND_PROSE: Record<string, Schema> = {
   resume: {
     output: {
       description:
-        "Collecting a run emits what the original command emitted, with the same fields; see that command's output. Without a request id it lists pending runs. A dry run reports what would be collected.",
+        "Collecting a run emits what the original command emitted, with the same fields; see that command's output. Without a request id it lists pending runs. `--status` checks a pending run once without collecting. A dry run reports what would be collected.",
       properties: {
         command: { type: "string" },
         dryRun: { type: "boolean" },
+        error: {
+          description: "Status check only: provider failure reason",
+          type: "string",
+        },
         output: {
           description: "Where the files go, or null for a run that writes none",
           type: ["string", "null"],
@@ -138,9 +142,22 @@ export const COMMAND_PROSE: Record<string, Schema> = {
           },
           type: "array",
         },
-        requestId: { description: "Dry run only", type: "string" },
+        queuePosition: {
+          description: "Status check only: queue position when queued",
+          type: "integer",
+        },
+        requestId: {
+          description: "Dry run and status check",
+          type: "string",
+        },
         resumes: {
-          description: "Dry run only: the command the run came from",
+          description:
+            "Dry run and status check: the command the run came from",
+          type: "string",
+        },
+        status: {
+          description:
+            "Status check only: queued, processing, completed, or failed",
           type: "string",
         },
         total: { description: "Listing only", type: "integer" },
@@ -149,6 +166,7 @@ export const COMMAND_PROSE: Record<string, Schema> = {
     },
     usage: [
       "motif resume",
+      "motif resume <requestId> --status --format json",
       "motif resume <requestId> --format json",
       "motif resume <requestId> --dry-run --format json",
     ],

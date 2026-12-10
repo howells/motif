@@ -24,6 +24,7 @@ import {
   isRequestId,
   listPendingRuns,
   loadPendingRun,
+  removePendingRun,
 } from "../utils/pending-runs";
 import type { PendingRun } from "../utils/pending-runs";
 import { exitTaskError, identityFields } from "../utils/task-model";
@@ -188,6 +189,9 @@ async function checkStatus(
     });
   }
   const { error, queuePosition, status } = checked.value;
+  if (status === "failed") {
+    removePendingRun(pending.requestId);
+  }
   const output = plannedOutput(pending);
   if (isStructured(emitOpts.format)) {
     emit(
@@ -320,6 +324,20 @@ async function resume(
       emitOpts.format
     );
   }
+  if (
+    options.status === true &&
+    (options.dryRun === true ||
+      hasText(options.output) ||
+      options.open === true)
+  ) {
+    handleError(
+      new Error(
+        "--status only checks status and cannot be combined with --dry-run, --output, or --open"
+      ),
+      "INVALID_OPTION",
+      emitOpts.format
+    );
+  }
   const stored = await loadPendingRun(requestId);
   if (stored === undefined) {
     exitNotPending(requestId, emitOpts);
@@ -375,7 +393,7 @@ export function registerResume(program: Command): void {
     .description("Collect a run fal already accepted, and finish it")
     .argument(
       "[requestId]",
-      "The request id from the failed run's error; omit to list the runs that can be collected"
+      "The request id from an --async or failed run; omit to list the runs that can be collected"
     )
     .option(
       "-o, --output <file-or-dir>",
