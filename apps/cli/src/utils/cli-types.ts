@@ -10,6 +10,7 @@ import type { CreativeInput } from "./creative";
 
 export interface CliOptions {
   aspect?: string;
+  async?: boolean;
   describe?: string | boolean;
   dryRun?: boolean;
   edit?: string[];
@@ -43,6 +44,7 @@ export interface CliOptions {
 /** JSON payload accepted via stdin */
 export interface StdinPayload {
   aspect?: string;
+  async?: boolean;
   /** generate, last, history or describe. */
   command?: string;
   dryRun?: boolean;

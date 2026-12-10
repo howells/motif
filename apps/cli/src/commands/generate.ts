@@ -29,6 +29,7 @@ import type {
 import chalk from "chalk";
 import ora from "ora";
 
+import { submitAsyncRun } from "../utils/async-submit";
 import type { CliOptions, StdinPayload } from "../utils/cli-types";
 import { loadHistory } from "../utils/config";
 import type { MotifConfig } from "../utils/config";
@@ -129,6 +130,7 @@ export interface GenerationContext {
 
 /** Everything a generate or vary run needs once its flags are read. */
 export interface GenerationRun extends GenerationContext {
+  async?: boolean;
   dryRun: boolean;
   input: TaskInput;
 }
@@ -186,7 +188,16 @@ export async function runGeneration(
   config: MotifConfig,
   emitOpts: EmitOptions
 ): Promise<void> {
-  const { dryRun, input: requested, ...run } = full;
+  const { async: runAsync = false, dryRun, input: requested, ...run } = full;
+  if (runAsync && run.ephemeral) {
+    handleError(
+      new Error(
+        "--async cannot be combined with --ephemeral: ephemeral runs cannot be collected later with motif resume"
+      ),
+      "INVALID_OPTION",
+      emitOpts.format
+    );
+  }
   const client = motifClient(config);
   const planned = planForOutput(
     client,
@@ -237,6 +248,23 @@ export async function runGeneration(
     await loadHistory();
   }
   await prepareOutput(run.outputPath, "file", emitOpts.format);
+
+  if (runAsync) {
+    await submitAsyncRun(
+      client,
+      {
+        command: run.command,
+        input,
+        output: resolve(run.outputPath),
+        pipeline: "generation",
+        plan,
+        storedRun: { ...run, outputPath: resolve(run.outputPath) },
+        task: run.task,
+      },
+      emitOpts
+    );
+    return;
+  }
 
   if (!isStructured(emitOpts.format)) {
     printStart(run, plan);
@@ -491,6 +519,7 @@ export async function generateImage(
   await runGeneration(
     {
       aspect,
+      async: options.async === true || stdinData?.async === true,
       basePrompt: prompt,
       command: "generate",
       creative,

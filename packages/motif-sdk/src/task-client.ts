@@ -17,10 +17,21 @@ import type { Result } from "neverthrow";
 
 import { getFalKeyFromEnv } from "./env";
 import { MotifError, REQUEST_NOT_FOUND } from "./errors";
-import { deletePayloads, falConnection, uploadToFalCdn } from "./fal-http";
+import {
+  deletePayloads,
+  falConnection,
+  getJobStatus,
+  uploadToFalCdn,
+} from "./fal-http";
 import type { FalConnection } from "./fal-http";
 import { isRecord, queueAppPath } from "./fal-parse";
-import { awaitQueuedRequest, runRequest, runRequestQueued } from "./fal-run";
+import {
+  awaitQueuedRequest,
+  getJobResult,
+  runRequest,
+  runRequestQueued,
+  submitRequest,
+} from "./fal-run";
 import type { FalRequestResult } from "./fal-run";
 import { MODELS } from "./models";
 import type { ChosenBy, TaskEnvironment } from "./resolve";
@@ -33,6 +44,7 @@ import {
 import type { OutputLabels } from "./task-output";
 import { planTask } from "./task-plan";
 import type { PlanContext } from "./task-plan";
+import { INVALID_OPTION } from "./task-plan-shared";
 import { streamTask } from "./task-stream";
 import type { TaskStream, TaskStreamOptions } from "./task-stream";
 import type { TaskId, Tier } from "./tasks";
@@ -202,6 +214,21 @@ export interface PlanOptions {
   dryRun?: boolean;
 }
 
+export interface SubmitOptions {
+  /** HTTPS URL fal calls back when the queued run finishes. */
+  webhookUrl?: string;
+}
+
+export interface SubmittedTask {
+  /** Queue path used for status/result polling (`owner/app`). */
+  endpoint: string;
+  plan: TaskPlan;
+  requestId: string;
+}
+
+/** Snapshot of a queued run's state from a single non-blocking status check. */
+export type TaskStatus = JobStatus;
+
 export type TaskFunction = (
   input: TaskInput
 ) => Promise<Result<TaskOutput, MotifError>>;
@@ -216,6 +243,32 @@ export interface MotifClient {
   run: (
     task: TaskId,
     input: TaskInput
+  ) => Promise<Result<TaskOutput, MotifError>>;
+  /**
+   * Submit a Task to fal's queue and return immediately with its request id
+   * and plan, without waiting for completion. Collect later with `collect` or
+   * `resumePlan`, or receive completion via `options.webhookUrl`.
+   */
+  submit: (
+    task: TaskId,
+    input: TaskInput,
+    options?: SubmitOptions
+  ) => Promise<Result<SubmittedTask, MotifError>>;
+  /**
+   * Check a queued run's status once without polling. Maps 404/410 to
+   * `REQUEST_NOT_FOUND`.
+   */
+  status: (
+    plan: TaskPlan,
+    requestId: string
+  ) => Promise<Result<TaskStatus, MotifError>>;
+  /**
+   * Fetch the completed output of a queued run once without polling status.
+   * Maps 404/410 to `REQUEST_NOT_FOUND`.
+   */
+  collect: (
+    plan: TaskPlan,
+    requestId: string
   ) => Promise<Result<TaskOutput, MotifError>>;
   stream: (
     task: TaskId,
@@ -413,6 +466,28 @@ function taskStreamer(
   };
 }
 
+function validWebhookUrl(
+  webhookUrl: string | undefined
+): MotifError | undefined {
+  if (webhookUrl === undefined) {
+    return undefined;
+  }
+  try {
+    if (new URL(webhookUrl).protocol === "https:") {
+      return undefined;
+    }
+  } catch {
+    // Handled by the shared error below.
+  }
+  return new MotifError(
+    "webhookUrl must be a valid https:// URL.",
+    0,
+    INVALID_OPTION,
+    undefined,
+    { field: "webhookUrl" }
+  );
+}
+
 /** Create the Task client. The key falls back to FAL_KEY. */
 export function createMotif(config: MotifClientConfig = {}): MotifClient {
   function context(): PlanContext {
@@ -481,6 +556,93 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     return result.map((value) => falOutput(chosen, value));
   }
 
+  async function submit(
+    task: TaskId,
+    input: TaskInput,
+    options: SubmitOptions = {}
+  ): Promise<Result<SubmittedTask, MotifError>> {
+    const badWebhook = validWebhookUrl(options.webhookUrl);
+    if (badWebhook !== undefined) {
+      return err(badWebhook);
+    }
+    const fal = connection();
+    if (fal.isErr()) {
+      return err(fal.error);
+    }
+    const planned = planTask(task, input, {
+      falKey: fal.value.apiKey,
+      pins: config.pins,
+    });
+    if (planned.isErr()) {
+      return err(planned.error);
+    }
+    const chosen = planned.value;
+    const headers: Record<string, string> =
+      input.ephemeral === true ? { "X-Fal-Store-IO": "0" } : {};
+    const job = await submitRequest(
+      fal.value,
+      { body: chosen.body, endpoint: chosen.endpoint, headers },
+      options.webhookUrl
+    );
+    if (job.isErr()) {
+      return err(job.error);
+    }
+    return ok({
+      endpoint: job.value.endpoint,
+      plan: chosen,
+      requestId: job.value.requestId,
+    });
+  }
+
+  function notFoundError(
+    error: MotifError,
+    endpoint: string,
+    requestId: string
+  ): MotifError {
+    if (!NOT_FOUND_STATUSES.has(error.status)) {
+      return error;
+    }
+    return new MotifError(
+      `fal has no request ${requestId} on ${endpoint}: the id is wrong, it belongs to another endpoint, or fal no longer keeps its result`,
+      error.status,
+      REQUEST_NOT_FOUND,
+      requestId,
+      { endpoint, requestId }
+    );
+  }
+
+  async function status(
+    stored: TaskPlan,
+    requestId: string
+  ): Promise<Result<TaskStatus, MotifError>> {
+    const fal = connection();
+    if (fal.isErr()) {
+      return err(fal.error);
+    }
+    const endpoint = queueAppPath(stored.endpoint);
+    const checked = await getJobStatus(fal.value, endpoint, requestId);
+    if (checked.isErr()) {
+      return err(notFoundError(checked.error, endpoint, requestId));
+    }
+    return ok(checked.value);
+  }
+
+  async function collect(
+    stored: TaskPlan,
+    requestId: string
+  ): Promise<Result<TaskOutput, MotifError>> {
+    const fal = connection();
+    if (fal.isErr()) {
+      return err(fal.error);
+    }
+    const endpoint = queueAppPath(stored.endpoint);
+    const fetched = await getJobResult(fal.value, { endpoint, requestId });
+    if (fetched.isErr()) {
+      return err(notFoundError(fetched.error, endpoint, requestId));
+    }
+    return ok(falOutput(stored, { data: fetched.value, requestId }));
+  }
+
   async function resumePlan(
     stored: TaskPlan,
     requestId: string,
@@ -496,18 +658,10 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
       { endpoint, requestId },
       onProgress
     );
-    if (result.isErr() && NOT_FOUND_STATUSES.has(result.error.status)) {
-      return err(
-        new MotifError(
-          `fal has no request ${requestId} on ${endpoint}: the id is wrong, it belongs to another endpoint, or fal no longer keeps its result`,
-          result.error.status,
-          REQUEST_NOT_FOUND,
-          requestId,
-          { endpoint, requestId }
-        )
-      );
+    if (result.isErr()) {
+      return err(notFoundError(result.error, endpoint, requestId));
     }
-    return result.map((value) => falOutput(stored, value));
+    return ok(falOutput(stored, result.value));
   }
 
   async function resume(
@@ -546,6 +700,7 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
 
   return {
     ...tasks,
+    collect,
     async deletePayloads(requestId) {
       const fal = connection();
       return fal.isErr()
@@ -556,7 +711,9 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     resume,
     resumePlan,
     run,
+    status,
     stream: taskStreamer(config, plan, context),
+    submit,
     async upload(bytes, contentType, fileName) {
       const fal = connection();
       return fal.isErr()

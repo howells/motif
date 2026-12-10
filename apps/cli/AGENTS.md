@@ -296,17 +296,26 @@ motif sheet --last 6 --cols 3 --format json --fields path,count
 
 Pass files or `--last <n>` (the newest n history images still on disk, oldest first), not both. `--cols` defaults to roughly square. `-o` follows the same output-path rules as `generate` and defaults to `sheet-<timestamp>.png`. JSON output is `{command, path, count, cols, width, height}`. Unreadable images fail with `INVALID_IMAGE_PATH`, and an empty history with `NO_PREVIOUS`.
 
-## Collecting a Run
+## Async Submission & Collecting a Run
 
-A queued run (every generation, and the Task Models that always queue: Topaz, material, layers, mesh, try-on and the like) writes a small record under `~/.motif/pending` when fal accepts it. If the run then fails (a poll that kept failing, a timeout, an unreadable answer) the error names the id and the command that collects it:
+Pass `--async` on `generate`, `vary`, or any Task verb to submit to the queue and exit immediately with the `requestId` (cannot be combined with `--ephemeral`):
+
+```bash
+motif "editorial kitchen" -o kitchen.png --async --format json
+motif resume <requestId> --status --format json    # check once without waiting or collecting
+motif resume <requestId> --format json             # wait, save and record it as the original would
+```
+
+Every queued run (and any `--async` run) writes a small record under `~/.motif/pending` when fal accepts it. If a blocking queued run fails after acceptance (a poll failure, timeout, or unreadable answer), the error also names the id and the command that collects it:
 
 ```bash
 motif resume                                 # list the runs that can be collected
 motif resume <requestId> --dry-run --format json   # what it would collect; fal is not contacted
+motif resume <requestId> --status --format json    # single non-blocking status check
 motif resume <requestId> --format json       # wait for the same job, save and record it as the original would
 ```
 
-`resume` submits nothing, so nothing is billed twice. It saves where the original run was going to (`-o` overrides), records history once and removes the pending record; a second `motif resume <requestId>` is `PENDING_RUN_NOT_FOUND`. A job still running is waited for; a job fal reports failed is `TASK_FAILED` with fal's reason and is forgotten; an id fal has no record of, or a result fal no longer keeps, is `REQUEST_NOT_FOUND`. A synchronous run, an ephemeral run, a `series` scene and a request that was never given an id (`SUBMISSION_UNCERTAIN`) have nothing to resume: look in fal's dashboard.
+`resume` submits nothing, so nothing is billed twice. It saves where the original run was going to (`-o` overrides), records history once and removes the pending record; a second `motif resume <requestId>` is `PENDING_RUN_NOT_FOUND`. A job still running is waited for (or reported once with `--status`); a job fal reports failed is `TASK_FAILED` with fal's reason and is forgotten; an id fal has no record of, or a result fal no longer keeps, is `REQUEST_NOT_FOUND`. A synchronous run, an ephemeral run and a request that was never given an id (`SUBMISSION_UNCERTAIN`) have nothing to resume: look in fal's dashboard.
 
 ## Schema Introspection
 

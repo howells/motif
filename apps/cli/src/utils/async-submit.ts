@@ -1,0 +1,89 @@
+/**
+ * Non-blocking `--async` submission shared by `generate`, `vary`, and every
+ * Task verb: submits to the queue, writes the pending record `motif resume`
+ * reads, and reports the request id without waiting for completion.
+ */
+
+import type {
+  MotifClient,
+  TaskId,
+  TaskInput,
+  TaskPlan,
+} from "@howells/motif-sdk";
+import chalk from "chalk";
+
+import { emit, isStructured } from "./output";
+import type { EmitOptions } from "./output";
+import { pendingRun, writePendingRun } from "./pending-runs";
+import type { PendingRun } from "./pending-runs";
+import { exitTaskError, taskFields } from "./task-model";
+
+export interface AsyncSubmitRequest {
+  command: string;
+  input: TaskInput;
+  output: string | null;
+  pipeline: PendingRun["pipeline"];
+  plan: TaskPlan;
+  storedRun: object;
+  task: TaskId;
+}
+
+export async function submitAsyncRun(
+  client: MotifClient,
+  request: AsyncSubmitRequest,
+  emitOpts: EmitOptions
+): Promise<void> {
+  const submitted = await client.submit(request.task, request.input);
+  if (submitted.isErr()) {
+    exitTaskError(submitted.error, emitOpts.format, {
+      model: request.plan.model,
+      task: request.task,
+    });
+  }
+  const { plan, requestId } = submitted.value;
+  let pendingFailure: string | undefined;
+  try {
+    await writePendingRun(
+      pendingRun(
+        requestId,
+        request.command,
+        plan,
+        request.pipeline,
+        request.storedRun
+      )
+    );
+  } catch (error) {
+    pendingFailure = error instanceof Error ? error.message : String(error);
+  }
+
+  const resumeCommand = `motif resume ${requestId}`;
+  if (isStructured(emitOpts.format)) {
+    emit(
+      {
+        async: true,
+        command: request.command,
+        ...taskFields(plan),
+        output: request.output,
+        requestId,
+        resume: resumeCommand,
+        status: "queued",
+        ...(pendingFailure !== undefined && {
+          pendingRecord: `not written: ${pendingFailure}`,
+        }),
+      },
+      emitOpts
+    );
+    return;
+  }
+
+  console.log(chalk.green(`✓ Submitted (${requestId})`));
+  console.log(
+    `  Output:       ${chalk.dim(request.output ?? "none, data only")}`
+  );
+  console.log(`  Collect with: ${chalk.cyan(resumeCommand)}`);
+  if (pendingFailure !== undefined) {
+    console.log(
+      chalk.yellow(`  Warning: pending record not written (${pendingFailure})`)
+    );
+  }
+}

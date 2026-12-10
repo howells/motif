@@ -123,6 +123,10 @@ export function registerGenerate(program: Command, parseFormat: OutputFormat) {
     )
     .option("--dry-run", "Validate inputs without making API calls")
     .option(
+      "--async",
+      "Submit to the queue and return a request id without waiting (collect with motif resume)"
+    )
+    .option(
       "--ephemeral",
       "Save output locally, then delete fal request IO payloads when possible"
     )

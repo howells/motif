@@ -19,6 +19,7 @@ import { hasText } from "../../utils/text";
  * never reach a verb that did not declare it.
  */
 export type VerbOptions = Record<string, unknown> & {
+  async?: boolean;
   dryRun?: boolean;
   fields?: string;
   format?: string;
@@ -48,6 +49,10 @@ export function withCommonOptions(command: Command): Command {
     )
     .option("--seed <n>", "Reproducible seed, where the Model takes one")
     .option("--dry-run", "Validate and price the call without running it")
+    .option(
+      "--async",
+      "Submit to the queue and return a request id without waiting (collect with motif resume)"
+    )
     .option(
       "-o, --output <file-or-dir>",
       "Write here; a trailing / writes every output file"

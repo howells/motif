@@ -209,6 +209,7 @@ export function registerTaskVerb(
         writesFiles: definition.writesFiles?.(mode) ?? true,
       },
       {
+        async: options.async === true,
         dryRun: options.dryRun === true,
         open: options.open === true,
         output: options.output,

@@ -94,7 +94,7 @@ export function pendingRun(
   };
 }
 
-async function writePending(run: PendingRun): Promise<void> {
+export async function writePendingRun(run: PendingRun): Promise<void> {
   await mkdir(PENDING_DIR, { mode: 0o700, recursive: true });
   await atomicWrite(pathFor(run.requestId), JSON.stringify(run, null, 2));
 }
@@ -169,7 +169,7 @@ export function trackSubmission(
     onSubmitted(requestId) {
       const run = describe(requestId);
       if (run !== undefined) {
-        stored = writePending(run).then(
+        stored = writePendingRun(run).then(
           () => ({ requestId }),
           (error: unknown) => ({
             failure: error instanceof Error ? error.message : String(error),

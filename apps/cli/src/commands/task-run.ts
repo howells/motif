@@ -30,6 +30,7 @@ import chalk from "chalk";
 import ora from "ora";
 import type { Ora } from "ora";
 
+import { submitAsyncRun } from "../utils/async-submit";
 import type { Generation, MotifConfig } from "../utils/config";
 import {
   addGeneration,
@@ -116,6 +117,8 @@ export interface TaskRunSpec {
 }
 
 export interface TaskRunInput {
+  /** Submit to the queue and exit with the request id without waiting. */
+  async?: boolean;
   /** Explicit source path or URL. Falls back to the last generation. */
   source?: string;
   /** An output file, or a directory ending in `/` for every file. */
@@ -436,11 +439,28 @@ export async function runTask(
     );
   }
 
+  const taskRun: TaskRunContext = { open: input.open, source, spec, target };
+  if (input.async === true) {
+    await submitAsyncRun(
+      client,
+      {
+        command: spec.command,
+        input: planned.value.input,
+        output: plannedOutput(spec, target, video),
+        pipeline: "task",
+        plan,
+        storedRun: storableContext(taskRun),
+        task: spec.task,
+      },
+      emitOpts
+    );
+    return;
+  }
+
   const withChrome = !isStructured(emitOpts.format) && spec.quiet !== true;
   const progress = startProgress(spec, source, withChrome);
   const onProgress = progress.report;
   const context = { model: plan.model, task: spec.task };
-  const taskRun: TaskRunContext = { open: input.open, source, spec, target };
   const pending = trackSubmission((requestId) =>
     runsQueued(plan, { onProgress })
       ? pendingRun(

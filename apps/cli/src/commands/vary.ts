@@ -131,6 +131,7 @@ async function vary(
   await runGeneration(
     {
       aspect: generation?.aspect ?? "1:1",
+      async: options.async === true,
       basePrompt: prompt ?? "",
       command: "vary",
       creative,

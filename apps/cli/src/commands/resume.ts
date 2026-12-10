@@ -40,6 +40,7 @@ interface ResumeOptions {
   format?: string;
   open?: boolean;
   output?: string;
+  status?: boolean;
 }
 
 function field(value: unknown, key: string, type: string): boolean {
@@ -173,6 +174,49 @@ async function prepare(pending: PendingRun, format: EmitOptions["format"]) {
   }
 }
 
+async function checkStatus(
+  pending: PendingRun,
+  client: MotifClient,
+  emitOpts: EmitOptions
+): Promise<void> {
+  const checked = await client.status(pending.plan, pending.requestId);
+  if (checked.isErr()) {
+    exitTaskError(checked.error, emitOpts.format, {
+      model: pending.plan.model,
+      pending: { requestId: pending.requestId },
+      task: pending.plan.task,
+    });
+  }
+  const { error, queuePosition, status } = checked.value;
+  const output = plannedOutput(pending);
+  if (isStructured(emitOpts.format)) {
+    emit(
+      {
+        command: "resume",
+        ...identityFields(pending.plan),
+        output,
+        requestId: pending.requestId,
+        resumes: pending.command,
+        status,
+        ...(queuePosition !== undefined && { queuePosition }),
+        ...(error !== undefined && { error }),
+        submittedAt: pending.submittedAt,
+      },
+      emitOpts
+    );
+    return;
+  }
+  const position =
+    queuePosition === undefined ? "" : ` (queue position ${queuePosition})`;
+  console.log(`${pending.requestId}  ${pending.command}  ${status}${position}`);
+  if (error !== undefined) {
+    console.log(chalk.red(`  Error: ${error}`));
+  }
+  if (status === "completed") {
+    console.log(chalk.dim(`  Collect with: motif resume ${pending.requestId}`));
+  }
+}
+
 async function collect(
   pending: PendingRun,
   client: MotifClient,
@@ -253,10 +297,14 @@ async function resume(
     sanitize: true,
   };
   if (requestId === undefined) {
-    if (hasText(options.output) || options.dryRun === true) {
+    if (
+      hasText(options.output) ||
+      options.dryRun === true ||
+      options.status === true
+    ) {
       handleError(
         new Error(
-          "--output and --dry-run need a request id: motif resume <requestId>"
+          "--output, --dry-run, and --status need a request id: motif resume <requestId>"
         ),
         "INVALID_OPTION",
         emitOpts.format
@@ -307,6 +355,11 @@ async function resume(
     return;
   }
 
+  if (options.status === true) {
+    await checkStatus(pending, motifClient(await loadConfig()), emitOpts);
+    return;
+  }
+
   await prepare(pending, emitOpts.format);
   await collect(
     pending,
@@ -329,6 +382,7 @@ export function registerResume(program: Command): void {
       "Save here instead of where the run was going to"
     )
     .option("--dry-run", "Say what would be collected, without contacting fal")
+    .option("--status", "Check a pending run's status once without collecting")
     .option(
       "--format <format>",
       "Output format: json, human, ndjson (default: auto-detect from TTY)"

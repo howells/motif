@@ -23,8 +23,8 @@ import {
 } from "./fal-parse";
 import type { JobStatus, QueuedJob } from "./types";
 
-/** Poll cadence for queued runs. */
-const POLL_INTERVAL_MS = 3000;
+/** Poll cadence for queued runs: ramp quickly, then settle at 3s. */
+const POLL_INTERVALS_MS = [500, 1000, 2000, 3000] as const;
 const MAX_POLL_ATTEMPTS = 160;
 
 type OnProgress = (
@@ -105,15 +105,17 @@ export async function runRequest(
 }
 
 /** Submit a prepared request to the fal queue. */
-async function submitRequest(
+export async function submitRequest(
   connection: FalConnection,
-  prepared: PreparedFalRequest
+  prepared: PreparedFalRequest,
+  webhookUrl?: string
 ): Promise<Result<QueuedJob, MotifError>> {
-  const response = await request(
-    connection,
-    `${FAL_QUEUE_URL}/${prepared.endpoint}`,
-    requestInit(prepared)
-  );
+  const baseUrl = `${FAL_QUEUE_URL}/${prepared.endpoint}`;
+  const url =
+    webhookUrl === undefined
+      ? baseUrl
+      : `${baseUrl}?fal_webhook=${encodeURIComponent(webhookUrl)}`;
+  const response = await request(connection, url, requestInit(prepared));
   if (response.isErr()) {
     return err(response.error);
   }
@@ -139,7 +141,7 @@ async function submitRequest(
 }
 
 /** Fetch the finished payload for a queued run. */
-async function getJobResult(
+export async function getJobResult(
   connection: FalConnection,
   job: QueuedJob
 ): Promise<Result<Record<string, unknown>, MotifError>> {
@@ -198,8 +200,11 @@ export async function awaitQueuedRequest(
       );
     }
 
+    const delayMs =
+      POLL_INTERVALS_MS[Math.min(attempt, POLL_INTERVALS_MS.length - 1)] ??
+      3000;
     await new Promise((resolve) => {
-      setTimeout(resolve, POLL_INTERVAL_MS);
+      setTimeout(resolve, delayMs);
     });
   }
 
