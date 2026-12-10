@@ -1,5 +1,21 @@
 # @howells/motif-sdk
 
+## 8.2.0
+
+Released alongside `@howells/motif-cli` 5.7.0.
+
+### Minor Changes
+
+- Add non-blocking fal queue methods to `MotifClient`: `motif.submit(task, input, { webhookUrl? })` (with HTTPS `?fal_webhook=...` support), `motif.status(plan, requestId)`, and `motif.collect(plan, requestId)`, exporting `SubmitOptions`, `SubmittedTask`, and `TaskStatus`.
+- Replace the flat 3s queue poll wait with a ramping `500ms → 1000ms → 2000ms → 3000ms` backoff while keeping fast models synchronous by default.
+- Add Nano Banana 3 Layer Decomposition (`banana3-layers`, `google/nano-banana-3/layer-decomposition`, queued) as the lead `quality` model for `layers`, plus `mask`/`background` support on Nano Banana 3 and transparency output-format validation (`png`/`webp`).
+
+### CLI 5.7.0
+
+- Add opt-in `--async` (and stdin `"async": true`) to `generate`, `vary`, and all Task verbs: queues the run, saves `~/.motif/pending/<requestId>.json`, prints `{ requestId, status: "queued", output, resume }`, and exits immediately; refuses `--async` + `--ephemeral`.
+- Add non-blocking `motif resume <requestId> --status` for single-shot status checks without collecting, cleaning up dead pending records on `failed` or `404`.
+- Pick up `@howells/motif-sdk` 8.2.0 (`banana3-layers`, Nano Banana 3 mask/background support, and updated `--describe` schemas and `AGENTS.md`).
+
 ## 8.1.0
 
 Released alongside `@howells/motif-cli` 5.6.0.
