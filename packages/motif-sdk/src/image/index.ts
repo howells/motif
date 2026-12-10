@@ -144,6 +144,9 @@ export function createMotifImage(
   async function edit(
     opts: EditImageOptions
   ): Promise<Result<MotifImageResult, MotifError>> {
+    if (opts.images.length === 0) {
+      return err(new MotifError("edit requires at least one input image", 0));
+    }
     const provider = resolveProvider(opts.provider);
     const imagesField =
       provider === "fal" ? falEditImagesField(opts.model) : undefined;

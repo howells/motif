@@ -1,6 +1,5 @@
 import { err, ok } from "neverthrow";
 import type { Result } from "neverthrow";
-import { z } from "zod";
 
 import { falHttpError, MotifError } from "./errors";
 import {
@@ -54,7 +53,7 @@ interface ProviderPayload {
 function parsePayload(text: string): ProviderPayload {
   let raw: unknown;
   try {
-    raw = z.json().parse(JSON.parse(text));
+    raw = JSON.parse(text) as unknown;
   } catch (error) {
     if (JSON_START.test(text.trim())) {
       throw error;
@@ -64,20 +63,6 @@ function parsePayload(text: string): ProviderPayload {
   if (!isPlainRecord(raw)) {
     return { raw, files: [] };
   }
-  const images = Object.fromEntries(
-    ["images", "image"].map((key) => {
-      const value = raw[key];
-      const parsed = z.array(z.json()).safeParse(value);
-      const values = parsed.success ? parsed.data : [value];
-      return [
-        key,
-        values.map((item) => {
-          const url = asString(item);
-          return url?.startsWith("data:image/") === true ? { url } : item;
-        }),
-      ];
-    })
-  );
   const number = asNumber(raw.progress);
   const progress =
     number !== undefined &&
@@ -95,7 +80,7 @@ function parsePayload(text: string): ProviderPayload {
       : undefined;
   return {
     raw,
-    files: collectUrls(images, ["images", "image"]),
+    files: collectUrls(raw, ["images", "image"]),
     progress,
     message,
     error,

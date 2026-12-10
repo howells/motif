@@ -110,7 +110,7 @@ export function registerSeries(root: Command): void {
     .option("-r, --resolution <res>", "Resolution (overrides series default)")
     .option("-m, --model <model>", "Model (overrides series default)")
     .option("-o, --output <file>", "Output filename")
-    .option("-n, --num <count>", "Number of images 1-4")
+    .option("-n, --num <count>", "Number of images")
     .option("--look <id>", "House look id, e.g. editorial")
     .option("--shot <id>", "Shot id, e.g. low-angle")
     .option("--lens <id>", "Lens id, e.g. 85mm")

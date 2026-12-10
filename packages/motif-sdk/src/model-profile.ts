@@ -109,7 +109,7 @@ const TOOL_PARAMETER_CAPABILITIES: readonly (readonly [
   ["count", ["num_images"]],
   ["negativePrompt", ["negative_prompt"]],
   ["outputFormat", ["output_format"]],
-  ["resolution", ["canvas_size", "image_size"]],
+  ["resolution", ["canvas_size", "image_size", "resolution"]],
   ["rig", ["enable_rigging"]],
   ["seed", ["seed"]],
 ];
@@ -131,13 +131,23 @@ function toolProfile(tool: FalToolId): ModelProfile {
   if (takesReference) {
     capabilities.add("references");
   }
+  if (config.maskField !== undefined) {
+    capabilities.add("mask");
+  }
+  if (config.keepsAlpha === true) {
+    capabilities.add("transparency");
+  }
+  const sizing = toolSizing(tool);
   return {
     name: config.name,
     capabilities,
     keys: [FAL_KEY],
+    maxCount: config.maxCount,
     maxReferences: takesReference ? 1 : 0,
+    ...(sizing.kind === "model" &&
+      sizing.resolutions.length > 0 && { resolutions: sizing.resolutions }),
     scaleRange: config.scaleRange,
-    sizing: toolSizing(tool),
+    sizing,
   };
 }
 

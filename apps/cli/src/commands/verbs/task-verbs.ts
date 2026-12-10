@@ -7,7 +7,11 @@
 
 import { existsSync } from "node:fs";
 
-import { ASPECT_RATIOS, CREATIVE_TAXONOMY } from "@howells/motif-sdk";
+import {
+  ASPECT_RATIOS,
+  CREATIVE_TAXONOMY,
+  RESOLUTIONS,
+} from "@howells/motif-sdk";
 import type {
   AspectRatio,
   Resolution,
@@ -312,9 +316,28 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
   },
   {
     command: "layers",
+    input: (options, format) => {
+      const prompt = stringOption(options, "prompt");
+      const resolution = stringOption(options, "resolution");
+      return {
+        ...(prompt !== undefined && { prompt }),
+        ...(resolution !== undefined && {
+          resolution: validateOption(format, () =>
+            validateEnumOption(resolution, RESOLUTIONS, "resolution")
+          ),
+        }),
+      };
+    },
     modes: [
       { description: "Separate the text from the artwork", mode: "text" },
     ],
+    options: (command) =>
+      command
+        .option("--prompt <text>", "Describe the layers to separate")
+        .option(
+          "-r, --resolution <res>",
+          `Output resolution tier (${RESOLUTIONS.join(", ")})`
+        ),
     promptFirst: never,
     sourceKind: "image",
     task: "layers",

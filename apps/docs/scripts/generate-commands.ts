@@ -29,7 +29,11 @@ import { join } from "node:path";
 import { DEFAULT_TIER, formatCost, TASKS, TIERS } from "@howells/motif-sdk";
 import type { RankedModel, TaskDefinition, TaskId } from "@howells/motif-sdk";
 import { FAL_TOOLS, MODELS } from "@howells/motif-sdk/registry";
-import type { FalToolConfig, ModelConfig } from "@howells/motif-sdk/registry";
+import type {
+  FalToolConfig,
+  FalToolPrice,
+  ModelConfig,
+} from "@howells/motif-sdk/registry";
 import { z } from "zod";
 
 import { here, motif } from "./cli";
@@ -177,27 +181,110 @@ interface ModelFacts {
 const TOOLS = new Map<string, FalToolConfig>(Object.entries(FAL_TOOLS));
 const GENERATION = new Map<string, ModelConfig>(Object.entries(MODELS));
 
-/** The first clause of a registry's price note, which carries the unit:
- * `$0.025/megapixel`, `$0.11/sec`. */
-const rate = (note: string): string =>
-  note.split(/[;,]| plus /u)[0]?.trim() ?? note;
+function formatCallPrice(price: Extract<FalToolPrice, { kind: "call" }>): {
+  perImage: boolean;
+  price: string;
+} {
+  const flat =
+    price.per === undefined &&
+    price.fee === undefined &&
+    price.extras === undefined &&
+    price.multipliers === undefined;
+  if (flat) {
+    return { perImage: true, price: formatCost(price.usd) };
+  }
+  if (price.per !== undefined && price.fee !== undefined) {
+    return {
+      perImage: false,
+      price: `${formatCost(price.usd)}/output + ${formatCost(price.fee)}`,
+    };
+  }
+  if (price.per !== undefined) {
+    return { perImage: false, price: `${formatCost(price.usd)}/output` };
+  }
+  return { perImage: false, price: `from ${formatCost(price.usd)}` };
+}
+
+/**
+ * Format a structured `FalToolPrice` into a concise rate string for the docs
+ * table instead of regex-splitting prose notes.
+ */
+function formatStructuredPrice(price: FalToolPrice): {
+  perImage: boolean;
+  price: string;
+} {
+  switch (price.kind) {
+    case "call": {
+      return formatCallPrice(price);
+    }
+    case "megapixel": {
+      return { perImage: false, price: `${formatCost(price.usd)}/MP` };
+    }
+    case "megapixel-step": {
+      return {
+        perImage: false,
+        price: `${formatCost(price.usd)}/${price.megapixels} MP`,
+      };
+    }
+    case "megapixel-first": {
+      return {
+        perImage: false,
+        price: `${formatCost(price.first)} first MP + ${formatCost(price.extra)}/MP`,
+      };
+    }
+    case "maps": {
+      const parts = [formatCost(price.base)];
+      if (price.perMegapixel > 0) {
+        parts.push(`${formatCost(price.perMegapixel)}/MP`);
+      }
+      parts.push(`${formatCost(price.perMapMegapixel)}/MP/map`);
+      return { perImage: false, price: parts.join(" + ") };
+    }
+    case "second": {
+      return { perImage: false, price: `${formatCost(price.usd)}/sec` };
+    }
+    case "video-second": {
+      const first = price.tiers[0];
+      return {
+        perImage: false,
+        price:
+          first === undefined
+            ? "Billed by use"
+            : `from ${formatCost(first.usd)}/sec`,
+      };
+    }
+    case "output-second": {
+      return {
+        perImage: false,
+        price:
+          price.audioUsd === undefined
+            ? `${formatCost(price.usd)}/sec`
+            : `${formatCost(price.usd)}–${formatCost(price.audioUsd)}/sec`,
+      };
+    }
+    case "frames": {
+      return {
+        perImage: false,
+        price: `${formatCost(price.usd)}/${price.frames} frames`,
+      };
+    }
+    case "token":
+    case "metered": {
+      return { perImage: false, price: "Billed by use" };
+    }
+    default: {
+      return { perImage: false, price: "Billed by use" };
+    }
+  }
+}
 
 /** The display name and price of a Model id. Never the id itself: a Model id
  * is an alias the registry keys on, not something a reader knows. A flat
- * figure is per image; anything else shows the registry's own rate. */
+ * figure is per image; anything else shows the registry's structured rate. */
 function modelFacts(id: string): ModelFacts {
   const tool = TOOLS.get(id);
   if (tool !== undefined) {
-    const price = tool.price;
-    const flat =
-      price.kind === "call" &&
-      price.per === undefined &&
-      price.fee === undefined &&
-      price.extras === undefined &&
-      price.multipliers === undefined;
-    return flat
-      ? { name: tool.name, perImage: true, price: formatCost(price.usd) }
-      : { name: tool.name, perImage: false, price: rate(tool.pricing) };
+    return { name: tool.name, ...formatStructuredPrice(tool.price) };
   }
   const model = GENERATION.get(id);
   if (model !== undefined) {
@@ -205,9 +292,13 @@ function modelFacts(id: string): ModelFacts {
     if (each === null) {
       return { name: model.name, perImage: false, price: "Billed by use" };
     }
-    return each === undefined
-      ? { name: model.name, perImage: false, price: rate(model.pricing) }
-      : { name: model.name, perImage: true, price: formatCost(each) };
+    if (each !== undefined) {
+      return { name: model.name, perImage: true, price: formatCost(each) };
+    }
+    if (model.price !== undefined) {
+      return { name: model.name, ...formatStructuredPrice(model.price) };
+    }
+    return { name: model.name, perImage: false, price: "Billed by use" };
   }
   throw new Error(`Model "${id}" is in a Task ranking but in no registry`);
 }

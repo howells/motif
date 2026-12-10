@@ -143,7 +143,7 @@ async function getJobResult(
   connection: FalConnection,
   job: QueuedJob
 ): Promise<Result<Record<string, unknown>, MotifError>> {
-  const url = `${FAL_QUEUE_URL}/${job.endpoint}/requests/${job.requestId}`;
+  const url = `${FAL_QUEUE_URL}/${job.endpoint}/requests/${encodeURIComponent(job.requestId)}`;
   const response = await request(connection, url, { safeToRetry: true });
   if (response.isErr()) {
     return err(response.error);

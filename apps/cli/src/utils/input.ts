@@ -79,12 +79,20 @@ const EMBEDDED_QUERY_REGEX = /[?#]/;
  * against agent hallucination patterns.
  */
 export function validateResourceId(id: string, label: string): string {
+  if (id.trim() === "") {
+    throw new Error(`${label} cannot be empty`);
+  }
   if (CONTROL_CHAR_REGEX.test(id)) {
     throw new Error(
       `${label} contains control characters: ${JSON.stringify(id)}`
     );
   }
-  if (id.includes("..") || id.includes("/") || id.includes("\\")) {
+  if (
+    id === "." ||
+    id.includes("..") ||
+    id.includes("/") ||
+    id.includes("\\")
+  ) {
     throw new Error(`${label} contains path traversal: ${JSON.stringify(id)}`);
   }
   if (PERCENT_TRAVERSAL_REGEX.test(id)) {
@@ -222,9 +230,13 @@ function leavesRoot(root: string, path: string): boolean {
  * yet. A dangling symlink is followed to where it points, so it cannot hide a
  * target outside the root.
  */
+const MAX_SYMLINK_HOPS = 40;
+
 function realPathOf(path: string): string {
   let existing = path;
   const missing: string[] = [];
+  const seen = new Set<string>();
+  let hops = 0;
   for (;;) {
     try {
       return join(realpathSync(existing), ...missing);
@@ -237,9 +249,20 @@ function realPathOf(path: string): string {
     }
     try {
       const target = readlinkSync(existing);
+      hops += 1;
+      if (seen.has(existing) || hops > MAX_SYMLINK_HOPS) {
+        throw new Error(`Symlink loop while resolving path: ${path}`);
+      }
+      seen.add(existing);
       existing = resolve(dirname(existing), target);
       continue;
-    } catch {
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.startsWith("Symlink loop while resolving path:")
+      ) {
+        throw error;
+      }
       // Not a symlink: the name does not exist, so look one level up.
     }
     const parent = dirname(existing);

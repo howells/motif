@@ -53,9 +53,11 @@ export function generationCost(
   if (rate !== undefined && pixels !== undefined) {
     return projected((rate * pixels * count) / 1_000_000);
   }
-  return projected(
-    estimateCost(model, resolutionOf(body.resolution), count, editImages(body))
-  );
+  const resolution =
+    model === "seedream5" && pixels !== undefined && pixels > 1536 * 1536
+      ? "2K"
+      : resolutionOf(body.resolution);
+  return projected(estimateCost(model, resolution, count, editImages(body)));
 }
 
 /** Input images an edit body carries, under either field a Model uses. */

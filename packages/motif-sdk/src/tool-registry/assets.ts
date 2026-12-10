@@ -7,6 +7,22 @@
 import type { FalToolConfig } from "../tool-types";
 
 export const ASSET_TOOLS = {
+  "banana3-layers": {
+    category: "layers",
+    description:
+      "Decompose an image into a clean inpainted background plate plus full-canvas registered transparent RGBA foreground layers.",
+    endpoint: "google/nano-banana-3/layer-decomposition",
+    inputField: "image_url",
+    inputKind: "image",
+    name: "Nano Banana 3 Layer Decomposition",
+    outputKeys: ["layers"],
+    price: { kind: "metered" },
+    pricing:
+      "Token-based: input $1.764/M, text/thinking output $8.823/M, image output $35.294/M",
+    queued: true,
+    sourceUrl: "https://fal.ai/models/google/nano-banana-3/layer-decomposition",
+    task: "image layer decomposition",
+  },
   "hunyuan3d-v3": {
     category: "3d",
     description:
@@ -123,6 +139,7 @@ export const ASSET_TOOLS = {
     endpoint: "fal-ai/patina/material/extract",
     inputField: "image_url",
     inputKind: "image",
+    maxCount: 1,
     name: "Patina Material Extract",
     outputKeys: ["images"],
     // Same `maps` option and schema default as fal-ai/patina, both verified.

@@ -551,6 +551,20 @@ function generationPlan(
   if (merged.isErr()) {
     return err(merged.error);
   }
+  if (
+    input.transparent === true &&
+    typeof merged.value.output_format === "string" &&
+    OPAQUE_OUTPUT_FORMATS.some(
+      (format) => format === merged.value.output_format
+    )
+  ) {
+    return err(
+      invalidOption(
+        `${model} cannot keep transparency in ${merged.value.output_format}; use png, webp.`,
+        { field: "outputFormat", model, task, transparent: true }
+      )
+    );
+  }
   const tooMany = countRefusal(
     config,
     typeof merged.value.num_images === "number" ? merged.value.num_images : 1,

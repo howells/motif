@@ -108,12 +108,12 @@ export function generationSizing(id: string, config: ModelConfig): ModelSizing {
   };
 }
 
-function enumValues(parameter: FalToolParameter | undefined): string[] {
+export function enumValues(parameter: FalToolParameter | undefined): string[] {
   const match = ENUM_TYPE_REGEX.exec(parameter?.type ?? "");
   return match?.[1] === undefined ? [] : match[1].split("|");
 }
 
-const EXACT_TOOL_RESOLUTIONS: readonly Resolution[] = [
+export const EXACT_TOOL_RESOLUTIONS: readonly Resolution[] = [
   "0.5K",
   "1K",
   "2K",
@@ -122,6 +122,24 @@ const EXACT_TOOL_RESOLUTIONS: readonly Resolution[] = [
 
 export function toolSizing(tool: string): ModelSizing {
   const parameters = FAL_TOOL_PARAMETERS[tool] ?? [];
+  const resolutionParam = parameters.find(({ key }) => key === "resolution");
+  if (resolutionParam !== undefined) {
+    const resolutions = enumValues(resolutionParam).filter((value) =>
+      isResolution(value)
+    );
+    if (resolutions.length > 0) {
+      const fallback =
+        typeof resolutionParam.fallback === "string" &&
+        isResolution(resolutionParam.fallback)
+          ? resolutionParam.fallback
+          : undefined;
+      return {
+        ...(fallback !== undefined && { defaultResolution: fallback }),
+        kind: "model",
+        resolutions,
+      };
+    }
+  }
   const imageSize = parameters.find(({ key }) => key === "image_size");
   const exact =
     parameters.some(({ key }) => key === "canvas_size") ||

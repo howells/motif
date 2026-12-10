@@ -55,15 +55,19 @@ export function endpointFromQueueUrl(
   url: string | undefined,
   fallback: string
 ): string {
+  const safeFallback = queueAppPath(fallback);
   if (url === undefined || url === "") {
-    return fallback;
+    return safeFallback;
   }
   try {
     const parsed = new URL(url);
+    if (parsed.protocol !== "https:") {
+      return safeFallback;
+    }
     const match = /^\/(.+)\/requests\//.exec(parsed.pathname);
-    return match?.[1] ?? fallback;
+    return match?.[1] ?? safeFallback;
   } catch {
-    return fallback;
+    return safeFallback;
   }
 }
 

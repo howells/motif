@@ -1,5 +1,8 @@
 /** Helpers the Series commands share: the size, input and creative direction one call sends. */
 
+import { resolve } from "node:path";
+
+import { runsQueued } from "@howells/motif-sdk";
 import type {
   AspectRatio,
   CreativeDirection,
@@ -11,10 +14,16 @@ import type {
   TaskPlan,
   Tier,
 } from "@howells/motif-sdk";
+import type { Ora } from "ora";
 
 import { resolveCreativeDirection } from "../../utils/creative";
 import type { CreativeInput } from "../../utils/creative";
 import type { EmitOptions } from "../../utils/output";
+import {
+  forgetPendingRun,
+  pendingRun,
+  trackSubmission,
+} from "../../utils/pending-runs";
 import type { SeriesConfig } from "../../utils/series";
 import { exitTaskError } from "../../utils/task-model";
 import { hasText } from "../../utils/text";
@@ -123,19 +132,62 @@ export function seriesInput(options: {
   };
 }
 
-/** Run a Series generation, exiting with the mapped error when it fails. */
+/** Run a Series generation with progress, pending-run tracking, and clean spinner shutdown. */
 export async function runSeriesTask(
   client: MotifClient,
   input: TaskInput,
-  emitOpts: EmitOptions
+  emitOpts: EmitOptions,
+  context?: {
+    command?: string;
+    outputPath?: string;
+    plan?: TaskPlan;
+    spinner?: Ora | null;
+  }
 ): Promise<TaskOutput> {
-  const ran = await client.run("generate", input);
+  const spinner = context?.spinner ?? null;
+  const onProgress =
+    spinner === null
+      ? undefined
+      : (status: string) => {
+          spinner.text = `Generating... ${status}`;
+        };
+  const plan = context?.plan;
+  const outputPath = context?.outputPath;
+  const queued = plan !== undefined && runsQueued(plan, { onProgress });
+  const pending = trackSubmission((requestId) =>
+    !queued || plan === undefined || outputPath === undefined
+      ? undefined
+      : pendingRun(
+          requestId,
+          context?.command ?? "series",
+          plan,
+          "generation",
+          {
+            aspect: input.aspect ?? "1:1",
+            basePrompt: input.prompt ?? "",
+            command: context?.command ?? "series",
+            ephemeral: false,
+            open: false,
+            outputPath: resolve(outputPath),
+            resolution: input.resolution ?? "2K",
+            task: "generate",
+          }
+        )
+  );
+  const ran = await client.run("generate", {
+    ...input,
+    ...(onProgress !== undefined && { onProgress }),
+    ...(queued && { onSubmitted: pending.onSubmitted }),
+  });
   if (ran.isErr()) {
+    spinner?.fail("Generation failed");
     exitTaskError(ran.error, emitOpts.format, {
-      model: input.model,
+      model: plan?.model ?? input.model,
+      pending: await pending.written(),
       task: "generate",
     });
   }
+  forgetPendingRun(ran.value.requestId);
   return ran.value;
 }
 

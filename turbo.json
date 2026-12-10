@@ -19,6 +19,10 @@
       "cache": false
     },
     "test": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "@howells/motif-cli#test": {
       "dependsOn": ["build", "^build"],
       "cache": false
     },

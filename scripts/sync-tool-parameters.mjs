@@ -18,8 +18,9 @@
  * Reads public schemas. Runs no model, spends nothing.
  */
 
-import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { importSdkSource } from "./sdk-source.mjs";
@@ -35,13 +36,16 @@ const PLUMBING = new Set(["sync_mode"]);
 const ids = [...FAL_TOOL_IDS].sort();
 const endpoints = ids.map((id) => FAL_TOOLS[id].endpoint);
 
-const schemas = JSON.parse(
-  execFileSync(
-    "node",
-    [join(ROOT, "scripts/fal-schema.mjs"), "--json", "--no-price", ...endpoints],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
-  )
+const fetched = spawnSync(
+  "node",
+  [join(ROOT, "scripts/fal-schema.mjs"), "--json", "--no-price", ...endpoints],
+  { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
 );
+if (!fetched.stdout) {
+  console.error(fetched.stderr || "fal-schema.mjs produced no output");
+  process.exit(fetched.status ?? 1);
+}
+const schemas = JSON.parse(fetched.stdout);
 const byEndpoint = Object.fromEntries(schemas.map((s) => [s.endpointId, s]));
 
 function literal(value) {
@@ -77,7 +81,8 @@ for (const id of ids) {
   blocks.push(`  ${JSON.stringify(id)}: [\n${rows.join("\n")}\n  ],`);
 }
 
-const file = `// GENERATED FILE — do not edit by hand.
+const file = `/* oxlint-disable eslint/max-lines -- generated from fal OpenAPI schemas */
+// GENERATED FILE — do not edit by hand.
 // Regenerate with: node scripts/sync-tool-parameters.mjs
 //
 // Every argument each registered fal endpoint accepts, read from fal's own
@@ -117,28 +122,29 @@ export function falToolParameters(tool: string): readonly FalToolParameter[] {
 `;
 
 /**
- * Write, then format in place through the repo formatter.
- *
- * The formatter only takes a directory and skips dot-prefixed files, so there
- * is no way to format a string in isolation. Writing and then formatting is
- * therefore the only honest comparison: the committed file is formatted, so a
- * raw generated string would report stale forever regardless of whether fal
- * had moved.
+ * Format generated source through the repo formatter inside a scratch
+ * directory so `--check` never mutates `packages/motif-sdk`.
  */
-function writeFormatted(source) {
-  writeFileSync(TARGET, source);
-  execFileSync(join(ROOT, "node_modules/.bin/howells-fix"), ["."], {
-    cwd: join(ROOT, "packages/motif-sdk"),
-    stdio: "ignore",
-  });
-  return readFileSync(TARGET, "utf8");
+function formatSource(source) {
+  const scratch = mkdtempSync(join(tmpdir(), "motif-sync-"));
+  const candidate = join(scratch, "tool-parameters.generated.ts");
+  try {
+    writeFileSync(candidate, source);
+    execFileSync(join(ROOT, "node_modules/.bin/howells-fix"), ["."], {
+      cwd: scratch,
+      stdio: "ignore",
+    });
+    return readFileSync(candidate, "utf8");
+  } finally {
+    rmSync(scratch, { force: true, recursive: true });
+  }
 }
+
+const formatted = formatSource(file);
 
 if (process.argv.includes("--check")) {
   const before = readFileSync(TARGET, "utf8");
-  const after = writeFormatted(file);
-  if (before !== after) {
-    writeFileSync(TARGET, before);
+  if (before !== formatted) {
     console.error(
       "tool-parameters.generated.ts is stale - fal's schemas have moved.\n" +
         "Run: node scripts/sync-tool-parameters.mjs"
@@ -147,7 +153,7 @@ if (process.argv.includes("--check")) {
   }
   console.log(`up to date - ${ids.length} tools, ${total} arguments`);
 } else {
-  writeFormatted(file);
+  writeFileSync(TARGET, formatted);
   console.log(`wrote ${TARGET}`);
   console.log(`${ids.length} tools, ${total} arguments`);
 }

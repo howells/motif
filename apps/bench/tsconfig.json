@@ -13,9 +13,6 @@
     ".turbo/**",
     ".vercel/output/**",
     "dist/**",
-    "output/**",
-    "**/__tests__/**",
-    "**/*.test.ts",
-    "**/*.test.tsx"
+    "output/**"
   ]
 }

@@ -120,23 +120,36 @@ export async function request(
     }, connection.timeout);
 
     try {
+      const callerHeaders = toHeaderRecord(options.headers);
+      const mergedHeaders: Record<string, string> = {};
+      let hasContentType = false;
+      for (const [key, value] of Object.entries(callerHeaders)) {
+        const lower = key.toLowerCase();
+        if (lower === "authorization") {
+          continue;
+        }
+        if (lower === "content-type") {
+          hasContentType = true;
+        }
+        mergedHeaders[key] = value;
+      }
+      if (!hasContentType) {
+        mergedHeaders["Content-Type"] = "application/json";
+      }
+      mergedHeaders.Authorization = `Key ${connection.apiKey}`;
       const response = await connection.fetch(url, {
         ...options,
-        headers: {
-          Authorization: `Key ${connection.apiKey}`,
-          "Content-Type": "application/json",
-          ...toHeaderRecord(options.headers),
-        },
+        headers: mergedHeaders,
         signal: controller.signal,
       });
-
-      clearTimeout(timeoutId);
 
       // Retry on 429, and on 5xx when a repeat is harmless
       if (
         (response.status === 429 && attempt < connection.retries) ||
         (response.status >= 500 && attempt < ambiguousRetries)
       ) {
+        clearTimeout(timeoutId);
+        await response.body?.cancel();
         const delay = 1000 * 2 ** attempt; // 1s, 2s, 4s
         await new Promise((r) => {
           setTimeout(r, delay);
@@ -146,6 +159,7 @@ export async function request(
 
       if (!response.ok) {
         const text = await response.text();
+        clearTimeout(timeoutId);
         const requestId =
           response.headers.get("x-fal-request-id") ?? requestIdFromBody(text);
         if (!safeToRetry && response.status >= 500) {
@@ -160,6 +174,7 @@ export async function request(
         return err(falHttpError(response.status, text, requestId));
       }
 
+      clearTimeout(timeoutId);
       return ok(response);
     } catch (error) {
       clearTimeout(timeoutId);
@@ -172,7 +187,11 @@ export async function request(
       if (!safeToRetry) {
         return err(submissionUncertain(0, reason));
       }
-      lastError = new MotifError(reason, 0);
+      lastError = new MotifError(
+        reason,
+        0,
+        controller.signal.aborted ? "TIMEOUT" : undefined
+      );
 
       // Retry on network errors
       if (attempt < ambiguousRetries) {
@@ -193,7 +212,7 @@ export async function getJobStatus(
   endpoint: string,
   requestId: string
 ): Promise<Result<JobStatus, MotifError>> {
-  const url = `${FAL_QUEUE_URL}/${endpoint}/requests/${requestId}/status?logs=1`;
+  const url = `${FAL_QUEUE_URL}/${endpoint}/requests/${encodeURIComponent(requestId)}/status?logs=1`;
   const response = await request(connection, url, { safeToRetry: true });
   if (response.isErr()) {
     return err(response.error);
@@ -279,7 +298,25 @@ export async function uploadToFalCdn(
       new MotifError("Upload initiate response missing upload_url", 0)
     );
   }
+  if (fileUrl === "") {
+    return err(new MotifError("Upload initiate response missing file_url", 0));
+  }
+  try {
+    if (new URL(uploadUrl).protocol !== "https:") {
+      return err(
+        new MotifError("Upload initiate returned a non-HTTPS upload_url", 0)
+      );
+    }
+  } catch {
+    return err(
+      new MotifError("Upload initiate returned an invalid upload_url", 0)
+    );
+  }
 
+  const putController = new AbortController();
+  const putTimeoutId = setTimeout(() => {
+    putController.abort();
+  }, connection.timeout);
   let putResponse: Response;
   try {
     const body = Buffer.from(
@@ -289,18 +326,22 @@ export async function uploadToFalCdn(
       body,
       headers: { "Content-Type": options.contentType },
       method: "PUT",
+      signal: putController.signal,
     });
   } catch (error) {
+    clearTimeout(putTimeoutId);
     return err(
       new MotifError(
         `Upload PUT failed: ${error instanceof Error ? error.message : String(error)}`,
-        0
+        0,
+        putController.signal.aborted ? "TIMEOUT" : undefined
       )
     );
   }
 
   if (!putResponse.ok) {
     const text = await putResponse.text();
+    clearTimeout(putTimeoutId);
     if (isFalAccountLocked(putResponse.status, text)) {
       return err(falHttpError(putResponse.status, text));
     }
@@ -311,6 +352,8 @@ export async function uploadToFalCdn(
       )
     );
   }
+  clearTimeout(putTimeoutId);
+  await putResponse.body?.cancel();
 
   return ok(fileUrl);
 }
@@ -334,5 +377,6 @@ export async function deletePayloads(
   if (response.isErr()) {
     return err(response.error);
   }
+  await response.value.body?.cancel();
   return ok();
 }

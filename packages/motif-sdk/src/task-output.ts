@@ -12,12 +12,15 @@ export interface OutputUrl {
   url: string;
 }
 
-function isDownloadableUrl(value: unknown): value is string {
-  return typeof value === "string" && value.startsWith("https://");
+function isSafeOutputUrl(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    (value.startsWith("https://") || value.startsWith("data:image/"))
+  );
 }
 
 function urlOf(value: unknown): string | undefined {
-  return isPlainRecord(value) && typeof value.url === "string"
+  return isPlainRecord(value) && isSafeOutputUrl(value.url)
     ? value.url
     : undefined;
 }
@@ -36,7 +39,7 @@ function extractUrl(value: unknown): string | undefined {
 
 /** Every URL reachable from one value: a string, an object, or an array of either. */
 export function urlsFrom(value: unknown): string[] {
-  if (isDownloadableUrl(value)) {
+  if (isSafeOutputUrl(value)) {
     return [value];
   }
   const direct = extractUrl(value);
@@ -47,7 +50,7 @@ export function urlsFrom(value: unknown): string[] {
     return [];
   }
   return value.flatMap((item: unknown) => {
-    if (isDownloadableUrl(item)) {
+    if (isSafeOutputUrl(item)) {
       return [item];
     }
     const itemUrl = extractUrl(item);

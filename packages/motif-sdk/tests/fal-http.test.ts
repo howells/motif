@@ -6,7 +6,13 @@ import {
   request,
   uploadToFalCdn,
 } from "../src/fal-http";
-import { runRequest, runRequestQueued } from "../src/fal-run";
+import { endpointFromQueueUrl } from "../src/fal-parse";
+import {
+  awaitQueuedRequest,
+  runRequest,
+  runRequestQueued,
+} from "../src/fal-run";
+import { collectUrls } from "../src/task-output";
 import type { FalFetch } from "../src/types";
 
 function jsonResponse(data: unknown): Response {
@@ -368,5 +374,105 @@ describe("fal failures after a job is accepted", () => {
 
     expect(result.isErr() && result.error.code).toBe("INVALID_RESPONSE");
     expect(result.isErr() && result.error.requestId).toBe("req_s");
+  });
+});
+
+describe("URL, header, and upload hardening", () => {
+  it("strips caller lowercase authorization headers and sets Authorization", async () => {
+    const { calls, connection } = connectionOn([jsonResponse({ ok: true })]);
+
+    const result = await request(connection, "https://fal.run/fal-ai/test", {
+      headers: { authorization: "Key spoofed", "X-Custom": "1" },
+      safeToRetry: true,
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(calls[0]?.headers).toStrictEqual({
+      Authorization: "Key test-key",
+      "Content-Type": "application/json",
+      "X-Custom": "1",
+    });
+  });
+
+  it("encodes requestId in status and result URLs", async () => {
+    const { calls, connection } = connectionOn([
+      jsonResponse({ status: "COMPLETED" }),
+      jsonResponse({ images: [] }),
+    ]);
+
+    const result = await awaitQueuedRequest(connection, {
+      endpoint: "fal-ai/app",
+      requestId: "req/../evil",
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(calls[0]?.url).toBe(
+      "https://queue.fal.run/fal-ai/app/requests/req%2F..%2Fevil/status?logs=1"
+    );
+    expect(calls[1]?.url).toBe(
+      "https://queue.fal.run/fal-ai/app/requests/req%2F..%2Fevil"
+    );
+  });
+
+  it("rejects non-HTTPS upload_url and empty file_url on uploadToFalCdn", async () => {
+    const nonHttps = connectionOn([
+      jsonResponse({
+        file_url: "https://cdn.example.test/file.png",
+        upload_url: "http://169.254.169.254/latest/meta-data",
+      }),
+    ]);
+    const res1 = await uploadToFalCdn(
+      nonHttps.connection,
+      new Uint8Array([1]),
+      { contentType: "image/png", fileName: "a.png" }
+    );
+    expect(res1.isErr()).toBe(true);
+    expect(nonHttps.calls).toHaveLength(1);
+
+    const missingFile = connectionOn([
+      jsonResponse({
+        file_url: "",
+        upload_url: "https://upload.example.test/put",
+      }),
+    ]);
+    const res2 = await uploadToFalCdn(
+      missingFile.connection,
+      new Uint8Array([1]),
+      { contentType: "image/png", fileName: "a.png" }
+    );
+    expect(res2.isErr()).toBe(true);
+    expect(missingFile.calls).toHaveLength(1);
+  });
+
+  it("falls back to queueAppPath on non-HTTPS or invalid response_url", () => {
+    expect(
+      endpointFromQueueUrl(
+        "http://evil.test/other/app/requests/123",
+        "fal-ai/nano-banana-pro/edit"
+      )
+    ).toBe("fal-ai/nano-banana-pro");
+    expect(endpointFromQueueUrl(undefined, "fal-ai/nano-banana-pro/edit")).toBe(
+      "fal-ai/nano-banana-pro"
+    );
+  });
+
+  it("rejects non-HTTPS and non-data-image URLs inside object entries", () => {
+    const files = collectUrls(
+      {
+        images: [
+          { url: "https://cdn.example.test/ok.png" },
+          { url: "data:image/png;base64,AA==" },
+          { url: "http://insecure.example.test/bad.png" },
+          { url: "file:///etc/passwd" },
+          { url: "data:text/html,<h1>x</h1>" },
+          "http://bare-insecure.test/bad.png",
+        ],
+      },
+      ["images"]
+    );
+    expect(files.map((f) => f.url)).toStrictEqual([
+      "https://cdn.example.test/ok.png",
+      "data:image/png;base64,AA==",
+    ]);
   });
 });

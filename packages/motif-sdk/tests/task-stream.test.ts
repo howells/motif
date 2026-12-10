@@ -356,4 +356,20 @@ describe("Task streaming over a real HTTP connection", () => {
     await fixture.expectDisconnected();
     expect(fixture.calls).toHaveLength(1);
   });
+
+  it("returns MISSING_API_KEY before planning when FAL_KEY is absent", async () => {
+    const previous = process.env.FAL_KEY;
+    delete process.env.FAL_KEY;
+    try {
+      const result = await createMotif().stream("generate", {
+        model: "gpt",
+        prompt: "chair",
+      });
+      expect(result._unsafeUnwrapErr().code).toBe("MISSING_API_KEY");
+    } finally {
+      if (previous !== undefined) {
+        process.env.FAL_KEY = previous;
+      }
+    }
+  });
 });

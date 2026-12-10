@@ -17,7 +17,7 @@ import {
   rmSync,
   unlinkSync,
 } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, join, resolve, sep } from "node:path";
 
 import type { AspectRatio, Resolution } from "@howells/motif-sdk";
 
@@ -103,7 +103,14 @@ function ensureSeriesDir(): void {
 
 function seriesPath(slug: string): string {
   validateResourceId(slug, "series slug");
-  return join(SERIES_DIR, slug);
+  const base = resolve(SERIES_DIR);
+  const dir = resolve(base, slug);
+  if (!dir.startsWith(`${base}${sep}`)) {
+    throw new Error(
+      `series slug contains path traversal: ${JSON.stringify(slug)}`
+    );
+  }
+  return dir;
 }
 
 function seriesConfigPath(slug: string): string {

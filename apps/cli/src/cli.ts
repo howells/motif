@@ -145,7 +145,7 @@ export function registerGenerate(program: Command, parseFormat: OutputFormat) {
     )
     .option("-r, --resolution <res>", `Resolution (${RESOLUTIONS.join(", ")})`)
     .option("-o, --output <file>", "Output filename")
-    .option("-n, --num <count>", "Number of images 1-4");
+    .option("-n, --num <count>", "Number of images");
   addPresetOptions(command, PRESET_IDS);
   command
     // Output options

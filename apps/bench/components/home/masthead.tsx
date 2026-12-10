@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Grid } from "@/components/home/grid";
+import { MobileMenu } from "@/components/home/mobile-menu";
 import { HOME } from "@/lib/site/home/content";
 import type { Link as LinkContent } from "@/lib/site/home/types";
 
@@ -42,35 +43,11 @@ export function Masthead() {
             <a className="home-link home-text" href={masthead.docs.href}>
               {masthead.docs.label}
             </a>
-            <details className="home-menu">
-              <summary>
-                <span className="sr-only">{masthead.menu}</span>
-                <svg
-                  aria-hidden="true"
-                  height="20"
-                  viewBox="0 0 20 20"
-                  width="20"
-                >
-                  <path
-                    d="M3 7 H17 M3 13 H17"
-                    fill="none"
-                    stroke="currentcolor"
-                    strokeWidth="1.5"
-                  />
-                </svg>
-              </summary>
-              <nav aria-label={masthead.label} className="home-menu-list">
-                <ul>
-                  {[...CHAPTER_LINKS, masthead.github].map((link) => (
-                    <li key={link.href}>
-                      <a className="home-link home-text" href={link.href}>
-                        {link.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            </details>
+            <MobileMenu
+              label={masthead.label}
+              links={[...CHAPTER_LINKS, masthead.github]}
+              menuLabel={masthead.menu}
+            />
           </div>
         </div>
       </Grid>

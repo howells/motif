@@ -149,6 +149,7 @@ Topaz bills per 24 output megapixels, so a 4x upscale of a 2MP source (32MP out)
 
 | Model | Tier or mode | Price |
 | --- | --- | --- |
+| `banana3-layers` | quality | Token-based: $1.764/M input, $8.823/M text/thinking output, $35.294/M image output; unknown before the call. Queued |
 | `seedream-layerize` | quality | $0.03375 per layer below 1536x1536, $0.0675 above; unknown before the call, since the request doesn't set the layer count. Queued |
 | `qwen-layered` | balanced | $0.05 a call. Queued |
 | `ideogram-layerize-text` | `--text` | $0.09. Queued |

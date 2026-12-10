@@ -61,9 +61,9 @@ material extract patina-extract ref1 => ERR NO_MODEL_AVAILABLE patina-extract (m
 material extract patina-extract ref2 => ERR NO_MODEL_AVAILABLE patina-extract (model) cannot do references. {"blockedBy":"references","task":"material","unblockedBy":["option"]}
 material extract patina-extract count 0 => ERR INVALID_OPTION count must be a whole number of at least 1, not 0. {"field":"count","task":"material"}
 material extract patina-extract count 1.5 => ERR INVALID_OPTION count must be a whole number of at least 1, not 1.5. {"field":"count","task":"material"}
-material extract patina-extract count 5 => patina-extract fal-ai/patina/material/extract queued=true by=model tier=balanced mode=extract cost={"basis":"projected","usd":0.38311552000000004} prompt="the shoe" body={"image_url":"https://example.com/source.png","num_images":5,"output_format":"png","prompt":"the shoe"}
-material extract patina-extract count 11 => patina-extract fal-ai/patina/material/extract queued=true by=model tier=balanced mode=extract cost={"basis":"projected","usd":0.69768832} prompt="the shoe" body={"image_url":"https://example.com/source.png","num_images":11,"output_format":"png","prompt":"the shoe"}
-material extract patina-extract count 2 svg => ERR INVALID_OPTION patina-extract cannot return svg for material; it takes jpeg, png, webp. {"accepts":["jpeg","png","webp"],"field":"outputFormat","model":"patina-extract","task":"material"}
+material extract patina-extract count 5 => ERR NO_MODEL_AVAILABLE patina-extract (model) cannot make 5 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"material","unblockedBy":["option"]}
+material extract patina-extract count 11 => ERR NO_MODEL_AVAILABLE patina-extract (model) cannot make 11 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"material","unblockedBy":["option"]}
+material extract patina-extract count 2 svg => ERR NO_MODEL_AVAILABLE patina-extract (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"material","unblockedBy":["option"]}
 material extract patina-extract params num_images 11 => ERR INVALID_OPTION patina-extract needs prompt for material. {"field":"prompt","model":"patina-extract","task":"material"}
 material extract patina-extract seed 1.5 => ERR INVALID_OPTION seed must be a whole number of at least 0, not 1.5. {"field":"seed","task":"material"}
 material extract patina-extract seed -1 => ERR INVALID_OPTION seed must be a whole number of at least 0, not -1. {"field":"seed","task":"material"}
@@ -83,7 +83,7 @@ material extract patina-extract params scale_factor 300 => ERR INVALID_OPTION pa
 material extract patina-extract aspect => ERR INVALID_OPTION patina-extract needs prompt for material. {"field":"prompt","model":"patina-extract","task":"material"}
 material extract patina-extract aspect 21:9 => ERR INVALID_OPTION patina-extract needs prompt for material. {"field":"prompt","model":"patina-extract","task":"material"}
 material extract patina-extract aspect auto => ERR INVALID_OPTION patina-extract cannot take aspect for material. {"field":"aspect","model":"patina-extract","task":"material"}
-material extract patina-extract rich => ERR NO_MODEL_AVAILABLE patina-extract (model) cannot do negativePrompt. {"blockedBy":"negativePrompt","task":"material","unblockedBy":["option"]}
+material extract patina-extract rich => ERR NO_MODEL_AVAILABLE patina-extract (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"material","unblockedBy":["option"]}
 material - ranked fast => ERR INVALID_OPTION patina cannot take prompt for material. {"field":"prompt","model":"patina","task":"material"}
 material - ranked fast refs => ERR NO_MODEL_AVAILABLE No Model for material can do references. {"blockedBy":"references","task":"material","unblockedBy":["option"]}
 material - ranked balanced => ERR INVALID_OPTION patina cannot take prompt for material. {"field":"prompt","model":"patina","task":"material"}

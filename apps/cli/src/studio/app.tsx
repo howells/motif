@@ -1,5 +1,5 @@
 import { Box, Text, useApp, useInput } from "ink";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { loadConfig, loadHistory, saveConfig } from "../utils/config";
 import type { History, MotifConfig, TotalCost } from "../utils/config";
@@ -69,10 +69,25 @@ export function App({
     }
   });
 
+  const errorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (errorTimer.current !== null) {
+        clearTimeout(errorTimer.current);
+      }
+    },
+    []
+  );
+
   // Stable, so a screen can depend on it in an effect.
   const handleError = useCallback((err: Error) => {
     setError(err.message);
-    setTimeout(() => {
+    if (errorTimer.current !== null) {
+      clearTimeout(errorTimer.current);
+    }
+    errorTimer.current = setTimeout(() => {
+      errorTimer.current = null;
       setError(null);
     }, 5000);
   }, []);

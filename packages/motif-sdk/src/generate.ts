@@ -473,7 +473,8 @@ export function buildGenerateBody(options: GenerateOptions): {
         body.aspect_ratio =
           hasEditImages &&
           !explicitAspect &&
-          config.supportedAspects?.includes("auto") === true
+          (config.supportedAspects === undefined ||
+            config.supportedAspects.includes("auto"))
             ? "auto"
             : aspect;
       }

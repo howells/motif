@@ -69,10 +69,26 @@ function sanitizeValue(value: unknown): unknown {
   return value;
 }
 
+/**
+ * Caller-authored prompts and local file paths are not API response text;
+ * sanitizing them corrupts benign strings like "solar system diagram" or
+ * `/tmp/system-diagram.png`.
+ */
+const UNSANITIZED_FIELDS = new Set([
+  "basePrompt",
+  "editImages",
+  "negativePrompt",
+  "output",
+  "path",
+  "prompt",
+  "scenePrompt",
+  "source",
+]);
+
 function sanitizeObject(obj: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(obj)) {
-    result[key] = sanitizeValue(val);
+    result[key] = UNSANITIZED_FIELDS.has(key) ? val : sanitizeValue(val);
   }
   return result;
 }

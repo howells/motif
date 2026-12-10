@@ -1,0 +1,35 @@
+import type { ModelConfig } from "../types";
+
+export const VIDEO_MODELS = {
+  kling: {
+    endpoint: "fal-ai/kling-video/v3/pro/image-to-video",
+    generatesAudio: true,
+    name: "Kling v3 Pro",
+    outputKeys: ["video"],
+    price: { audioUsd: 0.168, kind: "output-second", usd: 0.112 },
+    pricing: "$0.11/sec",
+    sizeMode: "none",
+    startFrameField: "start_image_url",
+    supportsAspect: false,
+    supportsEdit: false,
+    supportsNumImages: false,
+    supportsResolution: false,
+    type: "video",
+    useQueue: true,
+  },
+  "kling-turbo": {
+    endpoint: "fal-ai/kling-video/v3/turbo/pro/image-to-video",
+    name: "Kling v3 Turbo Pro",
+    outputKeys: ["video"],
+    price: { kind: "output-second", usd: 0.14 },
+    pricing: "$0.14/sec",
+    sizeMode: "none",
+    startFrameField: "image_url",
+    supportsAspect: false,
+    supportsEdit: false,
+    supportsNumImages: false,
+    supportsResolution: false,
+    type: "video",
+    useQueue: true,
+  },
+} satisfies Record<string, ModelConfig>;

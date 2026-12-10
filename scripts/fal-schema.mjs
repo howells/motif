@@ -145,7 +145,7 @@ async function describe(endpointId, withPrice) {
     // as "no media input" and gets an endpoint wrongly dropped.
     mediaFields: inputs
       .filter(({ key }) =>
-        /^(content_image_url|image_url|image_urls|input_image_url|input_image_urls|mask_url|person_image_url|product_image_url|style_image_url|video_url)$/.test(
+        /^(content_image_url|image_url|image_urls|input_image_url|input_image_urls|mask_image_url|mask_url|person_image_url|product_image_url|style_image_url|video_url)$/.test(
           key
         )
       )

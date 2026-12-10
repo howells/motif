@@ -61,7 +61,7 @@ export const OPENROUTER_GEMINI_IMAGE_MODELS: Readonly<Record<string, string>> =
  *     $30 / 1M ≈ $0.0336 at 1K.
  * Source: https://ai.google.dev/gemini-api/docs/pricing
  */
-export const OPENROUTER_IMAGE_PRICE_USD: Readonly<Record<string, number>> = {
+const OPENROUTER_BARE_PRICE_USD: Readonly<Record<string, number>> = {
   "gemini-2.5-flash-image": 0.039,
   "gemini-3.1-flash-image-preview": 0.039,
   "gemini-3-pro-image-preview": 0.134,
@@ -71,6 +71,18 @@ export const OPENROUTER_IMAGE_PRICE_USD: Readonly<Record<string, number>> = {
   "gemini-nano-banana-2.1": 0.0336,
   "gemini-nano-banana-3": 0.0336,
 };
+
+export const OPENROUTER_IMAGE_PRICE_USD: Readonly<Record<string, number>> =
+  (() => {
+    const prices: Record<string, number> = { ...OPENROUTER_BARE_PRICE_USD };
+    for (const [bare, slug] of Object.entries(OPENROUTER_GEMINI_IMAGE_MODELS)) {
+      const price = OPENROUTER_BARE_PRICE_USD[bare];
+      if (price !== undefined) {
+        prices[slug] = price;
+      }
+    }
+    return prices;
+  })();
 
 /**
  * Resolve a Motif model name to an OpenRouter slug. A bare Gemini name maps to

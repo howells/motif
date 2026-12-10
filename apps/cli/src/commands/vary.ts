@@ -80,7 +80,7 @@ async function vary(
     );
   }
   const numImages = validateOption(emitOpts.format, () =>
-    parseIntegerOption(options.num ?? 1, "num images", { max: 4, min: 1 })
+    parseIntegerOption(options.num ?? 1, "num images", { min: 1 })
   );
   let outputPath: string;
   try {
@@ -162,7 +162,7 @@ export function registerVary(program: Command): void {
       "--prompt <text>",
       "Describe the variations (default: the source's prompt)"
     )
-    .option("-n, --num <count>", "Number of variations 1-4 (default 1)")
+    .option("-n, --num <count>", "Number of variations (default 1)")
     .option("--look <id>", "House look id, e.g. editorial")
     .option("--mood <id>", "Light mood id, e.g. overcast")
     .option("--no-mood", "Drop any mood")

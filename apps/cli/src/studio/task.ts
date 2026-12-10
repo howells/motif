@@ -20,6 +20,8 @@ import type {
 
 import type { GenerationFields, MotifConfig } from "../utils/config";
 import { addGeneration, newGeneration, taskPins } from "../utils/config";
+import { recordingFailure } from "../utils/errors";
+import type { RecordingFailure } from "../utils/errors";
 import { openImage } from "../utils/image";
 import { saveFiles } from "../utils/output-files";
 
@@ -71,6 +73,7 @@ export function planCost(
 /** What a finished run shows on the done screen. */
 export interface RunResult {
   dims: string;
+  historyFailure?: RecordingFailure;
   path: string;
   size: string;
 }
@@ -98,20 +101,23 @@ export async function saveRun(
         : `The run finished and was billed, but ${failure.path} was not saved: ${failure.message}.${failure.remoteUrl === undefined ? "" : ` Fetch it from ${failure.remoteUrl}.`}`
     );
   }
-  await addGeneration(
-    newGeneration({
-      ...record,
-      cost: output.cost.usd,
-      model: output.model,
-      output: file.path,
-    })
-  );
+  const historyFailure = await recordingFailure(async () => {
+    await addGeneration(
+      newGeneration({
+        ...record,
+        cost: output.cost.usd,
+        model: output.model,
+        output: file.path,
+      })
+    );
+  });
   openImage(file.path);
   return {
     dims:
       file.width === undefined || file.height === undefined
         ? "?"
         : `${file.width}x${file.height}`,
+    ...(historyFailure !== undefined && { historyFailure }),
     path: file.path,
     size: file.size,
   };

@@ -27,7 +27,12 @@ import {
   validateOutputPath,
   validateResourceId,
 } from "../../utils/input";
-import { imageSources, motifClient } from "../../utils/motif-client";
+import {
+  imageSources,
+  motifClient,
+  planForOutput,
+  redactDataUrls,
+} from "../../utils/motif-client";
 import { emit, emitError, isStructured, savedLine } from "../../utils/output";
 import type { EmitOptions } from "../../utils/output";
 import { openAfterRun, prepareOutput } from "../../utils/output-files";
@@ -97,7 +102,9 @@ export async function cmdGenerate(
     const refPaths = resolveRefs(config, refTags);
 
     if (hasText(opts.model)) {
-      validateResourceId(opts.model, "model");
+      validateOption(emitOpts.format, () => {
+        validateResourceId(opts.model ?? "", "model");
+      });
     }
     const aspect = hasText(opts.aspect)
       ? validateOption(emitOpts.format, () =>
@@ -110,24 +117,51 @@ export async function cmdGenerate(
         )
       : config.defaultResolution;
     const numImages = validateOption(emitOpts.format, () =>
-      parseIntegerOption(opts.num ?? "1", "num images", { max: 4, min: 1 })
+      parseIntegerOption(opts.num ?? "1", "num images", { min: 1 })
     );
+
+    const outputDir = seriesOutputsDir(slug);
+    const outputNum = String(config.outputs.length + 1).padStart(3, "0");
+    const outputFilename = hasText(opts.output)
+      ? opts.output
+      : `${outputNum}-${slugify(sanitized.slice(0, 40))}.png`;
+    let outputPath: string;
+    try {
+      outputPath = hasText(opts.output)
+        ? validateOutputPath(opts.output)
+        : `${outputDir}/${outputFilename}`;
+    } catch (error) {
+      handleError(error, "INVALID_OUTPUT_PATH", emitOpts.format);
+    }
+
+    let references: string[];
+    try {
+      references = await imageSources(refPaths);
+    } catch (error) {
+      handleError(error, "INVALID_IMAGE_PATH", emitOpts.format);
+    }
 
     const dryRun = opts.dryRun === true;
     const client = motifClient(appConfig);
-    const input = seriesInput({
+    const rawInput = seriesInput({
       count: numImages,
       creative,
       model: opts.model,
       prompt: basePrompt,
-      references: await imageSources(refPaths),
+      references,
       size: sentSize(opts, { aspect, resolution }),
     });
-    const planned = client.plan("generate", input, { dryRun });
+    const planned = planForOutput(
+      client,
+      "generate",
+      rawInput,
+      opts.output,
+      dryRun
+    );
     if (planned.isErr()) {
       exitTaskError(planned.error, emitOpts.format, { task: "generate" });
     }
-    const plan = planned.value;
+    const { input, plan } = planned.value;
     const fullPrompt = plan.prompt ?? basePrompt;
     const cost = plan.cost.usd;
 
@@ -142,6 +176,7 @@ export async function cmdGenerate(
         enrichedScenePrompt: requestPrompt,
         stylePrompt: config.stylePrompt,
         ...identityFields(plan),
+        provider: plan.provider,
         aspect,
         resolution,
         size: plan.size,
@@ -149,6 +184,8 @@ export async function cmdGenerate(
         refs: refPaths,
         refTags: refTags ?? config.refs.map((r) => r.tag),
         estimatedCost: cost,
+        costBasis: plan.cost.basis,
+        request: redactDataUrls(plan.body),
         ...(creativeResult && {
           creative: creativeResult.creative,
         }),
@@ -170,15 +207,6 @@ export async function cmdGenerate(
     // Spending comes last: a history file that cannot be used must fail
     // before fal bills anything, not after.
     await loadHistory();
-    const outputDir = seriesOutputsDir(slug);
-    const outputNum = String(config.outputs.length + 1).padStart(3, "0");
-    const outputFilename = hasText(opts.output)
-      ? opts.output
-      : `${outputNum}-${slugify(sanitized.slice(0, 40))}.png`;
-    const outputPath = hasText(opts.output)
-      ? validateOutputPath(opts.output)
-      : `${outputDir}/${outputFilename}`;
-
     await prepareOutput(outputPath, "file", emitOpts.format);
 
     if (!isStructured(emitOpts.format)) {
@@ -192,7 +220,17 @@ export async function cmdGenerate(
       ? null
       : ora("Generating...").start();
 
-    const result = await runSeriesTask(client, input, emitOpts);
+    const result = await runSeriesTask(client, input, emitOpts, {
+      command: "series-generate",
+      outputPath,
+      plan,
+      spinner,
+    });
+
+    if (result.files.length === 0) {
+      spinner?.fail("Generation returned no images");
+      throw new Error("Series generate returned no images");
+    }
 
     spinner?.succeed("Generated!");
 

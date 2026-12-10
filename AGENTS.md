@@ -8,7 +8,7 @@ pnpm --filter @howells/motif-sdk test   # focused SDK tests
 pnpm dev                                # CLI; homepage runs on 4400, docs on 4500
 ```
 
-- Real model calls spend fal credits. Use `--dry-run` first; `scripts/run-demos.mjs` only spends with `--confirm`.
+- Real model calls spend fal credits. Use `--dry-run` first.
 - `apps/cli/AGENTS.md` is the CLI's guide for agents that use it; keep it accurate when behavior changes.
 - Releases publish from `.github/workflows/release.yml`.
 - Don't overwrite other people's uncommitted work.

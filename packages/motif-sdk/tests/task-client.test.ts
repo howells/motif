@@ -853,7 +853,7 @@ describe("createMotif plan", () => {
     expect(edit.body).not.toHaveProperty("image_urls");
   });
 
-  it("resolves a transparent generate to Ideogram V3 Transparent", () => {
+  it("resolves a transparent generate to Nano Banana 3 with background: transparent", () => {
     const motif = createMotif({
       falKey: "test",
       fetch: noNetwork.fetch,
@@ -862,18 +862,47 @@ describe("createMotif plan", () => {
       .plan("generate", { prompt: "a red chair", transparent: true })
       ._unsafeUnwrap();
 
-    expect(plan.model).toBe("ideogram3-transparent");
+    expect(plan.model).toBe("banana3");
     expect(plan.provider).toBe("fal");
-    expect(plan.endpoint).toBe("fal-ai/ideogram/v3/generate-transparent");
-    expect(plan.body).toStrictEqual({
+    expect(plan.endpoint).toBe("google/nano-banana-3");
+    expect(plan.body).toMatchObject({
       aspect_ratio: "1:1",
+      background: "transparent",
       num_images: 1,
+      output_format: "png",
       prompt: "a red chair",
+      resolution: "2K",
     });
-    expect(plan.cost.basis).toBe("projected");
-    expect(planned("generate", { prompt: "a red chair" }).model).not.toBe(
-      "ideogram3-transparent"
-    );
+    expect(plan.cost.basis).toBe("unknown");
+  });
+
+  it("sends a Nano Banana 3 masked edit to /edit with mask_url and layers to layer-decomposition", () => {
+    const mask = "https://example.com/mask.png";
+    const edit = planned("generate", {
+      mask,
+      model: "banana3",
+      prompt: "swap the backsplash tile",
+      references: [REFERENCE],
+    });
+    expect(edit.endpoint).toBe("google/nano-banana-3/edit");
+    expect(edit.body).toMatchObject({
+      image_urls: [REFERENCE],
+      mask_url: mask,
+    });
+
+    const layers = planned("layers", {
+      image: IMAGE,
+      prompt: "background, bench, vases",
+      resolution: "2K",
+      tier: "quality",
+    });
+    expect(layers.model).toBe("banana3-layers");
+    expect(layers.endpoint).toBe("google/nano-banana-3/layer-decomposition");
+    expect(layers.body).toStrictEqual({
+      image_url: IMAGE,
+      prompt: "background, bench, vases",
+      resolution: "2K",
+    });
   });
 
   it("sends a GPT Image 2.6 edit to /edit with mask_url", () => {

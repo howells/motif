@@ -105,25 +105,45 @@ export function GenerateScreen({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [confirmField, setConfirmField] = useState<ConfirmField | null>(null);
   const [confirmIndex, setConfirmIndex] = useState(0);
+  const [confirmReturnStep, setConfirmReturnStep] = useState<Step>("preset");
   const [status, setStatus] = useState("");
   const [result, setResult] = useState<RunResult | null>(null);
 
-  const showTier = tierMatters(config, "generate", { aspect });
-  const showResolution = acceptsResolution(client, "generate", {
-    aspect,
-    prompt,
-    resolution,
-    tier,
-  });
-  const input: TaskInput = {
-    aspect,
-    prompt,
-    tier,
-    ...(showResolution && { resolution }),
-  };
-  const planned = planCost(client, "generate", input);
+  const showTier = useMemo(
+    () => tierMatters(config, "generate", { aspect }),
+    [config, aspect]
+  );
+  const showResolution = useMemo(
+    () =>
+      step === "prompt"
+        ? true
+        : acceptsResolution(client, "generate", {
+            aspect,
+            prompt: prompt || "preview",
+            resolution,
+            tier,
+          }),
+    [client, step, aspect, prompt, resolution, tier]
+  );
+  const input: TaskInput = useMemo(
+    () => ({
+      aspect,
+      prompt,
+      tier,
+      ...(showResolution && { resolution }),
+    }),
+    [aspect, prompt, tier, showResolution, resolution]
+  );
+  const planned = useMemo(
+    () =>
+      step === "confirm"
+        ? planCost(client, "generate", input)
+        : ({ cost: "" } as const),
+    [client, step, input]
+  );
 
-  const goToConfirm = () => {
+  const goToConfirm = (from: Step = step) => {
+    setConfirmReturnStep(from);
     setSelectedIndex(0);
     setConfirmIndex(0);
     setConfirmField(null);
@@ -153,7 +173,7 @@ export function GenerateScreen({
     } else if (step === "done") {
       onComplete();
     } else if (step === "confirm") {
-      setStep("preset");
+      setStep(confirmReturnStep);
       setSelectedIndex(0);
     } else {
       const steps = manualSteps();
@@ -211,7 +231,7 @@ export function GenerateScreen({
         setSelectedIndex(0);
         setStep("resolution");
       } else {
-        goToConfirm();
+        goToConfirm("aspect");
       }
     }
   };
@@ -311,7 +331,7 @@ export function GenerateScreen({
       setStep("done");
     } catch (error) {
       onError(error instanceof Error ? error : new Error(String(error)));
-      onBack();
+      setStep("confirm");
     }
   };
 
@@ -442,6 +462,11 @@ export function GenerateScreen({
         <Text dimColor>
           {result?.dims} · {result?.size}
         </Text>
+        {result?.historyFailure !== undefined && (
+          <Text color="yellow">
+            Not recorded in history: {result.historyFailure.message}
+          </Text>
+        )}
       </Box>
 
       <Box flexDirection="column" marginTop={1}>
@@ -524,7 +549,7 @@ export function GenerateScreen({
                   if (preset.resolution) {
                     setResolution(preset.resolution);
                   }
-                  goToConfirm();
+                  goToConfirm("preset");
                 }
               }}
             />
@@ -562,7 +587,7 @@ export function GenerateScreen({
               items={RESOLUTIONS.map((option) => ({ label: option }))}
               onSelect={(index) => {
                 setResolution(RESOLUTIONS[index] ?? resolution);
-                goToConfirm();
+                goToConfirm("resolution");
               }}
             />
           </Box>

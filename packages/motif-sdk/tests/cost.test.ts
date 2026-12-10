@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { estimateCost } from "../src/cost";
+import { createMotif } from "../src/index";
 import { GENERATION_MODELS, MODELS } from "../src/models";
 import { projectedToolCost } from "../src/tool-cost";
 
@@ -36,6 +37,28 @@ describe("estimateCost", () => {
 
   it("ignores resolution for models without tiered pricing", () => {
     expect(estimateCost("flux2-pro", "4K")).toBeCloseTo(price("flux2-pro"));
+  });
+
+  it("defaults grok-image-2 and grok-image-quality to 2K when resolution is omitted", () => {
+    expect(estimateCost("grok-image-2")).toBeCloseTo(0.08);
+    expect(estimateCost("grok-image-2", "1K")).toBeCloseTo(0.06);
+    expect(estimateCost("grok-image-quality")).toBeCloseTo(0.07);
+    expect(estimateCost("grok-image-quality", "1K")).toBeCloseTo(0.05);
+  });
+
+  it("prices seedream5 at the 2x tier when image_size exceeds 1536x1536", () => {
+    const plan = createMotif()
+      .plan(
+        "generate",
+        {
+          model: "seedream5",
+          params: { image_size: { height: 2048, width: 2048 } },
+          prompt: "a stoneware pitcher",
+        },
+        { dryRun: true }
+      )
+      ._unsafeUnwrap();
+    expect(plan.cost).toStrictEqual({ basis: "projected", usd: 0.135 });
   });
 });
 

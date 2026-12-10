@@ -111,6 +111,14 @@ describe("createSeries", () => {
       /already exists/
     );
   });
+
+  it("rejects empty or dot slugs without deleting SERIES_DIR", async () => {
+    await series.createSeries({ name: "Keep Me" });
+    await expect(series.deleteSeries(".")).rejects.toThrow("path traversal");
+    await expect(series.deleteSeries("")).rejects.toThrow("empty");
+    await expect(series.createSeries({ name: "---" })).rejects.toThrow("empty");
+    expect(series.seriesExists("keep-me")).toBe(true);
+  });
 });
 
 describe("loadSeries / saveSeries", () => {

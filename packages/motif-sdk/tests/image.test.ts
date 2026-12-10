@@ -6,7 +6,7 @@ import type {
 import { describe, expect, it } from "vitest";
 
 import type { MotifImageDeps } from "../src/image/deps";
-import { createMotifImage } from "../src/image/index";
+import { createMotifImage, providerPricePerImageUsd } from "../src/image/index";
 import type { ImageProviderId } from "../src/image/index";
 import { MotifError } from "../src/index";
 import { MODELS } from "../src/models";
@@ -1257,5 +1257,24 @@ describe("createMotifImage.bestOfN", () => {
     expect(state.signals.every((signal) => signal === controller.signal)).toBe(
       true
     );
+  });
+
+  it("prices fal edit endpoints, krea3, and full OpenRouter slugs, and rejects empty edit images", async () => {
+    expect(
+      providerPricePerImageUsd("fal", "fal-ai/nano-banana-2/edit")
+    ).toBeCloseTo(0.08);
+    expect(providerPricePerImageUsd("fal", "krea/v3/edit")).toBeGreaterThan(0);
+    expect(
+      providerPricePerImageUsd("openrouter", "google/gemini-3.1-flash-image")
+    ).toBeCloseTo(0.067);
+
+    const img = createMotifImage({ fal: { apiKey: "test-key" } });
+    const empty = await img.edit({
+      images: [],
+      instruction: "brighten",
+      model: "fal-ai/nano-banana-2/edit",
+      provider: "fal",
+    });
+    expect(empty.isErr()).toBe(true);
   });
 });

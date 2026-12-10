@@ -413,7 +413,6 @@ export async function generateImage(
 
   const numImages = validateOption(emitOpts.format, () =>
     parseIntegerOption(stdinData?.numImages ?? options.num ?? 1, "num images", {
-      max: 4,
       min: 1,
     })
   );

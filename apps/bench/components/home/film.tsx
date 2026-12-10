@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Figure } from "@/lib/site/home/types";
 
@@ -16,6 +16,14 @@ export function Film({
   readonly film: NonNullable<Figure["film"]>;
 }) {
   const [playing, setPlaying] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    if (playing) {
+      videoRef.current?.focus();
+    }
+  }, [playing]);
+
   return (
     <div className="relative">
       {children}
@@ -26,7 +34,9 @@ export function Film({
           className="bg-surface absolute inset-0 size-full object-cover"
           controls
           playsInline
+          ref={videoRef}
           src={film.src}
+          tabIndex={-1}
         />
       ) : (
         <button

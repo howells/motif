@@ -10,6 +10,7 @@ import { withinImageSizeBounds } from "./aspects";
 import { outputFormatsOf } from "./capabilities";
 import type { MotifError } from "./errors";
 import { FAL_IMAGE_SIZE_PRESETS, GPT_IMAGE_SIZES } from "./generate";
+import { enumValues } from "./model-sizing";
 import type { TaskInput } from "./task-client";
 import { invalidOption, isCustomSize } from "./task-plan-shared";
 import type { TaskId } from "./tasks";
@@ -18,17 +19,14 @@ import type { ModelConfig } from "./types";
 
 type Params = NonNullable<TaskInput["params"]>;
 
-const ENUM_REGEX = /^enum\((.*)\)$/;
-
 function isObject(value: unknown): boolean {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** What `type` wants in words when `value` is not it, else undefined. */
 function scalarProblem(type: string, value: unknown): string | undefined {
-  const enumMatch = ENUM_REGEX.exec(type);
-  if (enumMatch?.[1] !== undefined) {
-    const accepted = enumMatch[1].split("|");
+  const accepted = enumValues({ key: "", type });
+  if (accepted.length > 0) {
     const known =
       (typeof value === "string" || typeof value === "number") &&
       accepted.includes(String(value));
@@ -46,7 +44,11 @@ function scalarProblem(type: string, value: unknown): string | undefined {
 }
 
 /** What a record type wants in words when `value` is not it, else undefined. */
-function typeProblem(type: string, value: unknown): string | undefined {
+function typeProblem(
+  type: string,
+  value: unknown,
+  key?: string
+): string | undefined {
   if (type.startsWith("list[")) {
     const inner = type.slice("list[".length, -1);
     if (!Array.isArray(value)) {
@@ -57,10 +59,25 @@ function typeProblem(type: string, value: unknown): string | undefined {
       : undefined;
   }
   if (type.startsWith("object|")) {
-    return isObject(value) ||
-      scalarProblem(type.slice("object|".length), value) === undefined
+    const inner = type.slice("object|".length);
+    if (isObject(value)) {
+      if (key === "image_size") {
+        const validSize =
+          isCustomSize(value) &&
+          Number.isFinite(value.width) &&
+          Number.isFinite(value.height) &&
+          value.width > 0 &&
+          value.height > 0;
+        return validSize
+          ? undefined
+          : `{ width, height } with positive dimensions, or ${scalarProblem(inner, "")}`;
+      }
+      return undefined;
+    }
+    const innerProblem = scalarProblem(inner, value);
+    return innerProblem === undefined
       ? undefined
-      : `an object, or ${scalarProblem(type.slice("object|".length), value)}`;
+      : `an object, or ${innerProblem}`;
   }
   return scalarProblem(type, value);
 }
@@ -81,7 +98,7 @@ export function toolParamsRefusal(
         { accepts: keys, field: "params", key, model, task }
       );
     }
-    const wanted = typeProblem(parameter.type, value);
+    const wanted = typeProblem(parameter.type, value, key);
     if (wanted !== undefined) {
       return invalidOption(
         `params.${key} for ${model} must be ${wanted}, not ${JSON.stringify(value)}.`,
@@ -139,6 +156,9 @@ export function generationParamsRefusal(
         );
 
   if (aspect !== undefined) {
+    if ((config.sizeMode ?? "aspect_ratio") !== "aspect_ratio") {
+      return unsupported("aspect_ratio", "an aspect ratio");
+    }
     const bad = listed("aspect_ratio", aspect, config.supportedAspects);
     if (bad !== undefined) {
       return bad;

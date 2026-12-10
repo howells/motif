@@ -358,14 +358,11 @@ function falOutput(plan: TaskPlan, result: FalRequestResult): TaskOutput {
     Object.entries(data).filter(([key]) => !fileKeys.has(key))
   );
 
+  const price = declared?.price ?? MODELS[plan.model]?.price;
   const measured =
-    declared === undefined
+    price === undefined
       ? undefined
-      : measuredToolCost(
-          declared.price,
-          outputDimensions(data, keys),
-          plan.body
-        );
+      : measuredToolCost(price, outputDimensions(data, keys), plan.body);
   // A rate the output can't measure, such as per second or per token, keeps
   // the plan's projection rather than dropping to unknown.
   const cost =
@@ -394,16 +391,24 @@ function taskStreamer(
   context: () => PlanContext
 ): MotifClient["stream"] {
   return async (task, input, options = {}) => {
+    const apiKey = context().falKey;
+    if (apiKey === undefined) {
+      return err(
+        new MotifError("FAL_KEY is not set.", 0, MISSING_API_KEY, undefined, {
+          envVar: "FAL_KEY",
+        })
+      );
+    }
     const planned = plan(task, input);
     if (planned.isErr()) {
       return err(planned.error);
     }
     return await streamTask(
       planned.value,
-      context().falKey,
+      apiKey,
       config.fetch ?? (async (url, init) => await globalThis.fetch(url, init)),
       input.ephemeral === true,
-      { timeout: config.timeout, ...options }
+      { ...options, timeout: options.timeout ?? config.timeout }
     );
   };
 }
@@ -445,7 +450,10 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     if (fal.isErr()) {
       return err(fal.error);
     }
-    const planned = plan(task, input);
+    const planned = planTask(task, input, {
+      falKey: fal.value.apiKey,
+      pins: config.pins,
+    });
     if (planned.isErr()) {
       return err(planned.error);
     }

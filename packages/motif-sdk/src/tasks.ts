@@ -146,7 +146,6 @@ const GENERATION_MODELS_RANKED: readonly RankedModel[] = withImageBenchmarks(
     {
       model: "ideogram3-transparent",
       requires: ["transparency"],
-      supports: ["transparency"],
       tier: "balanced",
     },
     { model: "banana2-lite", tier: "fast" },
@@ -259,13 +258,11 @@ export const TASKS = {
       {
         model: "bria-eraser",
         requires: ["mask"],
-        supports: ["mask"],
         tier: "quality",
       },
       {
         model: "object-removal-mask",
         requires: ["mask"],
-        supports: ["mask"],
         tier: "balanced",
       },
       { mode: "boxes", model: "object-removal-bbox", tier: "balanced" },
@@ -274,7 +271,6 @@ export const TASKS = {
         mode: "with",
         model: "bria-genfill",
         requires: ["mask"],
-        supports: ["mask"],
         tier: "balanced",
       },
     ],
@@ -301,7 +297,7 @@ export const TASKS = {
   },
   layers: {
     basis:
-      "Hand-ranked. Qwen gives a set number of stacked RGBA layers; Seedream names and orders object layers; Ideogram separates text from artwork.",
+      "Hand-ranked. Nano Banana 3 decomposes a photo into a clean inpainted background plate plus registered transparent RGBA foreground layers up to 8K; Seedream names and orders object layers; Qwen gives a set number of stacked RGBA layers; Ideogram separates text from artwork.",
     modes: [
       {
         id: "text",
@@ -309,6 +305,7 @@ export const TASKS = {
       },
     ],
     models: [
+      { model: "banana3-layers", tier: "quality" },
       { model: "seedream-layerize", tier: "quality" },
       { model: "qwen-layered", tier: "balanced" },
       { mode: "text", model: "ideogram-layerize-text", tier: "balanced" },
@@ -432,7 +429,7 @@ export const TASKS = {
       },
     ],
     models: [
-      { model: "iclight-v2", supports: ["mask"], tier: "balanced" },
+      { model: "iclight-v2", tier: "balanced" },
       { mode: "even", model: "lighting-restoration", tier: "balanced" },
       { mode: "flat", model: "remove-lighting", tier: "balanced" },
     ],
@@ -545,11 +542,7 @@ export const TASKS = {
       { model: "clarity", tier: "balanced" },
       { model: "seedvr-upscale", tier: "balanced" },
       { model: "crystal", tier: "fast" },
-      {
-        model: "topaz-transparent",
-        supports: ["transparency"],
-        tier: "balanced",
-      },
+      { model: "topaz-transparent", tier: "balanced" },
       { model: "topaz-video", tier: "balanced" },
       { mode: "creative", model: "topaz-creative", tier: "balanced" },
       { mode: "generative", model: "topaz-generative", tier: "balanced" },

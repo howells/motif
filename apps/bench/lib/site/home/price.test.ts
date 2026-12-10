@@ -97,7 +97,12 @@ function dryRunPrice(request: readonly string[]): string {
       {
         cwd: work,
         encoding: "utf-8",
-        env: { HOME: home, NO_COLOR: "1", PATH: "/usr/bin:/bin" },
+        env: {
+          HOME: home,
+          NO_COLOR: "1",
+          NODE_ENV: "test",
+          PATH: "/usr/bin:/bin",
+        },
       }
     );
     if (result.status !== 0) {

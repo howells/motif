@@ -72,17 +72,17 @@ function pngDataUrl(width: number, height: number): string {
 }
 
 describe("aspect ratios fal's enum takes", () => {
-  it("ranks a transparent 21:9 generate past Ideogram V3 Transparent", () => {
+  it("ranks a transparent 21:9 generate to Nano Banana 3 (never Ideogram V3 Transparent)", () => {
     const plan = planned("generate", {
       aspect: "21:9",
       prompt: "a red chair",
       transparent: true,
     });
 
-    expect(plan.model).not.toBe("ideogram3-transparent");
+    expect(plan.model).toBe("banana3");
     expect(
       planned("generate", { prompt: "a red chair", transparent: true }).model
-    ).toBe("ideogram3-transparent");
+    ).toBe("banana3");
   });
 
   it("refuses a ratio outside the enum on a named Model", () => {

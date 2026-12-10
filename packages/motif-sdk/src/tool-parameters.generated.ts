@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/max-lines -- generated from fal OpenAPI schemas */
 // GENERATED FILE — do not edit by hand.
 // Regenerate with: node scripts/sync-tool-parameters.mjs
 //
@@ -28,6 +29,16 @@ export interface FalToolParameter {
 }
 
 export const FAL_TOOL_PARAMETERS: Record<string, readonly FalToolParameter[]> = {
+  "banana3-layers": [
+    { key: "aspect_ratio", type: "enum(auto|21:9|16:9|3:2|4:3|5:4|1:1|4:5|3:4|2:3|9:16|4:1|1:4|8:1|1:8)", fallback: "auto" },
+    { key: "layers", type: "list[string]" },
+    { key: "num_layers", type: "integer", fallback: 4 },
+    { key: "prompt", type: "string", fallback: "" },
+    { key: "resolution", type: "enum(1K|2K|4K|8K)", fallback: "2K" },
+    { key: "safety_tolerance", type: "enum(1|2|3|4|5|6)", fallback: "4" },
+    { key: "seed", type: "integer" },
+    { key: "thinking_level", type: "enum(minimal|medium|high)", fallback: "high" },
+  ],
   "ben-v2": [
     { key: "seed", type: "integer" },
   ],

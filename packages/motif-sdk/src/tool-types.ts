@@ -132,6 +132,8 @@ export interface FalToolConfig {
   keepsAlpha?: true;
   /** Body key for the Task's mask, on a tool that takes one. */
   maskField?: "mask_image_url" | "mask_url";
+  /** Most images one request may ask for when the tool exposes `num_images`. */
+  maxCount?: number;
   name: string;
   outputKeys: string[];
   /**

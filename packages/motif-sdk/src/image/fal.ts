@@ -28,51 +28,27 @@ import type { FalFetch } from "../types";
 import { toProviderFetch } from "./fetch";
 import type { ImageProviderAdapter } from "./provider";
 
-/** The gpt-image endpoint id priced in {@link FAL_IMAGE_PRICE_USD} below. */
-const FAL_GPT_IMAGE_MODEL = "fal-ai/gpt-image-1.5";
-
 /** Env var read for the fal key when `apiKey` is not supplied in config. */
 export const FAL_API_KEY_ENV = "FAL_KEY";
 
-function registryPrice(modelId: string): number {
-  const price = MODELS[modelId]?.pricePerImageUsd;
-  if (typeof price !== "number") {
-    throw new MotifError(`Registry Model ${modelId} has no per-image price`, 0);
-  }
-  return price;
-}
-
 /**
- * Static fal USD/image, keyed by the fal ENDPOINT id. Cost tracking must price
- * the endpoints consumers actually pass. Every price is
- * sourced from the fal registry snapshot in `../models`
- * (`MODELS[...].pricePerImageUsd`) so this table stays in sync rather than
- * drifting to a second hand-maintained copy; a registry entry without a price throws at
- * load. Each key is `MODELS[x].endpoint`. Covers the flux2 family, banana, seedream, and
- * the other priced fal generation endpoints.
+ * Static fal USD/image, keyed by fal endpoint id (generation and edit).
+ * Derived directly from `MODELS` (`../models`) so new models and edit routes
+ * are priced automatically without maintaining a second hand-edited table.
  */
-const FAL_IMAGE_PRICE_USD: Readonly<Record<string, number>> = {
-  "fal-ai/flux-2-pro": registryPrice("flux2-pro"),
-  "fal-ai/flux-2-flex": registryPrice("flux2-flex"),
-  "fal-ai/flux-2/turbo": registryPrice("flux2-turbo"),
-  [FAL_GPT_IMAGE_MODEL]: registryPrice("gpt"),
-  "fal-ai/nano-banana-2": registryPrice("banana2"),
-  "fal-ai/nano-banana-pro": registryPrice("banana"),
-  "bytedance/seedream/v5/pro/text-to-image": registryPrice("seedream5"),
-  "bytedance/seedream/v5/lite/text-to-image": registryPrice("seedream5-lite"),
-  "fal-ai/recraft/v4.1/text-to-image": registryPrice("recraft41"),
-  "ideogram/v4": registryPrice("ideogram4"),
-  "xai/grok-imagine-image": registryPrice("grok-image"),
-  "xai/grok-imagine-image/v2.0/text-to-image": registryPrice("grok-image-2"),
-  "xai/grok-imagine-image/quality/text-to-image":
-    registryPrice("grok-image-quality"),
-  "meta/muse-image/text-to-image": registryPrice("muse-image"),
-  "microsoft/mai-image-2.5-pro": registryPrice("mai-image-2.5-pro"),
-  "fal-ai/ideogram/v3/generate-transparent": registryPrice(
-    "ideogram3-transparent"
-  ),
-  "alibaba/qwen-image-3/text-to-image": registryPrice("qwen3"),
-};
+const FAL_IMAGE_PRICE_USD: Readonly<Record<string, number>> = (() => {
+  const prices: Record<string, number> = {};
+  for (const config of Object.values(MODELS)) {
+    if (typeof config.pricePerImageUsd !== "number") {
+      continue;
+    }
+    prices[config.endpoint] = config.pricePerImageUsd;
+    if (config.editEndpoint !== undefined) {
+      prices[config.editEndpoint] = config.pricePerImageUsd;
+    }
+  }
+  return prices;
+})();
 
 /**
  * Build a fal `ImageModel`. Prefers the passed `apiKey`, else the `FAL_KEY` env

@@ -4,6 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 
+import { createMotif } from "../src/index";
+import { modelProfile } from "../src/model-profile";
 import { MODELS } from "../src/models";
 import type {
   RankedModel,
@@ -77,12 +79,15 @@ describe(TASKS, () => {
     "%s requires only capabilities an entry also supports",
     (_task, definition) => {
       for (const entry of definition.models) {
-        const supports: readonly string[] = entry.supports ?? [];
+        const capabilities = new Set<string>([
+          ...(modelProfile(entry.model)?.capabilities ?? []),
+          ...(entry.supports ?? []),
+        ]);
         const requires: readonly string[] = entry.requires ?? [];
         for (const capability of requires) {
           expect(
-            supports,
-            `${entry.model} requires ${capability} but does not list it in supports`
+            capabilities,
+            `${entry.model} requires ${capability} but neither its profile nor supports lists it`
           ).toContain(capability);
         }
       }
@@ -100,5 +105,43 @@ describe(TASKS, () => {
         .map(({ model, tier }) => ({ model, tier }))
         .sort((a, b) => a.model.localeCompare(b.model))
     );
+  });
+
+  it("refuses transparent: true with params.output_format jpeg and empty tool image_size objects", () => {
+    const motif = createMotif();
+    const opaqueGen = motif.plan(
+      "generate",
+      {
+        model: "gpt",
+        params: { output_format: "jpeg" },
+        prompt: "a pear",
+        transparent: true,
+      },
+      { dryRun: true }
+    );
+    expect(opaqueGen.isErr() && opaqueGen.error.code).toBe("INVALID_OPTION");
+
+    const opaqueTool = motif.plan(
+      "upscale",
+      {
+        image: "https://example.com/a.png",
+        model: "topaz-transparent",
+        params: { output_format: "jpeg" },
+        transparent: true,
+      },
+      { dryRun: true }
+    );
+    expect(opaqueTool.isErr() && opaqueTool.error.code).toBe("INVALID_OPTION");
+
+    const badSize = motif.plan(
+      "tile",
+      {
+        model: "ideogram-tiling",
+        params: { image_size: {} },
+        prompt: "oak",
+      },
+      { dryRun: true }
+    );
+    expect(badSize.isErr() && badSize.error.code).toBe("INVALID_OPTION");
   });
 });

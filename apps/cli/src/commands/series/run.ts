@@ -113,7 +113,9 @@ export async function cmdRun(
       : null;
 
     if (hasText(opts.model)) {
-      validateResourceId(opts.model, "model");
+      validateOption(emitOpts.format, () => {
+        validateResourceId(opts.model ?? "", "model");
+      });
     }
 
     const count = validateOption(emitOpts.format, () =>
@@ -168,7 +170,12 @@ export async function cmdRun(
         };
       }
     );
-    const references = await imageSources(refPaths);
+    let references: string[];
+    try {
+      references = await imageSources(refPaths);
+    } catch (error) {
+      handleError(error, "INVALID_IMAGE_PATH", emitOpts.format);
+    }
     const size = sentSize(opts, { aspect, resolution });
     const anchored = anchoredSize(opts, { aspect, resolution });
     const sceneInput = (index: number, model?: string, extra: string[] = []) =>
@@ -221,9 +228,11 @@ export async function cmdRun(
         {
           command: "series-run",
           count,
+          costBasis: plan.cost.basis,
           dryRun: true,
           estimatedCost,
           ...identityFields(plan),
+          provider: plan.provider,
           aspect,
           resolution,
           size: plan.size,
@@ -287,7 +296,7 @@ export async function cmdRun(
       size: string;
       width?: number;
     }[] = [];
-    let anchorPath: string | undefined;
+    let anchorDataUrl: string | undefined;
     let totalCost: number | null = 0;
     let lastResult: TaskOutput | undefined;
     let failure: RecordingFailure | undefined;
@@ -297,38 +306,42 @@ export async function cmdRun(
     for (const [i, scene] of scenes.entries()) {
       const outputNum = String(config.outputs.length + i + 1).padStart(3, "0");
       const filename = `${outputNum}-${slugify(sanitizedTheme.slice(0, 40))}-${String(i + 1).padStart(2, "0")}.png`;
+      const sceneOutputPath = `${outputDir}/${filename}`;
       const anchor =
-        hasText(anchorPath) && canUseAnchorReference
-          ? [await imageSource(anchorPath)]
+        anchorDataUrl !== undefined && canUseAnchorReference
+          ? [anchorDataUrl]
           : [];
       const result = await runSeriesTask(
         client,
         sceneInput(i, plan.model, anchor),
-        emitOpts
+        emitOpts,
+        {
+          command: "series-run",
+          outputPath: sceneOutputPath,
+          plan: scenePlans.plans[i],
+          spinner,
+        }
       );
       lastResult = result;
       const [file] = result.files;
       if (!file) {
+        spinner?.fail("Series run returned no images");
         throw new Error("Series run returned no images");
       }
       // Recorded scene by scene: a later scene that fails must not lose the
       // ones already paid for.
       const prompt = result.prompt ?? scene.full;
-      const saved = await saveGeneratedImages(
-        [file],
-        `${outputDir}/${filename}`,
-        {
-          aspect,
-          costPerImage: result.cost.usd,
-          lens: creative?.lens,
-          look: creative?.look,
-          model: result.model,
-          mood: creative?.mood,
-          prompt,
-          resolution,
-          shot: creative?.shot,
-        }
-      );
+      const saved = await saveGeneratedImages([file], sceneOutputPath, {
+        aspect,
+        costPerImage: result.cost.usd,
+        lens: creative?.lens,
+        look: creative?.look,
+        model: result.model,
+        mood: creative?.mood,
+        prompt,
+        resolution,
+        shot: creative?.shot,
+      });
       const [image] = saved.images;
       if (image === undefined) {
         // The scene was paid for and not saved: report it, and stop before
@@ -337,7 +350,9 @@ export async function cmdRun(
         notSavedContext = { model: result.model, requestId: result.requestId };
         break;
       }
-      anchorPath ??= image.path;
+      if (anchorDataUrl === undefined && canUseAnchorReference) {
+        anchorDataUrl = await imageSource(image.path);
+      }
       totalCost =
         totalCost === null || result.cost.usd === null
           ? null

@@ -902,3 +902,43 @@ describe("history field masks", () => {
     ]);
   });
 });
+
+describe("URL positionals and per-model count limits", () => {
+  it("accepts an HTTPS URL as the first positional source on prompt-first verbs", async () => {
+    const home = tempHome();
+    const result = await runMotifIn(home, [
+      "relight",
+      "https://example.com/photo.jpg",
+      "low sun",
+      "--dry-run",
+      "--format",
+      "json",
+    ]);
+
+    expect(result.code).toBe(0);
+    expect(result.stderr).toBe("");
+    const payload = parseJson(result.stdout);
+    expect(payload).toMatchObject({
+      source: "https://example.com/photo.jpg",
+      task: "relight",
+    });
+  });
+
+  it("lets models with maxCount > 4 accept -n above 4 via SDK validation", async () => {
+    const home = tempHome();
+    const result = await runMotifIn(home, [
+      "a ceramic vase",
+      "--model",
+      "sunburst",
+      "-n",
+      "6",
+      "--dry-run",
+      "--format",
+      "json",
+    ]);
+
+    expect(result.code).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(asRecord(parseJson(result.stdout).request).num_images).toBe(6);
+  });
+});

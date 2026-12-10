@@ -194,10 +194,11 @@ Instead: masking one named thing (segment), or removing the background (cutout).
 | (none) | Stacked RGBA layers |
 | `--text` | Separate the text from the artwork, returning the plate and the type as data |
 
-`--tier quality` returns named, z-ordered object layers. Pass `-o` ending in `/` to keep every layer; a filename keeps only the first.
+`--tier quality` runs Nano Banana 3 layer decomposition (`banana3-layers`), returning a clean inpainted background plate plus registered transparent RGBA foreground layers (up to 8K). Pass `-o` ending in `/` to keep every layer; a filename keeps only the first.
 
 ```bash
 motif layers poster.png -o layers/ --dry-run
+motif layers room.jpg --tier quality -r 2K --prompt "empty room background, bench, vases" -o layers/ --dry-run
 motif layers label.jpg --text -o layers/ --dry-run
 ```
 

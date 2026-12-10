@@ -11,6 +11,7 @@ import type { Option } from "commander";
 
 import { loadConfig } from "../../utils/config";
 import { handleError } from "../../utils/errors";
+import { REMOTE_URL_REGEX } from "../../utils/motif-client";
 import type { OutputFormat } from "../../utils/output";
 import { hasText } from "../../utils/text";
 import { runTask } from "../task-run";
@@ -38,9 +39,13 @@ function needsPrompt(definition: VerbDefinition, format: OutputFormat): never {
   );
 }
 
-/** Whether an argument names an existing image or video file. */
+/** Whether an argument names an existing image/video file or remote HTTPS URL. */
 function isSourcePath(arg: string | undefined): arg is string {
-  return hasText(arg) && SOURCE_PATH_REGEX.test(arg) && existsSync(arg);
+  return (
+    hasText(arg) &&
+    (REMOTE_URL_REGEX.test(arg) ||
+      (SOURCE_PATH_REGEX.test(arg) && existsSync(arg)))
+  );
 }
 
 /**
@@ -51,7 +56,12 @@ function refuseMissingPath(
   arg: string | undefined,
   format: OutputFormat
 ): void {
-  if (hasText(arg) && SOURCE_PATH_REGEX.test(arg) && !existsSync(arg)) {
+  if (
+    hasText(arg) &&
+    !REMOTE_URL_REGEX.test(arg) &&
+    SOURCE_PATH_REGEX.test(arg) &&
+    !existsSync(arg)
+  ) {
     handleError(
       new Error(`Image not found: ${arg}`),
       "INVALID_IMAGE_PATH",

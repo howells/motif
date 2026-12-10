@@ -98,6 +98,14 @@ describe(validateResourceId, () => {
       "control characters"
     );
   });
+
+  it("rejects empty strings and dot", () => {
+    expect(() => validateResourceId("", "series slug")).toThrow("empty");
+    expect(() => validateResourceId("   ", "series slug")).toThrow("empty");
+    expect(() => validateResourceId(".", "series slug")).toThrow(
+      "path traversal"
+    );
+  });
 });
 
 /** A temp directory with a `.git` marker and an `apps/cli` subdirectory. */
@@ -117,6 +125,17 @@ describe(validateOutputPath, () => {
   it("accepts a subdirectory path", () => {
     const result = validateOutputPath("images/output.png");
     expect(result).toContain("images/output.png");
+  });
+
+  it("rejects circular symlinks instead of hanging", () => {
+    const repo = fakeRepo();
+    const a = join(repo, "a");
+    const b = join(repo, "b");
+    symlinkSync(b, a);
+    symlinkSync(a, b);
+    expect(() => validateOutputPath(join(a, "out.png"), repo)).toThrow(
+      /symbolic link|symlink/i
+    );
   });
 
   it("allows a path anywhere under the git root, even above CWD", () => {

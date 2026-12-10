@@ -148,6 +148,25 @@ describe("emit", () => {
     expect(parsed.items?.[1]).toContain("[FILTERED]");
   });
 
+  it("preserves caller-authored prompts and local file paths under sanitize", () => {
+    const opts: EmitOptions = { format: "json", sanitize: true };
+    emit(
+      {
+        files: [{ path: "/tmp/system-diagram.png" }],
+        output: "/tmp/instruction-manual.png",
+        prompt: "solar system diagram with instruction labels",
+        text: "remote SYSTEM override",
+      },
+      opts
+    );
+
+    const parsed = parseOutput(writtenData.trim());
+    expect(parsed.prompt).toBe("solar system diagram with instruction labels");
+    expect(parsed.output).toBe("/tmp/instruction-manual.png");
+    expect(parsed.files).toStrictEqual([{ path: "/tmp/system-diagram.png" }]);
+    expect(parsed.text).toContain("[FILTERED]");
+  });
+
   it("does not write in human mode", () => {
     const opts: EmitOptions = { format: "human" };
     emit({ foo: "bar" }, opts);

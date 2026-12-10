@@ -65,12 +65,16 @@ export function EditScreen({
   const [tier, setTier] = useState<Tier>(DEFAULT_TIER);
   const [image, setImage] = useState<string | null>(null);
   const client = useMemo(() => motifClient(config), [config]);
-  const showTier = tierMatters(config, "upscale", { source: "image" });
+  const activeTask = mode === null ? "upscale" : TASK_FOR_MODE[mode];
+  const showTier = useMemo(
+    () => tierMatters(config, activeTask, { source: "image" }),
+    [config, activeTask]
+  );
   const [status, setStatus] = useState("");
   const [result, setResult] = useState<RunResult | null>(null);
 
   // For custom path mode, create a pseudo-generation object
-  const getSourceImage = (): {
+  const getSourceImage = useCallback((): {
     output: string;
     prompt: string;
     fromHistory: boolean;
@@ -87,7 +91,13 @@ export function EditScreen({
       };
     }
     return selectedGen === null ? null : { ...selectedGen, fromHistory: true };
-  };
+  }, [
+    useCustomPath,
+    customPath,
+    config.defaultAspect,
+    config.defaultResolution,
+    selectedGen,
+  ]);
 
   /**
    * Read the source image, then go to the operations. The cost can only be
@@ -108,9 +118,13 @@ export function EditScreen({
   );
 
   useEffect(() => {
+    let cancelled = false;
     const loadGenerations = async () => {
       try {
         const history = await loadHistory();
+        if (cancelled) {
+          return;
+        }
         if (history.generations.length === 0) {
           setUseCustomPath(true);
           return;
@@ -122,12 +136,17 @@ export function EditScreen({
           await loadSource(latest.output);
         }
       } catch (error) {
-        onError(error instanceof Error ? error : new Error(String(error)));
+        if (!cancelled) {
+          onError(error instanceof Error ? error : new Error(String(error)));
+        }
       }
     };
     // Fire-and-forget: useEffect callbacks cannot be async, so a failed load
     // reaches the error banner through onError instead of an unhandled rejection.
     void loadGenerations();
+    return () => {
+      cancelled = true;
+    };
   }, [skipToOperation, loadSource, onError]);
 
   const proceedFromCustomPath = () => {
@@ -257,22 +276,27 @@ export function EditScreen({
     }
   };
 
-  const taskInput = (
-    source: NonNullable<ReturnType<typeof getSourceImage>>,
-    image: string,
-    mode: Mode
-  ): TaskInput => {
-    if (mode === "edit") {
-      return { prompt, references: [image] };
-    }
-    if (mode === "variations") {
-      return source.fromHistory ? { image, prompt: source.prompt } : { image };
-    }
-    if (mode === "upscale") {
-      return { image, scale, ...(showTier && { tier }) };
-    }
-    return { image };
-  };
+  const taskInput = useCallback(
+    (
+      src: NonNullable<ReturnType<typeof getSourceImage>>,
+      img: string,
+      activeMode: Mode
+    ): TaskInput => {
+      if (activeMode === "edit") {
+        return { prompt, references: [img] };
+      }
+      if (activeMode === "variations") {
+        return src.fromHistory
+          ? { image: img, prompt: src.prompt }
+          : { image: img };
+      }
+      if (activeMode === "upscale") {
+        return { image: img, scale, ...(showTier && { tier }) };
+      }
+      return { image: img };
+    },
+    [prompt, scale, showTier, tier]
+  );
 
   const runProcess = async () => {
     const source = getSourceImage();
@@ -303,13 +327,13 @@ export function EditScreen({
       setStep("done");
     } catch (error) {
       onError(error instanceof Error ? error : new Error(String(error)));
-      onBack();
+      setStep("confirm");
     }
   };
 
   const source = step === "select" ? null : getSourceImage();
   const planned: { cost: string } | { error: string } | null =
-    source === null || mode === null || image === null
+    step !== "confirm" || source === null || mode === null || image === null
       ? null
       : planCost(client, TASK_FOR_MODE[mode], taskInput(source, image, mode));
 
@@ -523,6 +547,11 @@ export function EditScreen({
             <Text dimColor>
               {result.dims} · {result.size}
             </Text>
+            {result.historyFailure !== undefined && (
+              <Text color="yellow">
+                Not recorded in history: {result.historyFailure.message}
+              </Text>
+            )}
           </Box>
           <Box marginTop={1}>
             <Text dimColor>enter to continue</Text>

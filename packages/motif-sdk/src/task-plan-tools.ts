@@ -8,9 +8,14 @@ import { err, ok } from "neverthrow";
 import type { Result } from "neverthrow";
 
 import { DEFAULT_TOOL_RESOLUTION, exactImageSize } from "./aspects";
-import { DEFAULT_OUTPUT_FORMAT, OPAQUE_OUTPUT_FORMATS } from "./capabilities";
+import {
+  countRefusal,
+  DEFAULT_OUTPUT_FORMAT,
+  OPAQUE_OUTPUT_FORMATS,
+} from "./capabilities";
 import { enrichPrompt } from "./creative";
 import type { MotifError } from "./errors";
+import { enumValues, EXACT_TOOL_RESOLUTIONS } from "./model-sizing";
 import type { TaskInput } from "./task-client";
 import { boxPrompts } from "./task-plan-boxes";
 import { toolParamsRefusal } from "./task-plan-params";
@@ -41,6 +46,7 @@ export const FIELD_FOR_KEY: Readonly<Record<string, CarriedField>> = {
   box_prompts: "boxes",
   canvas_size: "aspect",
   image_size: "aspect",
+  resolution: "resolution",
   negative_prompt: "negativePrompt",
   num_images: "count",
   output_format: "outputFormat",
@@ -49,13 +55,6 @@ export const FIELD_FOR_KEY: Readonly<Record<string, CarriedField>> = {
   target_sizes: "sizes",
   upscale_factor: "scale",
 };
-
-const ENUM_TYPE_REGEX = /^enum\((.*)\)$/;
-
-function enumValues(parameter: FalToolParameter | undefined): string[] {
-  const match = ENUM_TYPE_REGEX.exec(parameter?.type ?? "");
-  return match?.[1] === undefined ? [] : match[1].split("|");
-}
 
 /**
  * A Motif format in the spelling a tool's `output_format` takes, or undefined
@@ -119,8 +118,6 @@ function defaultFormatOption(
 interface MappedOptions {
   options: Record<string, unknown>;
 }
-
-const EXACT_TOOL_RESOLUTIONS: readonly string[] = ["0.5K", "1K", "2K", "4K"];
 
 function aspectOptions(
   task: TaskId,
@@ -344,10 +341,25 @@ function toolOptions(
       }
       Object.assign(options, sized.value);
     }
-    const sizedByResolution =
-      options.image_size !== undefined || options.canvas_size !== undefined;
-    if (input.resolution !== undefined && !sizedByResolution) {
-      return err(cannotCarry("resolution", model, task));
+    if (input.resolution !== undefined) {
+      const resolutionParam = parameters.get("resolution");
+      if (resolutionParam !== undefined) {
+        const accepted = enumValues(resolutionParam);
+        if (accepted.length > 0 && !accepted.includes(input.resolution)) {
+          return err(
+            invalidOption(
+              `${model} cannot take resolution ${input.resolution} for ${task}; it takes ${accepted.join(", ")}.`,
+              { accepts: accepted, field: "resolution", model, task }
+            )
+          );
+        }
+        options.resolution = input.resolution;
+      } else if (
+        options.image_size === undefined &&
+        options.canvas_size === undefined
+      ) {
+        return err(cannotCarry("resolution", model, task));
+      }
     }
   }
 
@@ -468,6 +480,23 @@ export function toolPlan(
     ...defaultFormatOption(model, input),
     ...merged.value,
   };
+  if (
+    tool.keepsAlpha === true &&
+    input.transparent === true &&
+    typeof defaulted.output_format === "string" &&
+    OPAQUE_OUTPUT_FORMATS.some(
+      (format) =>
+        format ===
+        (defaulted.output_format === "jpg" ? "jpeg" : defaulted.output_format)
+    )
+  ) {
+    return err(
+      invalidOption(
+        `${model} keeps transparency, which ${defaulted.output_format} cannot hold.`,
+        { field: "outputFormat", model, task, transparent: true }
+      )
+    );
+  }
   // planTask has already refused a missing Source the Model needs.
   const badParam =
     input.params === undefined
@@ -502,6 +531,13 @@ export function toolPlan(
   const missing = missingRequired(task, model, body);
   if (missing !== undefined) {
     return err(missing);
+  }
+  const tooMany =
+    tool.maxCount === undefined || typeof body.num_images !== "number"
+      ? undefined
+      : countRefusal(tool, body.num_images);
+  if (tooMany !== undefined) {
+    return err(invalidOption(tooMany, { field: "count", model, task }));
   }
   const { needsTarget, requiredPrompt }: FalToolConfig = tool;
   const pointed = ["box_prompts", "point_prompts"].some(
