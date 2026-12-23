@@ -26,7 +26,7 @@ function FromASentence() {
   const item = entryWithId(MAKE, "from-a-sentence");
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={item.id}>
-      <Grid className="items-end gap-y-4">
+      <Grid className="items-end gap-y-(--home-gutter)">
         <Figure
           crop={{ phoneRatio: "350 / 352", ratio: "536 / 536" }}
           desk={{ span: 5, start: 1 }}
@@ -41,7 +41,7 @@ function FromASentence() {
           sizes={imageSizes(22, 43)}
         />
         <Figure
-          crop={{ phoneRatio: "168 / 208", ratio: "424 / 528" }}
+          crop={{ phoneRatio: "168 / 208", ratio: "424 / 536" }}
           desk={{ span: 4, start: 9 }}
           figure={figureAt(item, 2)}
           phone={{ span: 2, start: 3 }}
@@ -61,7 +61,7 @@ function FromYourPhotos() {
   const references = [1, 2, 3, 4].map((index) => figureAt(item, index));
   return (
     <article id={item.id}>
-      <Grid className="gap-y-4">
+      <Grid className="gap-y-(--home-gutter)">
         <Cell className="lg:pb-8" desk={{ span: 6, start: 1 }}>
           <Plate
             crop={{ phoneRatio: "350 / 440", ratio: "648 / 816" }}
@@ -146,7 +146,7 @@ function MatchingSet() {
   const onPhone = [0, 2, 3, 5];
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={item.id}>
-      <Grid className="gap-y-4">
+      <Grid className="gap-y-(--home-gutter)">
         {item.figures.map((frame, index) => (
           <Figure
             className={onPhone.includes(index) ? "" : "max-lg:hidden"}
@@ -213,6 +213,39 @@ function Lettering() {
   );
 }
 
+/** The words top left, the film to their right across eight columns; the
+ * phone puts the film first. */
+function FilmFromAStill() {
+  const item = entryWithId(MAKE, "film");
+  const poster = figureAt(item, 0);
+  const { film } = poster;
+  if (film === undefined) {
+    throw new Error('Make entry "film" has no film');
+  }
+  return (
+    <article id={item.id}>
+      <Grid className="gap-y-4 lg:grid-flow-dense lg:items-start">
+        <Cell desk={{ span: 8, start: 5 }}>
+          <Film film={film}>
+            <Plate
+              crop={{
+                phonePosition: "59% 50%",
+                phoneRatio: "350 / 440",
+                ratio: "872 / 616",
+              }}
+              image={poster.image}
+              sizes={imageSizes(61, 90)}
+            />
+          </Film>
+        </Cell>
+        <Cell desk={{ span: 3, start: 1 }}>
+          <Words entry={item} />
+        </Cell>
+      </Grid>
+    </article>
+  );
+}
+
 /** One travertine tile laid four times across the screen, edge to edge; two
  * by two on the phone. The first copy carries the description; the others
  * repeat it and are hidden from screen readers. */
@@ -242,35 +275,6 @@ function SeamlessTextures() {
   );
 }
 
-/** The words top left, the film to their right across eight columns; the
- * phone puts the film first. */
-function FilmFromAStill() {
-  const item = entryWithId(MAKE, "film");
-  const poster = figureAt(item, 0);
-  const { film } = poster;
-  if (film === undefined) {
-    throw new Error('Make entry "film" has no film');
-  }
-  return (
-    <article id={item.id}>
-      <Grid className="gap-y-4 lg:grid-flow-dense lg:items-start">
-        <Cell desk={{ span: 8, start: 5 }}>
-          <Film film={film}>
-            <Plate
-              crop={{ phoneRatio: "350 / 440", ratio: "872 / 616" }}
-              image={poster.image}
-              sizes={imageSizes(61, 90)}
-            />
-          </Film>
-        </Cell>
-        <Cell desk={{ span: 3, start: 1 }}>
-          <Words entry={item} />
-        </Cell>
-      </Grid>
-    </article>
-  );
-}
-
 export function Make() {
   return (
     <ChapterSection chapter={MAKE}>
@@ -280,8 +284,8 @@ export function Make() {
       <MatchingSet />
       <NoBackground />
       <Lettering />
-      <SeamlessTextures />
       <FilmFromAStill />
+      <SeamlessTextures />
     </ChapterSection>
   );
 }

@@ -30,9 +30,9 @@ const DRY_RUN: Command = { docs: docs("quickstart"), text: "--dry-run" };
 
 export const PRICE: PriceChapter = {
   id: "price",
-  title: "See the price before you run it.",
+  title: "Check before you spend.",
   intro:
-    "A dry run shows what Motif would do and what it would cost. Nothing is spent.",
+    "A dry run shows what Motif would do, and the price when it's known in advance. Nothing is spent.",
   tone: "ground",
   entries: [],
   command: DRY_RUN,

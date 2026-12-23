@@ -33,8 +33,8 @@ describe("the Make chapter", () => {
       "A matching set.",
       "No background.",
       "Lettering, spelled right.",
-      "Seamless textures.",
       "Film from a still.",
+      "Seamless textures.",
     ]);
   });
 
@@ -85,8 +85,8 @@ describe("the Make chapter", () => {
       "motif series run",
       'motif "…" --transparent',
       'motif "a bottle label that reads…"',
-      "motif tile",
       "motif animate",
+      "motif tile",
     ]);
   });
 

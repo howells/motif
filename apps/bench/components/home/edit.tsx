@@ -3,7 +3,7 @@ import { getImageProps } from "next/image";
 
 import { ChapterSection, WideWords, Words } from "@/components/home/chapter";
 import { FadeImage } from "@/components/home/fade-image";
-import { Figure } from "@/components/home/figure";
+import { Figure, Responsive } from "@/components/home/figure";
 import { Cell, Grid } from "@/components/home/grid";
 import { imageSizes } from "@/components/home/image-sizes";
 import type { Crop } from "@/components/home/plate";
@@ -32,7 +32,7 @@ function Split({
         phone={figure.phone?.image}
         sizes={sizes}
       />
-      <figcaption className="home-text text-muted grid grid-cols-2 pt-(--home-caption-gap)">
+      <figcaption className="home-text text-muted grid grid-cols-2 gap-x-(--home-gutter) pt-(--home-caption-gap)">
         <span>{sides[0]}</span>
         <span>{sides[1]}</span>
       </figcaption>
@@ -123,7 +123,12 @@ function Reframe() {
             sizes={imageSizes(53, 90)}
           />
           <div className="home-edit-original">
-            <p className="home-text">{reframe.original}</p>
+            <p className="home-text">
+              <Responsive
+                desk={reframe.original}
+                phone={reframe.originalPhone}
+              />
+            </p>
           </div>
         </Cell>
         <Cell className="mt-4 lg:mt-0" desk={{ span: 3, start: 9 }}>
@@ -142,6 +147,7 @@ function Upscale() {
     <article id={upscale.id}>
       <Grid className="home-edit-shared" row>
         <Figure
+          className="whitespace-nowrap"
           crop={{ phoneRatio: "77 / 104", ratio: "88 / 120" }}
           desk={{ span: 1, start: 7 }}
           figure={figureAt(upscale, 0)}

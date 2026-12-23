@@ -69,7 +69,7 @@ function Layers() {
     <article id={layers.id}>
       <Grid className="items-start gap-y-4">
         <Figure
-          crop={{ phoneRatio: "259 / 304", ratio: "648 / 752" }}
+          crop={{ ratio: "1004 / 1160" }}
           desk={{ span: 6, start: 2 }}
           figure={figureAt(layers, 0)}
           phone={{ span: 3, start: 2 }}
@@ -196,20 +196,20 @@ function Mesh() {
           crop={{
             phonePosition: "45% 50%",
             phoneRatio: "168 / 256",
-            ratio: "312 / 480",
+            ratio: "424 / 568",
           }}
-          desk={{ span: 3, start: 1 }}
+          desk={{ span: 4, start: 1 }}
           figure={figureAt(mesh, 0)}
           phone={{ span: 2, start: 1 }}
-          sizes={imageSizes(22, 45)}
+          sizes={imageSizes(30, 45)}
         />
         <Figure
           className="home-matte"
-          crop={{ phoneRatio: "168 / 256", ratio: "536 / 760" }}
-          desk={{ span: 5, start: 4 }}
+          crop={{ phoneRatio: "168 / 256", ratio: "424 / 568" }}
+          desk={{ span: 4, start: 5 }}
           figure={figureAt(mesh, 1)}
           phone={{ span: 2, start: 3 }}
-          sizes={imageSizes(32, 40)}
+          sizes={imageSizes(30, 45)}
         />
         <Cell className="home-foot max-lg:mt-4" desk={{ span: 3, start: 10 }}>
           <Words entry={mesh} />
@@ -227,10 +227,10 @@ function Sheet() {
     <article id={sheet.id}>
       <Grid className="items-end gap-y-4 lg:[&>*]:row-start-1">
         <Figure
-          crop={{ phoneRatio: "350 / 384", ratio: "648 / 704" }}
-          desk={{ span: 6, start: 6 }}
+          crop={{ phoneRatio: "1096 / 1776", ratio: "1632 / 1192" }}
+          desk={{ span: 8, start: 5 }}
           figure={figureAt(sheet, 0)}
-          sizes={imageSizes(45, 100)}
+          sizes={imageSizes(61, 100)}
         />
         <Cell desk={{ span: 3, start: 1 }}>
           <Words entry={sheet} />

@@ -96,9 +96,9 @@ const MAPS = {
       caption: "Edges",
       image: {
         alt: "The outlines of a ribbed pot on a plinth, traced in white lines on black.",
-        height: 1400,
-        src: "/demo/edges/vessel.jpg",
-        width: 1400,
+        height: 640,
+        src: "/demo/showcase/edges-pot.jpg",
+        width: 640,
       },
     },
   ],
@@ -186,9 +186,9 @@ const MESH = {
       caption: "The 3D model, rigged",
       image: {
         alt: "The same woman as a textured 3D model, standing on her own with no room around her.",
-        height: 512,
-        src: "/demo/mesh/rigged.png",
-        width: 512,
+        height: 532,
+        src: "/demo/showcase/rigged-trim.png",
+        width: 380,
       },
     },
   ],
@@ -202,10 +202,18 @@ const SHEET = {
   figures: [
     {
       image: {
-        alt: "A contact sheet of nine pictures in three rows, each labelled underneath with its file name and some with a price.",
-        height: 1776,
-        src: "/demo/sheet.jpg",
+        alt: "A contact sheet of six pictures, each labelled underneath with its file name.",
+        height: 1192,
+        src: "/demo/showcase/contact-sheet.jpg",
         width: 1632,
+      },
+      phone: {
+        image: {
+          alt: "A contact sheet of six pictures, each labelled underneath with its file name.",
+          height: 1776,
+          src: "/demo/showcase/contact-sheet-phone.jpg",
+          width: 1096,
+        },
       },
     },
   ],

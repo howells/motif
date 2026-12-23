@@ -40,22 +40,22 @@ export const MAKE: Chapter = {
       command: taskCommand("generate", 'motif "…"'),
       figures: [
         picture({
-          alt: "Jars of pigment and folded green and plum cloths laid out on a worn wooden table in a white studio.",
-          height: 1800,
-          src: "/demo/looks/editorial.jpg",
-          width: 1800,
+          alt: "A stone barn beside a field of ripe wheat under low grey cloud, with clipped hedges along the gravel.",
+          height: 2048,
+          src: "/demo/showcase/barn.jpg",
+          width: 2048,
+        }),
+        picture({
+          alt: "A blank sketchbook, a pencil with its shavings and a steel ruler on a grey desk by a window.",
+          height: 1024,
+          src: "/demo/showcase/desk.jpg",
+          width: 768,
         }),
         picture({
           alt: "A woman in a linen shirt against a pale plaster wall, looking at the camera.",
           height: 2048,
           src: "/demo/looks/portrait.jpg",
           width: 2048,
-        }),
-        picture({
-          alt: "A cream Georgian house behind clipped hedges and a striped lawn.",
-          height: 2048,
-          src: "/demo/looks/architectural.jpg",
-          width: 1650,
         }),
       ],
     },
@@ -161,7 +161,7 @@ export const MAKE: Chapter = {
         picture({
           alt: "A sprig of eucalyptus on a transparent background.",
           height: 1024,
-          src: "/demo/showcase/eucalyptus.png",
+          src: "/demo/showcase/eucalyptus-cutout.png",
           width: 1024,
         }),
       ],
@@ -184,20 +184,6 @@ export const MAKE: Chapter = {
       ],
     },
     {
-      id: "seamless-textures",
-      headline: "Seamless textures.",
-      body: "Stone, plaster, linen or paper that repeats with no visible join. Here, one travertine tile is laid four times.",
-      command: taskCommand("tile", "motif tile"),
-      figures: [
-        picture({
-          alt: "A tile of pale travertine, laid four times side by side with no visible join.",
-          height: 1024,
-          src: "/demo/showcase/travertine.jpg",
-          width: 1024,
-        }),
-      ],
-    },
-    {
       id: "film",
       headline: "Film from a still.",
       body: "A few seconds long. Here the light moves across the shelf and the bottles stay where they are.",
@@ -212,6 +198,20 @@ export const MAKE: Chapter = {
             width: 1400,
           },
         },
+      ],
+    },
+    {
+      id: "seamless-textures",
+      headline: "Seamless textures.",
+      body: "Stone, plaster, linen or paper that repeats with no visible join. Here, one travertine tile is laid four times.",
+      command: taskCommand("tile", "motif tile"),
+      figures: [
+        picture({
+          alt: "A tile of pale travertine, laid four times side by side with no visible join.",
+          height: 1024,
+          src: "/demo/showcase/travertine.jpg",
+          width: 1024,
+        }),
       ],
     },
   ],

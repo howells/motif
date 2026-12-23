@@ -24,7 +24,7 @@ export const HOME: Home = {
 
   hero: {
     intro:
-      "Make and edit pictures by describing them. Motif picks the model, tells you the price and saves the file.",
+      "Make and edit pictures by describing them. Motif picks the model, shows the price when it's known and saves the file.",
     install: INSTALL,
     figure: {
       caption: "Made from one sentence.",

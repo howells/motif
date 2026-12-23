@@ -71,9 +71,14 @@ const reframe = {
       },
     },
   ],
-  /** Words set inside the dashed outline that marks the wide original. */
+  /** Words set inside the dashed outline that marks the wide original. The
+   * phone's are shorter, to stay clear of the sun on the wall. */
   original: "The original photo",
-} as const satisfies Entry & { readonly original: string };
+  originalPhone: "Original",
+} as const satisfies Entry & {
+  readonly original: string;
+  readonly originalPhone: string;
+};
 
 const upscale = {
   id: "upscale",
@@ -84,19 +89,19 @@ const upscale = {
     {
       caption: "360 pixels",
       image: {
-        alt: "The rim of a ribbed cream ceramic pot at 360 pixels, soft and blocky.",
-        height: 636,
-        src: "/demo/showcase/up-before.png",
-        width: 636,
+        alt: "A ribbed cream pot on a stone plinth, cropped from a picture 360 pixels wide.",
+        height: 356,
+        src: "/demo/showcase/cup-360.png",
+        width: 268,
       },
     },
     {
       caption: "1,440 pixels",
       image: {
-        alt: "The same pot at 1,440 pixels, its ribs and rim sharp.",
-        height: 636,
-        src: "/demo/showcase/up-after.png",
-        width: 636,
+        alt: "The same crop at 1,440 pixels, the pot's ribs and rim sharp.",
+        height: 1424,
+        src: "/demo/showcase/cup-1440.jpg",
+        width: 1072,
       },
     },
   ],
@@ -192,8 +197,8 @@ const tryOn = {
       caption: "The jacket",
       image: {
         alt: "A rust cotton work jacket laid flat on a cream ground.",
-        height: 1000,
-        src: "/demo/try-on/garment.jpg",
+        height: 1256,
+        src: "/demo/showcase/garment-tall.jpg",
         width: 1000,
       },
     },

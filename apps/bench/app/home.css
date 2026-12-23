@@ -35,6 +35,12 @@
 
   background: var(--ground);
   color: var(--ink);
+  /* Links show their own pressed state below. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home :is(a, button, summary) {
+  touch-action: manipulation;
 }
 
 @media (width >= 64rem) {
@@ -285,6 +291,7 @@
 .home-headline {
   font-family: var(--font-display);
   font-weight: 400;
+  text-wrap-style: balance;
 }
 
 .home-wordmark {
@@ -333,6 +340,7 @@
   font-size: 14px;
   letter-spacing: normal;
   line-height: 24px;
+  text-wrap-style: pretty;
 }
 
 /* Motif's reply to a question, in the display face at the text size. */
@@ -362,22 +370,39 @@
   font: inherit;
 }
 
-.home-command:hover {
+.home-command:active {
   color: var(--ink);
   text-decoration-color: currentcolor;
 }
 
-/* Masthead and other text links: the same 44px target, by padding. */
+@media (hover: hover) and (pointer: fine) {
+  .home-command:hover {
+    color: var(--ink);
+    text-decoration-color: currentcolor;
+  }
+}
+
+/* Masthead and other text links: the same 44px target, by padding. The inline
+   padding, taken back by the margin, keeps a short word such as "Docs" 44px
+   wide. */
 .home-link {
   color: var(--ink);
   display: inline-block;
-  padding-block: 10px;
+  margin-inline: -8px;
+  padding: 10px 8px;
   text-decoration: none;
 }
 
-.home-link:hover {
+.home-link:active {
   text-decoration: underline 1px;
   text-underline-position: from-font;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-link:hover {
+    text-decoration: underline 1px;
+    text-underline-position: from-font;
+  }
 }
 
 /* The phone's menu: a disclosure whose list drops over the page. */
@@ -407,6 +432,11 @@
   z-index: 10;
 }
 
+/* The whole row answers a tap, not only the word. */
+.home-menu-list a {
+  display: block;
+}
+
 /* A list of links, each on a hairline: the close's "Read the docs" list. */
 .home-links > * {
   border-block-start: 1px solid var(--rule);
@@ -433,9 +463,16 @@
   }
 }
 
-.home-links a:hover > span {
+.home-links a:active > span {
   text-decoration: underline 1px;
   text-underline-position: from-font;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-links a:hover > span {
+    text-decoration: underline 1px;
+    text-underline-position: from-font;
+  }
 }
 
 @media (width >= 64rem) {
