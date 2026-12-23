@@ -1,5 +1,28 @@
 # @howells/motif-sdk
 
+## 8.3.0
+
+Released alongside `@howells/motif-cli` 5.8.0.
+
+### Minor Changes
+
+- Add Muse Image 2 (`muse-image-2`, $0.01), MAI Image 2.7 (`mai-image-2.7`) and Seedream 5.5 (`seedream5.5`), each for generation and editing. Both rankings follow Arena's boards of 16 December 2026.
+- Balanced editing now starts with Nano Banana 3 instead of Grok Image 2. It is metered, so a plan for it reports `cost: { usd: null, basis: "unknown" }`; pass `model: "grok-image-2"` for the old choice at a known price.
+- Remove the Models and tools fal has withdrawn: `gpt`, `mai-image-2.5`, `mai-image-2.5-pro`, `telestyle-v2`, `got-ocr`, `control-light` and `meshy-v7`.
+- `restyle` runs on Sunburst, Nano Banana 3 and Muse Image 2, `ask` with mode `read` on Moondream, `restore` with mode `dark` on MAI Image 2.7, and `mesh` on Meshy 7.5 (`meshy-v7.5`).
+- Add `layers` to the `layers` Task: 3 to 6 descriptions of what each layer holds, background first.
+- When fal states the charge in its response, the output carries it as `cost.basis: "measured"`.
+- `stream` works on Ideogram 4 (`ideogram4`), in place of GPT Image 1.5.
+- Refuse options fal does not take, before any request: a seed on `seedream5` and `seedream5-lite`, webp from `flux2-pro`, an `auto` aspect on Models with exact or named sizes, and a raw `params.resolution` on Models sized by `image_size`.
+- Remove `enableGoogleSearch`, which no fal endpoint takes. `expandPrompt` now reaches the Models that support it.
+- Price `bria-rmbg` at $0.03 when it is given a prompt.
+
+### CLI 5.8.0
+
+- Fix `restyle`, `ask --read` and `restore --dark`, whose Models fal had withdrawn.
+- `layers` keeps every layer without `-o`, in `<source>-layers/`, with the background first as `background.png`. Add `--layer <text>`, repeated 3 to 6 times, to say what each layer holds.
+- Pick up `@howells/motif-sdk` 8.3.0.
+
 ## 8.2.0
 
 Released alongside `@howells/motif-cli` 5.7.0.
