@@ -116,6 +116,6 @@ export interface Home {
     /** The phone's menu button, read by screen readers. */
     readonly menu: string;
   };
-  /** The one word set in the masthead, the hero and the close. */
+  /** The one word set in the hero and the close. */
   readonly wordmark: string;
 }

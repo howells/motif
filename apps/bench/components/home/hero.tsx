@@ -15,7 +15,7 @@ export function Hero() {
   const { figure } = hero;
   return (
     <section aria-labelledby="home-title">
-      <Grid className="items-end gap-y-4 py-12 lg:pt-24">
+      <Grid className="items-end gap-y-4 pt-2 pb-12 lg:pt-4">
         <Cell desk={{ span: 8, start: 1 }}>
           <h1 className="home-wordmark" id="home-title">
             {wordmark}
