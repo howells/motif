@@ -261,7 +261,7 @@ export const GROUPS: readonly GroupSpec[] = [
               file: "restyle-reference.jpg",
             },
             after(
-              "restyle-result.jpg",
+              "restyle-room.jpg",
               "The room redrawn in the reference's style"
             ),
           ],
