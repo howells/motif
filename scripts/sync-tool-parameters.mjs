@@ -49,7 +49,10 @@ const schemas = JSON.parse(fetched.stdout);
 const byEndpoint = Object.fromEntries(schemas.map((s) => [s.endpointId, s]));
 
 function literal(value) {
-  return JSON.stringify(value);
+  // Grouped as the linter wants: 500_000.
+  return Number.isInteger(value) && Math.abs(value) >= 10_000
+    ? String(value).replace(/\B(?=(\d{3})+$)/g, "_")
+    : JSON.stringify(value);
 }
 
 const blocks = [];
