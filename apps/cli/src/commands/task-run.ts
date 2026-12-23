@@ -52,6 +52,7 @@ import {
   withExtension,
   withFileExtension,
 } from "../utils/image";
+import { backgroundFirst } from "../utils/layer-files";
 import {
   imageSource,
   isVideoPath,
@@ -106,6 +107,8 @@ export interface TaskRunSpec {
   verb: string;
   /** False when the output is data rather than files. */
   writesFiles: boolean;
+  /** The run returns several files, so without `-o` they get a directory. */
+  writesDirectory?: boolean;
   /** Suppress headings, spinner and saved lines in human format. */
   quiet?: boolean;
   /** Extra fields for both the dry-run and the success payload. */
@@ -224,9 +227,14 @@ function resolveTarget(
       path: validateOutput(emitOpts.format, name),
     };
   }
+  const directoryMode = spec.writesDirectory === true;
   return {
-    directoryMode: false,
-    path: derivedOutputPath(source.path, spec.outputSuffix, extension),
+    directoryMode,
+    path: derivedOutputPath(
+      source.path,
+      spec.outputSuffix,
+      directoryMode ? "" : extension
+    ),
   };
 }
 
@@ -507,12 +515,19 @@ export async function finishTaskRun(
         `${spec.command} produced no downloadable output: the response carried no files`
       );
     }
-    const { failed, written } = await saveFiles(
+    const { failed, written: saved } = await saveFiles(
       output.files,
       target.directoryMode
         ? { directory: target.path }
         : { paths: [target.path] }
     );
+    const written =
+      spec.task === "layers" &&
+      target.directoryMode &&
+      failed.length === 0 &&
+      output.files.every((file) => file.label === undefined)
+        ? await backgroundFirst(saved)
+        : saved;
     spinner?.succeed(`${spec.verb} complete`);
     if (withChrome) {
       for (const file of written) {

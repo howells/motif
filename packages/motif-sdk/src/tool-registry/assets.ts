@@ -82,14 +82,17 @@ export const ASSET_TOOLS = {
     sourceUrl: "https://fal.ai/models/fal-ai/image2svg",
     task: "raster to vector tracing",
   },
-  "meshy-v7": {
+  "meshy-v7.5": {
     category: "3d",
+    // Off by default at fal, which then returns the raw high-poly mesh and
+    // refuses to rig it.
+    defaultOptions: { should_remesh: true },
     description:
       "Make a textured 3D mesh from one image, optionally rigged for animation.",
-    endpoint: "meshy/v7/image-to-3d",
+    endpoint: "meshy/v7.5/image-to-3d",
     inputField: "image_url",
     inputKind: "image",
-    name: "Meshy v7 Image to 3D",
+    name: "Meshy v7.5 Image to 3D",
     outputKeys: [
       "model_glb",
       "model_urls",
@@ -98,14 +101,23 @@ export const ASSET_TOOLS = {
       "rigged_character_fbx",
     ],
     price: {
-      extras: { enable_animation: 0.12, enable_rigging: 0.2, ultra_mode: 0.2 },
+      extras: {
+        add_low_poly: 0.4,
+        enable_animation: 0.12,
+        enable_rigging: 0.2,
+      },
       kind: "call",
+      surcharges: {
+        geometry_resolution: { "2k": 0.2, "4k": 0.2 },
+        should_texture: { false: -0.4 },
+        texture_resolution: { "8k": 0.2 },
+      },
       usd: 1.2,
     },
     pricing:
-      "$1.20/generation at the default textured model; $0.80 untextured, $1.40 ultra, plus $0.20 for rigging and $0.12 for animation",
+      "$1.20/generation at the default textured model; $0.80 untextured, $1.40 with 8K textures, plus $0.20 for 2K or 4K geometry, $0.40 for low-poly, $0.20 for rigging and $0.12 for animation",
     queued: true,
-    sourceUrl: "https://fal.ai/models/meshy/v7/image-to-3d",
+    sourceUrl: "https://fal.ai/models/meshy/v7.5/image-to-3d",
     task: "single-image 3D reconstruction",
   },
   patina: {

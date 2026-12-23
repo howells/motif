@@ -1,5 +1,5 @@
 // Tools that read an image and return a description, a location, or a verdict
-// rather than a new image: captioning, VQA, detection, OCR, and moderation.
+// rather than a new image: captioning, VQA, detection, and moderation.
 //
 // Part of the FAL_TOOLS registry; `../tools` assembles the groups and is the
 // module every consumer imports.
@@ -7,21 +7,6 @@
 import type { FalToolConfig } from "../tool-types";
 
 export const ANALYSIS_TOOLS = {
-  "got-ocr": {
-    category: "analysis",
-    description:
-      "Transcribe text from one or more images, optionally as formatted multi-page output.",
-    endpoint: "fal-ai/got-ocr/v2",
-    inputField: "input_image_urls",
-    inputKind: "images",
-    name: "GOT-OCR 2.0",
-    outputKeys: ["outputs"],
-    price: { kind: "call", per: ["input_image_urls"], usd: 0.05 },
-    pricing: "$0.05/image",
-    queued: true,
-    sourceUrl: "https://fal.ai/models/fal-ai/got-ocr/v2",
-    task: "optical character recognition",
-  },
   "moondream-caption": {
     category: "analysis",
     description: "Write a short, normal, or long caption for an image.",

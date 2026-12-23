@@ -710,22 +710,6 @@ describe("createMotifImage.edit", () => {
     });
   });
 
-  it("refuses several images for a single-image fal endpoint", async () => {
-    const img = createMotifImage(
-      { fal: { apiKey: "test-key" } },
-      { resolveModel: () => fakeImageModel() }
-    );
-
-    const result = await img.edit({
-      provider: "fal",
-      model: "microsoft/mai-image-2.5-pro/edit",
-      images: [new Uint8Array([1]), new Uint8Array([2])],
-      instruction: "lay image 2 on the wall in image 1",
-    });
-
-    expect(result.isErr()).toBe(true);
-  });
-
   it("returns Result.err when the model throws in edit()", async () => {
     const img = createMotifImage(
       { openrouter: { apiKey: "test-key" } },
@@ -829,7 +813,7 @@ const PROVIDER_CASES: ProviderCase[] = [
     provider: "fal",
     apiKeyEnv: "FAL_KEY",
     config: { fal: { apiKey: "test-key" } },
-    defaultModel: "fal-ai/gpt-image-1.5",
+    defaultModel: "meta/muse-image-2",
     priced: true,
   },
 ];

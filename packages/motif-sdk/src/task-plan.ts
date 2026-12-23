@@ -106,6 +106,21 @@ function taskRequest(task: TaskId, input: TaskInput): TaskRequest {
   };
 }
 
+/** The input with the Task's or mode's own instruction ahead of its prompt. */
+function instructed(task: TaskId, input: TaskInput): TaskInput {
+  const definition: TaskDefinition = TASKS[task];
+  const { instruction } =
+    input.mode === undefined
+      ? definition
+      : (definition.modes?.find(({ id }) => id === input.mode) ?? {});
+  return instruction === undefined
+    ? input
+    : {
+        ...input,
+        prompt: [instruction, input.prompt].filter(Boolean).join(" "),
+      };
+}
+
 /**
  * The Model's request body, or the refusal. The ranking asks this of each
  * candidate, so a Model the planner would refuse is skipped, not chosen.
@@ -120,7 +135,7 @@ function planModel(
     return err(noSource);
   }
   try {
-    return planBody(task, model, input);
+    return planBody(task, model, instructed(task, input));
   } catch (error) {
     return err(withCode(error, model, task));
   }
@@ -251,6 +266,9 @@ function missingSource(
     : invalidOption(`${task} needs a source image.`, { field: "image", task });
 }
 
+/** How many layers can be described, the background included: fal's limits. */
+const LAYER_COUNT = { max: 6, min: 3 } as const;
+
 /** Refusals a Task makes whatever Model it resolves to. */
 function taskInputRefusal(
   task: TaskId,
@@ -272,6 +290,17 @@ function taskInputRefusal(
     return invalidOption(
       `seed must be a whole number of at least 0, not ${input.seed}.`,
       { field: "seed", task }
+    );
+  }
+  if (
+    input.layers !== undefined &&
+    (input.layers.length < LAYER_COUNT.min ||
+      input.layers.length > LAYER_COUNT.max ||
+      input.layers.some((layer) => layer.trim() === ""))
+  ) {
+    return invalidOption(
+      `layers takes ${LAYER_COUNT.min} to ${LAYER_COUNT.max} descriptions, the background first, not ${input.layers.length}${input.layers.some((layer) => layer.trim() === "") ? " with a blank one" : ""}.`,
+      { field: "layers", range: LAYER_COUNT, task }
     );
   }
   const definition: TaskDefinition = TASKS[task];
@@ -426,24 +455,28 @@ function generationPlan(
   config: ModelConfig,
   input: TaskInput
 ): Result<PlanBody, MotifError> {
+  const definition: TaskDefinition = TASKS[task];
   const allowed = new Set(GENERATION_FIELDS);
-  if (task === "vary") {
+  if (definition.sourceless !== true) {
     allowed.delete("shot");
     allowed.delete("lens");
     allowed.add("image");
+  }
+  if (definition.generationModels !== true) {
+    allowed.delete("look");
+    allowed.delete("mood");
   }
   const refused = refuseOthers(input, allowed, model, task);
   if (refused !== undefined) {
     return err(refused);
   }
-  const definition: TaskDefinition = TASKS[task];
   if (definition.needsPrompt === true && (input.prompt ?? "") === "") {
     return err(
       invalidOption(`${task} needs a prompt.`, { field: "prompt", task })
     );
   }
   const editImageUrls = [
-    ...(task === "vary" && input.image !== undefined ? [input.image] : []),
+    ...(input.image === undefined ? [] : [input.image]),
     ...(input.references ?? []),
   ];
   if (input.markup !== undefined && editImageUrls.length === 0) {
@@ -500,10 +533,10 @@ function generationPlan(
       )
     );
   }
-  // The edited image is the first one: the Source of a vary, else a Reference.
+  // The edited image is the first one: the Source, else a Reference.
   const source =
     dataUrlImageSize(editImageUrls[0] ?? "") ??
-    (task === "vary" ? input.sourceSize : undefined);
+    (input.image === undefined ? undefined : input.sourceSize);
   const options: GenerateOptions = {
     aspect:
       input.aspect ??

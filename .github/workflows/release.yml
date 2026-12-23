@@ -107,6 +107,14 @@ jobs:
             echo "slug=$(echo "$name" | tr '@/' '--' | sed 's/^-//')"
           } >> "$GITHUB_OUTPUT"
           echo "Publishing $name@$version from $directory at $GITHUB_SHA"
+      # Reads fal's public schemas and runs no model, so it needs no key and
+      # spends nothing. It stops a release whose Models fal has withdrawn or
+      # changed, which otherwise fails only for whoever runs one first.
+      - name: Check every Model against fal
+        run: pnpm --filter @howells/motif-sdk exec vitest run tests/registry-drift.test.ts
+        env:
+          RUN_REGISTRY_DRIFT: "1"
+
       - name: Build and pack
         run: |
           set -euo pipefail

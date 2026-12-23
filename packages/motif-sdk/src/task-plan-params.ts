@@ -9,7 +9,7 @@
 import { withinImageSizeBounds } from "./aspects";
 import { outputFormatsOf } from "./capabilities";
 import type { MotifError } from "./errors";
-import { FAL_IMAGE_SIZE_PRESETS, GPT_IMAGE_SIZES } from "./generate";
+import { FAL_IMAGE_SIZE_PRESETS } from "./generate";
 import { enumValues } from "./model-sizing";
 import type { TaskInput } from "./task-client";
 import { invalidOption, isCustomSize } from "./task-plan-shared";
@@ -168,6 +168,15 @@ export function generationParamsRefusal(
     if (!config.supportsResolution) {
       return unsupported("resolution", "a resolution");
     }
+    // The endpoint has no such field: Motif turns a resolution into image_size.
+    if (config.sizeMode === "image_size_enum") {
+      return refusal(
+        task,
+        model,
+        "resolution",
+        `${model} is sized by image_size; use the resolution option, or params.image_size.`
+      );
+    }
     const value = params.resolution;
     const bad = listed(
       "resolution",
@@ -212,9 +221,7 @@ export function generationParamsRefusal(
   ) {
     return unsupported("negative_prompt", "a negative prompt");
   }
-  const takesSize =
-    config.sizeMode === "gpt_size" || config.sizeMode === "image_size_enum";
-  return size === undefined || !takesSize
+  return size === undefined || config.sizeMode !== "image_size_enum"
     ? undefined
     : imageSizeRefusal(task, model, config, size);
 }
@@ -227,11 +234,7 @@ function imageSizeRefusal(
 ): MotifError | undefined {
   if (isCustomSize(size)) {
     const bounds = config.customImageSize;
-    if (
-      config.sizeMode === "gpt_size" ||
-      bounds === undefined ||
-      !withinImageSizeBounds(size, bounds)
-    ) {
+    if (bounds === undefined || !withinImageSizeBounds(size, bounds)) {
       return invalidOption(
         `${model} cannot take image_size ${size.width}x${size.height}.`,
         { bounds, field: "params", key: "image_size", model, task }
@@ -247,15 +250,13 @@ function imageSizeRefusal(
       `${model} takes image_size as a preset name or { width, height }.`
     );
   }
-  const presets =
-    config.sizeMode === "gpt_size" ? GPT_IMAGE_SIZES : FAL_IMAGE_SIZE_PRESETS;
-  return presets.includes(size)
+  return FAL_IMAGE_SIZE_PRESETS.includes(size)
     ? undefined
     : refusal(
         task,
         model,
         "image_size",
-        `${model} takes image_size ${presets.join(", ")}, not ${size}.`,
-        presets
+        `${model} takes image_size ${FAL_IMAGE_SIZE_PRESETS.join(", ")}, not ${size}.`,
+        FAL_IMAGE_SIZE_PRESETS
       );
 }

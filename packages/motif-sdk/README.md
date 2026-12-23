@@ -36,19 +36,19 @@ Failures stay in the Result, including a fal response that is not the JSON it sh
 
 ## Curated Models and Tiers
 
-The Task client curates 24 generation Models, with separate rankings for generation and editing. Both follow Arena, read 29 October 2026, with Nano Banana 3 placed ahead of Nano Banana 2.1 as Google's same-price successor (unscored on Arena). `TASKS.generate` and `TASKS.vary` expose the current choices, Tiers and evidence in `basis` and `rankedAt`. Sunburst and Flare run GPT Image 2.6; Arena has not scored 2.6 yet, so their benchmarks are the GPT Image 2.5 scores, and each carries a `note` saying so. A generation with `references` uses the editing ranking.
+The Task client curates 24 generation Models, with separate rankings for generation and editing. Both follow Arena, published 16 December 2026, except that Nano Banana 3 leads `balanced` in each because it makes up to 8K and takes 14 References. `TASKS.generate` and `TASKS.vary` expose the current choices, Tiers and evidence in `basis` and `rankedAt`. Sunburst and Flare run GPT Image 2.6; Arena scored both at medium quality, not `max`, and each benchmark carries a `note` saying so. A generation with `references` uses the editing ranking.
 
 | Tier                 | Generation default | Editing default   |
 | -------------------- | ------------------ | ----------------- |
 | `quality`            | Sunburst at `max`  | Sunburst at `max` |
-| `balanced` (default) | Nano Banana 3      | Grok Image 2      |
+| `balanced` (default) | Nano Banana 3      | Nano Banana 3     |
 | `fast`               | Nano Banana 2 Lite | Grok              |
 
 These are the first choices when the request's capabilities and available keys permit them. Explicit Models, Looks and pins take precedence. Selected specialists remain for typography, transparency, control and inexpensive drafts.
 
 Nano Banana 3 (`banana3`) supports up to 14 References and 1K/2K/4K/8K output (the only Model with 8K), with no 0.5K output, and always runs through fal's queue. Nano Banana 2.1 (`banana21`) supports up to 14 References and 1K/2K/4K output, with no 0.5K output. Sunburst and Flare run GPT Image 2.6 on fal and default to `quality: "max"`; `params: { quality: "high" }` with an explicit `model` overrides it. Both also return an animated GIF (`outputFormat: "gif"`, with `params.frame_count` and `params.frame_duration_ms`) or, from text, an SVG (`outputFormat: "svg"`), and take `markup`: a transparent PNG of arrows, circles and notes the size of the image being edited, which guides a vary or an edit with References. A plan carries `size`, the exact `{ width, height }` requested (null when the Model decides the pixels), and `modelProfile(id).sizing` says what each resolution tier means for that Model: tiers are not pixel counts. With no `outputFormat`, every Model that takes a format returns PNG (in the spelling its endpoint uses); a Model with no format setting is left alone, and `params.output_format` replaces the default. Asking for a format or markup limits the choice to Models that support it. The direct provider image layer described below has its own adapter capabilities and chooses no Model.
 
-Token-billed Task plans, including Sunburst, Flare, Nano Banana 3, Nano Banana 2.1, Banana Lite and MAI 2.5, report `cost: { usd: null, basis: "unknown" }`; a published representative price is not an exact total.
+Token-billed Task plans, including Sunburst, Flare, Nano Banana 3, Nano Banana 2.1, Banana Lite and MAI Image 2.7, report `cost: { usd: null, basis: "unknown" }`; a published representative price is not an exact total.
 
 Pass `onProgress(status, queuePosition)` to hear fal's queue state while a run waits: `"queued"` with its place in line, then `"processing"`, then `"completed"` (or `"failed"`). Passing it sends a generation through fal's queue, since only the queue reports state; a tool that runs synchronously reports nothing. Models without streaming report state, not a percentage.
 
@@ -77,16 +77,15 @@ if (plan.isOk()) {
 
 ## Stream a Task
 
-`stream(task, input, options?)` opens a direct inference stream on the resolved route. Streaming is explicitly supported for GPT Image 1.5, including its edit route. Other routes return `STREAMING_UNSUPPORTED` before any provider request; Motif never substitutes another model or retries a stream.
+`stream(task, input, options?)` opens a direct inference stream on the resolved route. Ideogram V4 (`ideogram4`) is the one Model that streams; no Model streams an edit. Other routes return `STREAMING_UNSUPPORTED` before any provider request; Motif never substitutes another model or retries a stream.
 
 ```ts
 const controller = new AbortController();
 const opened = await motif.stream(
   "generate",
   {
-    model: "gpt",
+    model: "ideogram4",
     prompt: "editorial product photo",
-    references: ["https://example.com/reference.png"],
   },
   { signal: controller.signal, timeout: 300_000 }
 );

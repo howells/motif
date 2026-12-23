@@ -112,7 +112,7 @@ describe(TASKS, () => {
     const opaqueGen = motif.plan(
       "generate",
       {
-        model: "gpt",
+        model: "sunburst",
         params: { output_format: "jpeg" },
         prompt: "a pear",
         transparent: true,

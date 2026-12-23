@@ -24,10 +24,6 @@ export function estimateCost(
   if (configuredPrice === undefined) {
     throw new MotifError(`${model} has no per-image price`, 0);
   }
-  if (model === "mai-image-2.5-pro" && editImages > 0) {
-    // fal quotes ~$0.18-$0.27 per output image with one input; project the top.
-    return 0.27 * numImages;
-  }
   if (model === "grok-image-2") {
     // fal tiers Grok Imagine Image 2.0 at medium quality: 1K $0.06, 2K $0.08
     // (Motif defaults to 2K when omitted), and edits add $0.01 per input image.
@@ -42,6 +38,13 @@ export function estimateCost(
   }
   if (model === "banana" && resolution === "4K") {
     return configuredPrice * 2 * numImages;
+  }
+  if (model === "seedream5.5") {
+    // fal tiers Seedream 5.5: 1K $0.03, 2K $0.0525, 4K $0.1185 (Motif defaults
+    // to 2K when omitted), and each output of an edit adds $0.012 per input.
+    const perImage =
+      resolution === "1K" ? 0.03 : resolution === "4K" ? 0.1185 : 0.0525;
+    return (perImage + 0.012 * editImages) * numImages;
   }
   if (model === "seedream5" && (resolution === "2K" || resolution === "4K")) {
     // fal tiers Seedream v5 Pro: $0.0675 up to 1536², $0.135 up to 2048²

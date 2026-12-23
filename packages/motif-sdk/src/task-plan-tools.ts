@@ -245,6 +245,7 @@ function toolOptions(
 
   const direct: [CarriedField, string, unknown][] = [
     ["prompt", "prompt", input.prompt],
+    ["layers", "layers", input.layers],
     ["negativePrompt", "negative_prompt", input.negativePrompt],
     ["seed", "seed", input.seed],
     ["count", "num_images", input.count],
@@ -406,6 +407,7 @@ function toolOptions(
     "aspect",
     "boxes",
     "count",
+    "layers",
     "margin",
     "mask",
     "mood",

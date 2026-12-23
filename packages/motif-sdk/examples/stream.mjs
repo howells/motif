@@ -8,10 +8,10 @@ import { createMotif, MotifError } from "../dist/index.js";
 const usage = `Build: pnpm --filter @howells/motif-sdk build
 Dry run: node packages/motif-sdk/examples/stream.mjs
 Paid test: node packages/motif-sdk/examples/stream.mjs --run
-Options: --reference URL (repeatable), --prompt TEXT,
+Options: --prompt TEXT,
          --timeout MILLISECONDS (positive integer; default 300000),
          --run (explicit paid submission; requires FAL_KEY), --help
-References use the model's editing route. No retries or files are downloaded.`;
+No retries, and no files are downloaded.`;
 
 /** @param {unknown} error - A local or provider failure. */
 function reportError(error) {
@@ -47,7 +47,6 @@ function readOptions() {
     ({ values } = parseArgs({
       options: {
         timeout: { type: "string", default: "300000" },
-        reference: { type: "string", multiple: true, default: [] },
         prompt: {
           type: "string",
           default:
@@ -88,9 +87,8 @@ async function main() {
   }
   const { values, timeout } = options;
   const input = {
-    model: "gpt",
+    model: "ideogram4",
     prompt: values.prompt,
-    ...(values.reference.length && { references: values.reference }),
   };
   const dryPlan = createMotif({ falKey: "" }).plan("generate", input, {
     dryRun: true,
@@ -106,7 +104,6 @@ async function main() {
       model: plan.model,
       endpoint: `${plan.endpoint}/stream`,
       cost: plan.cost,
-      referenceCount: values.reference.length,
       timeoutMs: timeout,
     })
   );

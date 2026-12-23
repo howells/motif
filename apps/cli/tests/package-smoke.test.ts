@@ -70,7 +70,7 @@ describe("package smoke", () => {
         cliBin,
         "studio portrait",
         "--model",
-        "gpt",
+        "sunburst",
         "--aspect",
         "3:2",
         "--param",
@@ -88,10 +88,10 @@ describe("package smoke", () => {
     if (!isRecord(payload)) {
       throw new Error("expected a JSON object");
     }
-    expect(payload).toMatchObject({ model: "gpt", valid: true });
+    expect(payload).toMatchObject({ model: "sunburst", valid: true });
     expect(payload.request).toMatchObject({
       background: "transparent",
-      image_size: "1536x1024",
+      image_size: { height: 1344, width: 2016 },
       quality: "medium",
     });
   });

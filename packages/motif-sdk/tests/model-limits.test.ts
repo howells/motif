@@ -95,8 +95,8 @@ describe("aspect ratios fal's enum takes", () => {
     ).toMatchObject({ blockedBy: "aspect", ok: false });
     expect(() =>
       buildGenerateBody({
-        aspect: "5:4",
-        model: "mai-image-2.5-pro",
+        aspect: "8:1",
+        model: "muse-image-2",
         prompt: "a red chair",
       })
     ).toThrow(/aspect/);
@@ -312,17 +312,16 @@ describe("images per request fal's schema allows", () => {
     banana3: 4,
     flare: 10,
     "flux2-turbo": 4,
-    gpt: 4,
     "grok-image": 4,
     "grok-image-2": 10,
     "grok-image-quality": 4,
     "ideogram3-transparent": 8,
     ideogram4: 4,
-    "mai-image-2.5": 4,
-    "mai-image-2.5-pro": 4,
     "muse-image": 10,
+    "muse-image-2": 10,
     qwen3: 6,
     seedream5: 6,
+    "seedream5.5": 6,
     "seedream5-lite": 6,
     sunburst: 10,
   } as const;
@@ -356,7 +355,7 @@ describe("images per request fal's schema allows", () => {
     "refuses params.num_images=%i and points at count",
     (num) => {
       const error = refused("generate", {
-        model: "gpt",
+        model: "banana",
         params: { num_images: num },
         prompt: "a chair",
       });
@@ -402,8 +401,8 @@ describe("images per request fal's schema allows", () => {
       planned("generate", { count, prompt: "a chair", tier }).model;
     expect(at(4, "balanced")).not.toBe("");
     expect(at(5, "fast")).toBe("seedream5-lite");
-    expect(at(5, "balanced")).toBe("grok-image-2");
-    expect(at(7, "fast")).toBe("grok-image-2");
+    expect(at(5, "balanced")).toBe("muse-image-2");
+    expect(at(7, "fast")).toBe("muse-image-2");
     expect(refused("generate", { count: 11, prompt: "a chair" }).code).toBe(
       "NO_MODEL_AVAILABLE"
     );

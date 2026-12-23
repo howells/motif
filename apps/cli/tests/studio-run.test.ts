@@ -96,7 +96,7 @@ async function pinned(model: string) {
 
 describe("acceptsResolution", () => {
   it("drops the resolution for a pinned Model that cannot take it, so Studio can still plan", async () => {
-    await expect(pinned("gpt")).resolves.toBe(false);
+    await expect(pinned("muse-image-2")).resolves.toBe(false);
     await expect(pinned("flux2-pro")).resolves.toBe(false);
   });
 

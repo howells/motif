@@ -1,70 +1,14 @@
+import { CONCRETE_ASPECTS } from "../aspects";
 import type { ModelConfig } from "../types";
 import {
   AA_IMAGE_LEADERBOARD_SNAPSHOT,
   AA_IMAGE_SOURCES,
+  FAL_PRICING_CHECKED_DEC_2026,
   FAL_PRICING_CHECKED_OCT_2026,
   FAL_PRICING_CHECKED_SEP_2026,
 } from "./constants";
 
 export const EXTENDED_GENERATION_MODELS = {
-  "mai-image-2.5-pro": {
-    benchmark: {
-      artificialAnalysis: {
-        editing: {
-          elo: 1110,
-          rank: 10,
-        },
-        snapshotDate: AA_IMAGE_LEADERBOARD_SNAPSHOT,
-        sourceUrls: AA_IMAGE_SOURCES,
-        textToImage: {
-          elo: 1100,
-          rank: 12,
-        },
-      },
-      useCase:
-        "Strong single-reference editor; MAI 2.5 ranks higher on the current editing board",
-    },
-    editEndpoint: "microsoft/mai-image-2.5-pro/edit",
-    editImagesField: "image_url",
-    endpoint: "microsoft/mai-image-2.5-pro",
-    falPricing: {
-      checkedAt: FAL_PRICING_CHECKED_SEP_2026,
-      currency: "USD",
-      endpointId: "microsoft/mai-image-2.5-pro",
-      estimatedCostPerImageUsd: 0.17,
-      source: "fal-pricing-api",
-      unit: "images",
-      unitPrice: 0.17,
-    },
-    maxReferenceImages: 1,
-    name: "MAI Image 2.5 Pro",
-    // fal bills tokens: text $7.50/M in, image $162/M out. It quotes ~$0.17 per
-    // text-to-image image and ~$0.18-$0.27 per edit with one input image.
-    pricePerImageUsd: 0.17,
-    pricing: "~$0.17 (edit ~$0.18-$0.27)",
-    // fal's schema takes aspect_ratio from auto, 1:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3.
-    sizeMode: "aspect_ratio",
-    // From fal's enums on microsoft/mai-image-2.5-pro and /edit.
-    supportedAspects: [
-      "auto",
-      "1:1",
-      "4:3",
-      "3:4",
-      "16:9",
-      "9:16",
-      "3:2",
-      "2:3",
-    ],
-    supportsAspect: true,
-    supportsEdit: true,
-    // fal OpenAPI schema for microsoft/mai-image-2.5-pro, 2026-11-10: num_images up to 4.
-    maxCount: 4,
-    supportsNumImages: true,
-    supportsOutputFormat: true,
-    supportsResolution: false,
-    supportsSyncMode: true,
-    type: "generation",
-  },
   "banana2-lite": {
     benchmark: {
       artificialAnalysis: {
@@ -162,6 +106,7 @@ export const EXTENDED_GENERATION_MODELS = {
     pricePerImageUsd: 0.035,
     pricing: "$0.035",
     sizeMode: "image_size_enum",
+    supportedAspects: CONCRETE_ASPECTS,
     supportsAspect: true,
     supportsEdit: false,
     supportsNumImages: false,
@@ -210,6 +155,55 @@ export const EXTENDED_GENERATION_MODELS = {
     supportsNumImages: true,
     supportsOutputFormat: true,
     supportsResolution: true,
+    supportsSyncMode: true,
+    type: "generation",
+  },
+  "muse-image-2": {
+    benchmark: {
+      useCase:
+        "Low-cost generation and multi-reference editing; Arena #7 on both boards, 2026-12-16",
+    },
+    editEndpoint: "meta/muse-image-2/edit",
+    endpoint: "meta/muse-image-2",
+    falPricing: {
+      checkedAt: FAL_PRICING_CHECKED_DEC_2026,
+      currency: "USD",
+      endpointId: "meta/muse-image-2",
+      estimatedCostPerImageUsd: 0.01,
+      source: "fal-pricing-api",
+      unit: "images",
+      unitPrice: 0.01,
+    },
+    // fal's edit schema: "Provide between 1 and 10 HTTP(S) or data URLs."
+    maxReferenceImages: 10,
+    name: "Meta Muse Image 2",
+    // The edit route bills the same $0.01 per image.
+    pricePerImageUsd: 0.01,
+    pricing: "$0.01",
+    sizeMode: "aspect_ratio",
+    // fal takes any "width:height" ratio from 1:4 to 4:1, rendered at about
+    // 2.4 megapixels, and omitting it lets Muse choose. "auto" is not a ratio.
+    supportedAspects: [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16",
+      "3:2",
+      "2:3",
+      "4:5",
+      "5:4",
+      "21:9",
+      "4:1",
+      "1:4",
+    ],
+    supportsAspect: true,
+    supportsEdit: true,
+    // fal OpenAPI schema for meta/muse-image-2, 2026-12-23: num_images up to 10.
+    maxCount: 10,
+    supportsNumImages: true,
+    supportsOutputFormat: true,
+    supportsResolution: false,
     supportsSyncMode: true,
     type: "generation",
   },

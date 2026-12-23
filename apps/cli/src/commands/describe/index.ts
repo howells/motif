@@ -154,9 +154,9 @@ function fullSchema(program: Command) {
     global_flags: globalFlags(describedCommands(program)),
     input_modes: {
       combined: "Stdin JSON for base config, flags override specific fields.",
-      flags: "Traditional CLI flags (e.g. motif 'a cat' -m gpt --og)",
+      flags: "Traditional CLI flags (e.g. motif 'a cat' -m banana3 --og)",
       stdin_json:
-        'Pipe a JSON payload to stdin: echo \'{"prompt":"a cat","model":"gpt"}\' | motif',
+        'Pipe a JSON payload to stdin: echo \'{"prompt":"a cat","model":"banana3"}\' | motif',
     },
     name: "motif",
     security_posture:

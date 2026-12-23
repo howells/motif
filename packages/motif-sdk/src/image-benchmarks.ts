@@ -1,7 +1,7 @@
 /**
- * Arena image scores captured for MOT-72 on October 29, 2026. Flare and
- * Sunburst route to GPT Image 2.6 but keep 2.5's scores until 2.6 is
- * benchmarked; `evaluatedModel` names what was measured.
+ * Arena image scores published on December 16, 2026, read from Arena's dataset
+ * (https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset, CC-BY-4.0).
+ * `evaluatedModel` names what was measured.
  */
 export type ImageBenchmarkTask = "text-to-image" | "image-edit-single-image";
 
@@ -12,10 +12,9 @@ interface ArenaScore {
   readonly uncertainty: number;
   /** Exact leaderboard label, including a setting where one was reported. */
   readonly evaluatedModel: string;
-  /** Set when the score was measured on a different version than Motif runs. */
+  /** Set when the score was measured at a different setting than Motif runs. */
   readonly note?: string;
-  readonly preliminary?: true;
-  readonly votes?: number;
+  readonly votes: number;
 }
 
 /** Scores are comparable only on the same board and snapshot. */
@@ -27,175 +26,275 @@ export interface ImageModelBenchmark extends ArenaScore {
 
 type ArenaScoreTable = Readonly<Partial<Record<string, ArenaScore>>>;
 
-const MEASURED_ON_2_5 =
-  "Measured on GPT Image 2.5. Motif runs GPT Image 2.6, which Arena has not scored yet.";
+const MEASURED_AT_MEDIUM =
+  "Measured at medium quality. Motif runs max, which Arena has not scored.";
 
 const TEXT_TO_IMAGE = {
   sunburst: {
-    elo: 1427,
-    rank: 1,
-    uncertainty: 5,
-    evaluatedModel: "GPT-Image-2.5 Sunburst",
-    note: MEASURED_ON_2_5,
-    preliminary: true,
-    votes: 40_323,
-  },
-  flare: {
-    elo: 1401,
+    elo: 1415,
     rank: 2,
-    uncertainty: 5,
-    evaluatedModel: "GPT-Image-2.5 Flare",
-    note: MEASURED_ON_2_5,
-    preliminary: true,
-    votes: 39_218,
+    uncertainty: 6,
+    evaluatedModel: "GPT-Image-2.6 Sunburst (Medium)",
+    note: MEASURED_AT_MEDIUM,
+    votes: 27_810,
   },
-  banana21: {
-    elo: 1325,
+  "mai-image-2.7": {
+    elo: 1378,
     rank: 5,
     uncertainty: 9,
-    evaluatedModel: "Nano Banana 2.1",
-    preliminary: true,
-    votes: 5290,
+    evaluatedModel: "MAI-Image-2.7",
+    votes: 6846,
+  },
+  flare: {
+    elo: 1376,
+    rank: 6,
+    uncertainty: 6,
+    evaluatedModel: "GPT-Image-2.6 Flare (Medium)",
+    note: MEASURED_AT_MEDIUM,
+    votes: 27_625,
+  },
+  "muse-image-2": {
+    elo: 1368,
+    rank: 7,
+    uncertainty: 8,
+    evaluatedModel: "Muse Image 2",
+    votes: 7059,
+  },
+  banana3: {
+    elo: 1341,
+    rank: 8,
+    uncertainty: 9,
+    evaluatedModel: "Gemini Nano Banana 3",
+    votes: 9072,
   },
   "grok-image-2": {
-    elo: 1317,
-    rank: 6,
+    elo: 1318,
+    rank: 10,
     uncertainty: 7,
     evaluatedModel: "Grok Imagine Image 2.0",
-    preliminary: true,
-    votes: 10_902,
+    votes: 9871,
   },
-  "muse-image": {
-    elo: 1269,
-    rank: 8,
-    uncertainty: 5,
-    evaluatedModel: "Muse Image (Meta)",
-    votes: 53_444,
-  },
-  qwen3: {
-    elo: 1254,
-    rank: 9,
-    uncertainty: 6,
-    evaluatedModel: "Qwen-Image-3.0-Pro",
-    votes: 11_444,
-  },
-  "mai-image-2.5": {
-    elo: 1253,
-    rank: 10,
-    uncertainty: 4,
-    evaluatedModel: "MAI-Image-2.5",
-    votes: 61_286,
-  },
-  seedream5: {
-    elo: 1250,
+  banana21: {
+    elo: 1303,
     rank: 11,
     uncertainty: 4,
-    evaluatedModel: "Seedream 5.0 Pro",
-    votes: 105_824,
+    evaluatedModel: "Gemini Nano Banana 2.1",
+    votes: 79_986,
+  },
+  "seedream5.5": {
+    elo: 1294,
+    rank: 13,
+    uncertainty: 7,
+    evaluatedModel: "Seedream 5.5",
+    votes: 19_252,
+  },
+  "muse-image": {
+    elo: 1265,
+    rank: 16,
+    uncertainty: 4,
+    evaluatedModel: "Muse Image",
+    votes: 75_738,
+  },
+  banana2: {
+    elo: 1256,
+    rank: 17,
+    uncertainty: 4,
+    evaluatedModel: "Gemini 3.1 Flash Image (nano-banana-2, Web Search)",
+    votes: 103_849,
+  },
+  qwen3: {
+    elo: 1253,
+    rank: 18,
+    uncertainty: 7,
+    evaluatedModel: "Qwen-Image-3.0-Pro",
+    votes: 10_910,
   },
   "banana2-lite": {
     elo: 1249,
-    rank: 12,
+    rank: 20,
     uncertainty: 6,
-    evaluatedModel: "Nano Banana 2 Lite",
-    votes: 17_813,
+    evaluatedModel: "Gemini 3.1 Flash-Lite Image (nano-banana-2-lite)",
+    votes: 17_117,
+  },
+  seedream5: {
+    elo: 1247,
+    rank: 21,
+    uncertainty: 3,
+    evaluatedModel: "Seedream 5.0 Pro",
+    votes: 132_100,
   },
   banana: {
     elo: 1246,
-    rank: 13,
+    rank: 22,
     uncertainty: 3,
-    evaluatedModel: "Nano Banana Pro (2K)",
-    votes: 188_288,
-  },
-  gpt: {
-    elo: 1236,
-    rank: 14,
-    uncertainty: 3,
-    evaluatedModel: "GPT-Image-1.5 (High Fidelity)",
-    votes: 174_012,
+    evaluatedModel: "Gemini 3 Pro Image (nano-banana-pro, 2K)",
+    votes: 184_417,
   },
   ideogram4: {
-    elo: 1200,
-    rank: 15,
-    uncertainty: 4,
+    elo: 1196,
+    rank: 27,
+    uncertainty: 3,
     evaluatedModel: "Ideogram 4.0 (Quality)",
-    votes: 72_865,
+    votes: 101_340,
+  },
+  "grok-image": {
+    elo: 1169,
+    rank: 33,
+    uncertainty: 3,
+    evaluatedModel: "Grok Imagine Image",
+    votes: 321_288,
   },
   "flux2-flex": {
-    elo: 1156,
-    rank: 17,
+    elo: 1157,
+    rank: 37,
     uncertainty: 3,
     evaluatedModel: "FLUX.2 [flex]",
-    votes: 156_876,
+    votes: 152_523,
+  },
+  "flux2-pro": {
+    elo: 1153,
+    rank: 39,
+    uncertainty: 3,
+    evaluatedModel: "FLUX.2 [pro]",
+    votes: 218_419,
+  },
+  "seedream5-lite": {
+    elo: 1142,
+    rank: 46,
+    uncertainty: 3,
+    evaluatedModel: "Seedream 5.0 Lite",
+    votes: 168_670,
   },
 } satisfies ArenaScoreTable;
 
 const IMAGE_EDITING = {
   sunburst: {
-    elo: 1517,
-    rank: 1,
+    elo: 1480,
+    rank: 3,
     uncertainty: 5,
-    evaluatedModel: "GPT-Image-2.5 Sunburst",
-    note: MEASURED_ON_2_5,
-    preliminary: true,
+    evaluatedModel: "GPT-Image-2.6 Sunburst (Medium)",
+    note: MEASURED_AT_MEDIUM,
+    votes: 90_496,
+  },
+  "mai-image-2.7": {
+    elo: 1475,
+    rank: 4,
+    uncertainty: 6,
+    evaluatedModel: "MAI-Image-2.7",
+    votes: 37_877,
+  },
+  banana3: {
+    elo: 1471,
+    rank: 5,
+    uncertainty: 7,
+    evaluatedModel: "Gemini Nano Banana 3",
+    votes: 23_013,
+  },
+  "muse-image-2": {
+    elo: 1459,
+    rank: 7,
+    uncertainty: 7,
+    evaluatedModel: "Muse Image 2",
+    votes: 10_485,
   },
   flare: {
-    elo: 1482,
-    rank: 2,
+    elo: 1455,
+    rank: 8,
     uncertainty: 5,
-    evaluatedModel: "GPT-Image-2.5 Flare",
-    note: MEASURED_ON_2_5,
-    preliminary: true,
+    evaluatedModel: "GPT-Image-2.6 Flare (Medium)",
+    note: MEASURED_AT_MEDIUM,
+    votes: 89_526,
   },
   "grok-image-2": {
-    elo: 1439,
-    rank: 5,
+    elo: 1438,
+    rank: 9,
     uncertainty: 6,
     evaluatedModel: "Grok Imagine Image 2.0",
-    preliminary: true,
+    votes: 33_755,
   },
-  banana21: {
-    elo: 1427,
-    rank: 7,
-    uncertainty: 6,
-    evaluatedModel: "Nano Banana 2.1",
-    preliminary: true,
-  },
-  "mai-image-2.5": {
-    elo: 1400,
-    rank: 9,
-    uncertainty: 4,
-    evaluatedModel: "MAI-Image-2.5",
-  },
-  "muse-image": {
-    elo: 1400,
-    rank: 10,
-    uncertainty: 4,
-    evaluatedModel: "Muse Image (Meta)",
-  },
-  "grok-image-quality": {
-    elo: 1391,
+  "seedream5.5": {
+    elo: 1420,
     rank: 11,
     uncertainty: 6,
-    evaluatedModel: "Grok Imagine Image (Quality, 20260519)",
+    evaluatedModel: "Seedream 5.5",
+    votes: 67_429,
   },
-  seedream5: {
-    elo: 1390,
-    rank: 12,
-    uncertainty: 3,
-    evaluatedModel: "Seedream 5.0 Pro",
-  },
-  banana: {
-    elo: 1390,
+  banana21: {
+    elo: 1416,
     rank: 13,
     uncertainty: 3,
-    evaluatedModel: "Nano Banana Pro (2K)",
+    evaluatedModel: "Gemini Nano Banana 2.1",
+    votes: 318_912,
   },
-  gpt: {
-    elo: 1368,
-    rank: 14,
+  "muse-image": {
+    elo: 1399,
+    rank: 16,
     uncertainty: 3,
-    evaluatedModel: "GPT-Image-1.5 (High Fidelity)",
+    evaluatedModel: "Muse Image",
+    votes: 259_365,
+  },
+  seedream5: {
+    elo: 1392,
+    rank: 17,
+    uncertainty: 3,
+    evaluatedModel: "Seedream 5.0 Pro",
+    votes: 431_450,
+  },
+  "grok-image-quality": {
+    elo: 1392,
+    rank: 18,
+    uncertainty: 6,
+    evaluatedModel: "Grok Imagine Image (Quality, 20260519)",
+    votes: 37_094,
+  },
+  banana: {
+    elo: 1391,
+    rank: 19,
+    uncertainty: 3,
+    evaluatedModel: "Gemini 3 Pro Image (nano-banana-pro, 2K)",
+    votes: 681_026,
+  },
+  banana2: {
+    elo: 1387,
+    rank: 21,
+    uncertainty: 3,
+    evaluatedModel: "Gemini 3.1 Flash Image (nano-banana-2, Web Search)",
+    votes: 267_715,
+  },
+  "grok-image": {
+    elo: 1328,
+    rank: 30,
+    uncertainty: 2,
+    evaluatedModel: "Grok Imagine Image",
+    votes: 967_942,
+  },
+  "banana2-lite": {
+    elo: 1313,
+    rank: 32,
+    uncertainty: 5,
+    evaluatedModel: "Gemini 3.1 Flash-Lite Image (nano-banana-2-lite)",
+    votes: 63_060,
+  },
+  "seedream5-lite": {
+    elo: 1294,
+    rank: 38,
+    uncertainty: 2,
+    evaluatedModel: "Seedream 5.0 Lite",
+    votes: 609_799,
+  },
+  "flux2-pro": {
+    elo: 1248,
+    rank: 44,
+    uncertainty: 3,
+    evaluatedModel: "FLUX.2 [pro]",
+    votes: 668_528,
+  },
+  "flux2-flex": {
+    elo: 1224,
+    rank: 49,
+    uncertainty: 3,
+    evaluatedModel: "FLUX.2 [flex]",
+    votes: 432_846,
   },
 } satisfies ArenaScoreTable;
 
@@ -222,7 +321,7 @@ export function imageModelBenchmark(
   return {
     ...score,
     source: SOURCES[task],
-    snapshotDate: "2026-10-29",
+    snapshotDate: "2026-12-16",
     task,
   };
 }

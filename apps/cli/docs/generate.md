@@ -35,7 +35,7 @@ motif vary hero.png --prompt "the same room at night" --dry-run
 
 ## Tiers
 
-`--tier fast|balanced|quality` moves Motif's choice along the generation or editing ranking. The default is `balanced`. `fast` picks efficient Models and inexpensive drafts; `quality` picks the best-ranked ones, which cost more and are often much slower. Nano Banana 3 leads `balanced` generation as Google's same-price successor to Nano Banana 2.1 (unscored on Arena).
+`--tier fast|balanced|quality` moves Motif's choice along the generation or editing ranking. The default is `balanced`. `fast` picks efficient Models and inexpensive drafts; `quality` picks the best-ranked ones, which cost more and are often much slower. Nano Banana 3 leads `balanced` generation: it makes up to 8K and takes 14 references. Muse Image 2 (`-m muse-image-2`) is the cheap, quick alternative at $0.01, with no resolution setting.
 
 A look carries its own Model, so `--tier` has no effect when `--look` is set. The order is `-m`, then the look's Model, then a pinned Model in config (`tasks.generate.model`), then the ranking at the chosen Tier.
 
@@ -45,11 +45,11 @@ A look carries its own Model, so `--tier` has no effect when `--look` is set. Th
 
 | Tier | Models |
 | --- | --- |
-| quality | `sunburst` (max), `flare` (max), `seedream5`, `gpt`, `mai-image-2.5-pro` |
-| balanced | `banana3` (the default), `banana21`, `grok-image-2`, `muse-image`, `banana2`, `qwen3`, `mai-image-2.5`, `banana`, `ideogram4`, `flux2-flex`, `recraft41`, `flux2-pro`, `krea3`, `grok-image-quality`, `ideogram3-transparent` (only for `--transparent`) |
+| quality | `sunburst` (max), `flare` (max), `seedream5.5`, `seedream5` |
+| balanced | `banana3` (the default), `mai-image-2.7`, `muse-image-2`, `grok-image-2`, `banana21`, `muse-image`, `banana2`, `qwen3`, `banana`, `ideogram4`, `flux2-flex`, `flux2-pro`, `recraft41`, `krea3`, `grok-image-quality`, `ideogram3-transparent` (only for `--transparent`) |
 | fast | `banana2-lite`, `grok-image`, `seedream5-lite`, `flux2-turbo` |
 
-Both orders follow Arena, read 29 October 2026, with Nano Banana 3 placed ahead of Nano Banana 2.1 as its same-price successor (unscored on Arena). Editing has its own order: balanced starts with `grok-image-2`, then `banana3` and `banana21`, and fast starts with `grok-image`. A generation with `-e` uses that editing order. Sunburst and Flare run GPT Image 2.6 and default to `quality: "max"`; lower settings remain available through `--param quality=high`. GPT Image 2.6 is not yet on Arena, so their places follow the GPT Image 2.5 results.
+Both orders follow Arena, published 16 December 2026, except that Nano Banana 3 leads `balanced` in each. Editing has its own order: balanced starts with `banana3`, then `mai-image-2.7`, `muse-image-2` and `grok-image-2`, and fast starts with `grok-image`. A generation with `-e` uses that editing order. Sunburst and Flare run GPT Image 2.6 and default to `quality: "max"`; lower settings remain available through `--param quality=high`. Arena scored both at `medium`, not `max`.
 
 Prices are in the [cost reference](costs.md#generate-and-vary). Read the live list from `motif --describe generate --format json`. Each `ranking` entry gives the Model's `name`, such as `GPT Image 2.6 Sunburst`; `benchmark.evaluatedModel` is what Arena measured, and `benchmark.note` says when that was an earlier version.
 
@@ -57,7 +57,7 @@ Prices are in the [cost reference](costs.md#generate-and-vary). Read the live li
 
 Options only one Model understands (Recraft styles, FLUX steps, Ideogram's rendering speed, web search) go through `--param key=value`, which needs `-m`. Values parse as JSON where they can. A key a Task option owns is refused: `--param num_images=4` fails with `INVALID_OPTION` and points at `-n`, so what is sent, priced and saved always agree. Files are named from what comes back: more than one file is `-1`, `-2` and so on, whatever was asked for.
 
-Nano Banana 3 (`banana3`) supports 1K, 2K, 4K and 8K output and up to 14 references, with no 0.5K output; it runs through fal's queue because 4K and 8K at `high` thinking can take several minutes. Omit `thinking_level` to use fal's `medium` default, or set it with `-m banana3 --param thinking_level=high` (and `--param system_prompt=...` for a system instruction). Nano Banana 2.1 (`banana21`) supports 1K, 2K and 4K output and up to 14 references. Both are token-billed, so dry-run cost is `null`. fal's Nano Banana 3 endpoints currently return raster `jpeg`, `png` and `webp` only (no `svg` or `background: "transparent"` parameter yet).
+Nano Banana 3 (`banana3`) supports 1K, 2K, 4K and 8K output and up to 14 references, with no 0.5K output; it runs through fal's queue because 4K and 8K at `high` thinking can take several minutes. Omit `thinking_level` to use fal's `medium` default, or set it with `-m banana3 --param thinking_level=high` (and `--param system_prompt=...` for a system instruction). Nano Banana 2.1 (`banana21`) supports 1K, 2K and 4K output and up to 14 references. Both are token-billed, so dry-run cost is `null`. Both return `jpeg`, `png` and `webp`, not `svg`.
 
 ```bash
 motif "a jazz night poster" -m ideogram4 --param rendering_speed=QUALITY --dry-run
@@ -72,7 +72,7 @@ motif "a ceramic vase in window light" -m flare --param quality=xhigh --dry-run
 
 ### Sizes
 
-A resolution name (`0.5K`, `1K`, `2K`, `4K`, `8K`) is a tier, not a pixel count, and the pixels depend on the Model. Sunburst, Flare and every Task Model with an exact size turn the ratio and tier into a width and height (`1K` is a 1536 px long edge, `4K` caps at 2880 px on Sunburst and Flare; none takes `8K`); Nano Banana and Grok take the tier and decide the pixels themselves (only `banana3` takes `8K`); Seedream, Qwen, Ideogram 4, FLUX.2, Krea and Recraft ignore it and make about 1024 px; GPT has three fixed sizes. `--dry-run` reports `size: {width, height}` when Motif asks for an exact size, and `size: null` when the size is the Model's (or the source's) to decide. `motif --describe <task>` lists each Model's `sizing`: its kind, accepted tiers, default tier, and the pixels each tier asks for where known. For an exact need, run `--dry-run` first and check `size`.
+A resolution name (`0.5K`, `1K`, `2K`, `4K`, `8K`) is a tier, not a pixel count, and the pixels depend on the Model. Sunburst, Flare, Seedream 5.5, MAI Image 2.7 and every Task Model with an exact size turn the ratio and tier into a width and height (`1K` is a 1536 px long edge, a square `4K` is 2880 px; none takes `8K`); Nano Banana and Grok take the tier and decide the pixels themselves (only `banana3` takes `8K`); Muse Image takes no tier and makes about 2.4 MP; Seedream 5, Qwen, Ideogram 4, FLUX.2, Krea and Recraft take no tier and make about 1024 px. `--dry-run` reports `size: {width, height}` when Motif asks for an exact size, and `size: null` when the size is the Model's (or the source's) to decide. `motif --describe <task>` lists each Model's `sizing`: its kind, accepted tiers, default tier, and the pixels each tier asks for where known. For an exact need, run `--dry-run` first and check `size`.
 
 ### Output format
 

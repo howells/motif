@@ -70,6 +70,8 @@ export interface TaskMode {
   readonly id: string;
   /** One sentence: what this mode does differently. */
   readonly summary: string;
+  /** The prompt this mode sends, ahead of any the caller gives. */
+  readonly instruction?: string;
 }
 
 export interface TaskDefinition {
@@ -90,6 +92,8 @@ export interface TaskDefinition {
    * Its ranked Models are generation Models: a Look can fix one.
    */
   readonly generationModels?: true;
+  /** The prompt the plain job sends, ahead of any the caller gives. */
+  readonly instruction?: string;
   /** Refuses a request with no prompt. */
   readonly needsPrompt?: true;
   /** Takes its Source and exactly one Reference. */
@@ -107,10 +111,10 @@ export interface TaskDefinition {
 
 const HAND_RANKED_AT = "2026-09-16";
 
-// The order of both image rankings follows Arena (MOT-72), read 2026-10-29.
+// The order of both image rankings follows Arena's boards of 2026-12-16.
 // The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded
 // benchmark data on each Model.
-const IMAGE_RANKED_AT = "2026-10-29";
+const IMAGE_RANKED_AT = "2026-12-23";
 
 function withImageBenchmarks(
   models: readonly RankedModel[],
@@ -126,21 +130,21 @@ const GENERATION_MODELS_RANKED: readonly RankedModel[] = withImageBenchmarks(
   [
     { model: "sunburst", tier: "quality" },
     { model: "flare", tier: "quality" },
+    { model: "seedream5.5", tier: "quality" },
     { model: "seedream5", tier: "quality" },
-    { model: "gpt", tier: "quality" },
-    { model: "mai-image-2.5-pro", tier: "quality" },
     { model: "banana3", tier: "balanced" },
-    { model: "banana21", tier: "balanced" },
+    { model: "mai-image-2.7", tier: "balanced" },
+    { model: "muse-image-2", tier: "balanced" },
     { model: "grok-image-2", tier: "balanced" },
+    { model: "banana21", tier: "balanced" },
     { model: "muse-image", tier: "balanced" },
     { model: "banana2", tier: "balanced" },
     { model: "qwen3", tier: "balanced" },
-    { model: "mai-image-2.5", tier: "balanced" },
     { model: "banana", tier: "balanced" },
     { model: "ideogram4", tier: "balanced" },
     { model: "flux2-flex", tier: "balanced" },
-    { model: "recraft41", tier: "balanced" },
     { model: "flux2-pro", tier: "balanced" },
+    { model: "recraft41", tier: "balanced" },
     { model: "krea3", tier: "balanced" },
     { model: "grok-image-quality", tier: "balanced" },
     {
@@ -160,13 +164,13 @@ const EDITING_MODELS_RANKED: readonly RankedModel[] = withImageBenchmarks(
   [
     { model: "sunburst", tier: "quality" },
     { model: "flare", tier: "quality" },
+    { model: "seedream5.5", tier: "quality" },
     { model: "seedream5", tier: "quality" },
-    { model: "gpt", tier: "quality" },
-    { model: "mai-image-2.5-pro", tier: "quality" },
-    { model: "grok-image-2", tier: "balanced" },
     { model: "banana3", tier: "balanced" },
+    { model: "mai-image-2.7", tier: "balanced" },
+    { model: "muse-image-2", tier: "balanced" },
+    { model: "grok-image-2", tier: "balanced" },
     { model: "banana21", tier: "balanced" },
-    { model: "mai-image-2.5", tier: "balanced" },
     { model: "muse-image", tier: "balanced" },
     { model: "grok-image-quality", tier: "balanced" },
     { model: "banana", tier: "balanced" },
@@ -198,7 +202,7 @@ export const TASKS = {
   },
   ask: {
     basis:
-      "Hand-ranked. Moondream answers questions, captions, detects and points; GOT-OCR transcribes text; the NSFW classifier answers the safety question.",
+      "Hand-ranked. Moondream answers questions, captions, detects and points, and reads text when told to; the NSFW classifier answers the safety question.",
     modes: [
       { id: "caption", summary: "Write a caption for the image." },
       { id: "detect", summary: "Return bounding boxes for a named thing." },
@@ -206,7 +210,12 @@ export const TASKS = {
         id: "point",
         summary: "Return a point on every instance of a named thing.",
       },
-      { id: "read", summary: "Transcribe the text in the image." },
+      {
+        id: "read",
+        instruction:
+          "Transcribe the text in this image exactly as printed, one line per printed line. Output only the transcription, with no description of the image. If the image has no text, output only: No text found.",
+        summary: "Transcribe the text in the image.",
+      },
       { id: "safe", summary: "Say whether the image is safe for work." },
     ],
     models: [
@@ -214,7 +223,7 @@ export const TASKS = {
       { mode: "caption", model: "moondream-caption", tier: "balanced" },
       { mode: "detect", model: "moondream-detect", tier: "balanced" },
       { mode: "point", model: "moondream-point", tier: "balanced" },
-      { mode: "read", model: "got-ocr", tier: "balanced" },
+      { mode: "read", model: "moondream-query", tier: "balanced" },
       { mode: "safe", model: "nsfw", tier: "balanced" },
     ],
     notFor: "Pixel masks of a named thing (segment).",
@@ -282,7 +291,7 @@ export const TASKS = {
   },
   generate: {
     basis:
-      "Order follows Arena text-to-image (https://arena.ai/leaderboard/image/text-to-image), read 2026-10-29. Sunburst and Flare lead quality at the benchmarked max setting. Balanced starts with Nano Banana 3 as Google's same-price successor to Nano Banana 2.1 (unscored on Arena; adds 8K), followed by Nano Banana 2.1, Grok Image 2 and Muse Image. Models not yet on the board follow the ranked ones in their Tier, in their previous order. The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded benchmark data. Fast keeps Nano Banana 2 Lite, budget Grok and Seedream 5 Lite, and FLUX.2 Turbo. Design, transparency and tuned Look routes are capability exceptions. Generation with References uses the separate editing ranking. Older routes are explicit/pin/Look-only.",
+      "Order follows Arena text-to-image (https://arena.ai/leaderboard/image/text-to-image), published 2026-12-16. Sunburst and Flare lead quality at max, which Arena has not scored; it scored both at medium. Nano Banana 3 leads balanced ahead of the higher-scored MAI Image 2.7 and Muse Image 2 because it makes up to 8K and takes 14 references. Models not on the board follow the ranked ones in their Tier, in their previous order. The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded benchmark data. Design, transparency and tuned Look routes are capability exceptions. Generation with References uses the separate editing ranking. Older routes are explicit/pin/Look-only.",
     generationModels: true,
     models: GENERATION_MODELS_RANKED,
     needsPrompt: true,
@@ -376,7 +385,7 @@ export const TASKS = {
   },
   mesh: {
     basis:
-      "Hand-ranked from fal price and published quality: Meshy v7 leads quality and is the only Model that rigs a mesh; Hunyuan3D v3 is the quality second at under a third of the price; TRELLIS 2 balanced. SAM 3D reconstructs several prompted objects, or a human body.",
+      "Hand-ranked from fal price and published quality: Meshy v7.5 leads quality and is the only Model that rigs a mesh; Hunyuan3D v3 is the quality second at under a third of the price; TRELLIS 2 balanced. SAM 3D reconstructs several prompted objects, or a human body.",
     modes: [
       { id: "body", summary: "Reconstruct a human body mesh with keypoints." },
       {
@@ -385,7 +394,7 @@ export const TASKS = {
       },
     ],
     models: [
-      { model: "meshy-v7", tier: "quality" },
+      { model: "meshy-v7.5", tier: "quality" },
       { model: "hunyuan3d-v3", tier: "quality" },
       { model: "trellis-2", tier: "balanced" },
       { mode: "body", model: "sam3-3d-body", tier: "balanced" },
@@ -441,10 +450,15 @@ export const TASKS = {
   },
   restore: {
     basis:
-      "Hand-ranked. Each mode names what is wrong and has the Model that fixes it; the plain job is Topaz's general restoration. Control Light, a FLUX.2 klein fine-tune at $0.03/MP, brightens dark photos.",
+      "Hand-ranked. Each mode names what is wrong and has the Model that fixes it; the plain job is Topaz's general restoration. MAI Image 2.7 brightens a dark photo at its own size for ~$0.045, where Topaz Adjust left the same photo dim; it redraws the picture, so fine detail can shift.",
     modes: [
       { id: "colour", summary: "Colourise a black-and-white photograph." },
-      { id: "dark", summary: "Brighten a dark or underexposed photo." },
+      {
+        id: "dark",
+        instruction:
+          "Brighten this dark, underexposed photograph to a natural exposure, recovering detail in the shadows. Change only the exposure: keep every object, the framing, the geometry and the colours exactly as they are.",
+        summary: "Brighten a dark or underexposed photo.",
+      },
       { id: "noise", summary: "Remove noise." },
       { id: "scratches", summary: "Repair scratches, tears and damage." },
       { id: "softness", summary: "Sharpen a soft or blurred image." },
@@ -453,7 +467,7 @@ export const TASKS = {
     models: [
       { model: "topaz-restore", tier: "balanced" },
       { mode: "colour", model: "ddcolor", tier: "balanced" },
-      { mode: "dark", model: "control-light", tier: "balanced" },
+      { mode: "dark", model: "mai-image-2.7", tier: "balanced" },
       { mode: "noise", model: "topaz-denoise", tier: "balanced" },
       { mode: "scratches", model: "topaz-restore", tier: "balanced" },
       { mode: "softness", model: "topaz-sharpen", tier: "balanced" },
@@ -466,8 +480,15 @@ export const TASKS = {
       "Fix noise, softness, damage, colour or tone without changing the size.",
   },
   restyle: {
-    basis: "Hand-ranked. One Model: TeleStyle v2.",
-    models: [{ model: "telestyle-v2", tier: "balanced" }],
+    basis:
+      "Hand-ranked from one photo restyled on four editing Models, 2026-12-23. Nano Banana 3 drew the reference's line and wash most faithfully with everything in place; Muse Image 2 is close at a seventh of the price; Sunburst leads the editing board.",
+    instruction:
+      "Redraw the first image in the style of the second image. Take only the medium, line, palette and texture from the second image. Keep the subject, composition, framing and every object of the first image exactly where they are, and add nothing from the second image.",
+    models: [
+      { model: "sunburst", tier: "quality" },
+      { model: "banana3", tier: "balanced" },
+      { model: "muse-image-2", tier: "fast" },
+    ],
     notFor: "A house style kept across images (generate with a look).",
     oneReference: true,
     rankedAt: HAND_RANKED_AT,
@@ -567,7 +588,7 @@ export const TASKS = {
   },
   vary: {
     basis:
-      "Order follows Arena image edit, single image (https://arena.ai/leaderboard/image/image-edit/single-image), read 2026-10-29. Editing order differs from generation: Grok Image 2 leads balanced, ahead of Nano Banana 3 (Google's same-price successor to Nano Banana 2.1, unscored on Arena) and Nano Banana 2.1, and Seedream 5 Pro outranks GPT Image 1.5. Arena scores Krea 3 only at its Ultra setting, which costs $0.27 to $0.35 an edit and ignores the requested size, so krea3, which runs fal's default setting, is ranked as unscored. Models not yet on the board follow the ranked ones in their Tier, in their previous order. The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded benchmark data. Sunburst and Flare use max quality. vary reuses a previously chosen Model when explicitly supplied, including retained legacy routes.",
+      "Order follows Arena image edit, single image (https://arena.ai/leaderboard/image/image-edit/single-image), published 2026-12-16, except that Nano Banana 3 leads balanced ahead of MAI Image 2.7, which scores four points higher, because it makes up to 8K and takes 14 references. Arena scores Krea 3 only at its Ultra setting, which costs $0.27 to $0.35 an edit and ignores the requested size, so krea3, which runs fal's default setting, is ranked as unscored. Models not on the board follow the ranked ones in their Tier, in their previous order. The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded benchmark data. Sunburst and Flare use max quality. vary reuses a previously chosen Model when explicitly supplied, including retained legacy routes.",
     generationModels: true,
     models: EDITING_MODELS_RANKED,
     notFor:

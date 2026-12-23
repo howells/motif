@@ -20,16 +20,16 @@ vary offers the Models marked edit.
 | --- | --- | --- | --- |
 | `sunburst` | quality | Metered | Edit. Default quality is `max`, matching the benchmark variant; 16 references, masks, transparency |
 | `flare` | quality | Metered | Edit. Default quality is `max`; 16 references, masks, transparency |
+| `seedream5.5` | quality | $0.03 (1K) / $0.0525 (2K) / $0.1185 (4K) | Edit adds $0.012 per input image; 10 references, transparency |
 | `seedream5` | quality | $0.0675 / $0.135 | Edit. $0.135 above 1536² |
-| `gpt` | quality | ~$0.133 | Edit. Token input additional; transparency on fal |
-| `mai-image-2.5-pro` | quality | ~$0.17 | Edit. One reference; edits ~$0.18-$0.27 |
 | `banana3` | balanced | Metered | The default. Edit, 14 references, 1K/2K/4K/8K, queued. Google rates ~$0.034/$0.050/$0.113/$0.340 before fal partner markup and input/thinking/search usage |
 | `banana21` | balanced | Metered | Edit, 14 references, 1K/2K/4K. Representative generation ~$0.040/$0.059/$0.134; input/thinking/search usage varies |
+| `mai-image-2.7` | balanced | Metered | Edit, 5 references, 1K/2K, transparency. ~$0.08 (1K) or ~$0.14 (2K) square; an edit keeps the source's size, ~$0.045 at 1024x1024 |
+| `muse-image-2` | balanced | $0.01 | Edit, 10 references. Any aspect from 1:4 to 4:1 at about 2.4 MP |
 | `grok-image-2` | balanced | $0.06 (1K) / $0.08 (2K) | Edit adds $0.01 per input image |
 | `muse-image` | balanced | $0.01 | Edit. 10 references; any aspect from 1:16 to 16:1 at about 2.5 MP |
 | `banana2` | balanced | $0.06/$0.08/$0.12/$0.16 | Edit. 0.5K/1K/2K/4K; search +$0.015, high thinking +$0.002 |
 | `qwen3` | balanced | $0.04 (1K) / $0.075 (2K) | Edit, 3 references. Negative-prompt and seed controls |
-| `mai-image-2.5` | balanced | Metered | Edit. One reference; image output ~$0.05 plus input |
 | `banana` | balanced | $0.15 / $0.30 (4K) | Edit. Pro; 14 references, search +$0.015 |
 | `ideogram4` | balanced | $0.0075/$0.015/$0.025 per MP | TURBO/BALANCED/QUALITY. Design/text specialist |
 | `flux2-flex` | balanced | $0.05/MP input and output | Edit. Guidance and step controls; rounded up to whole MP |
@@ -43,7 +43,7 @@ vary offers the Models marked edit.
 | `seedream5-lite` | fast | $0.035 | Edit. Budget alternative |
 | `flux2-turbo` | fast | $0.008/MP | Inexpensive draft generation |
 
-The curated Models are ordered by Arena (read 29 October 2026), with separate generation and editing boards. `null` for a metered Model means the total bill is unknown, even when a representative example price is published.
+The curated Models are ordered by Arena (published 16 December 2026), with separate generation and editing boards. `null` for a metered Model means the total bill is unknown, even when a representative example price is published.
 
 ## animate
 
@@ -66,14 +66,14 @@ The curated Models are ordered by Arena (read 29 October 2026), with separate ge
 
 ## cutout
 
-| Model                | Tier     | Price                            |
-| -------------------- | -------- | -------------------------------- |
-| `bria-rmbg`          | quality  | $0.018                           |
-| `birefnet`           | balanced | $0 (fal lists $0/compute-second) |
-| `ben-v2`             | balanced | $0.025/MP                        |
-| `rembg`              | fast     | $0 (fal lists $0/compute-second) |
-| `bria-video-rmbg-v3` | video    | $0.05/sec, queued                |
-| `bria-video-rmbg`    | video    | $0.14/sec, queued                |
+| Model | Tier | Price |
+| --- | --- | --- |
+| `bria-rmbg` | quality | $0.018; $0.03 with a prompt naming what to keep or drop |
+| `birefnet` | balanced | $0 (fal lists $0/compute-second) |
+| `ben-v2` | balanced | $0.025/MP |
+| `rembg` | fast | $0 (fal lists $0/compute-second) |
+| `bria-video-rmbg-v3` | video | $0.05/sec, queued |
+| `bria-video-rmbg` | video | $0.14/sec, queued |
 
 ## reframe
 
@@ -108,7 +108,7 @@ Topaz bills per 24 output megapixels, so a 4x upscale of a 2MP source (32MP out)
 | `topaz-denoise` | `--noise` | $0.08 per 24 output MP; $0.16 with Denoise Max. Queued |
 | `topaz-sharpen` | `--softness` | $0.08 per 24 output MP; $0.16 with Super Focus. Queued |
 | `topaz-adjust` | `--tone` | $0.08 per 24 output MP. Queued |
-| `control-light` | `--dark` | $0.03/MP |
+| `mai-image-2.7` | `--dark` | Metered: ~$0.045 at 1024x1024 |
 | `ddcolor` | `--colour` | $0.001/MP |
 
 ## relight
@@ -121,10 +121,12 @@ Topaz bills per 24 output megapixels, so a 4x upscale of a 2MP source (32MP out)
 
 ## restyle and try-on
 
-| Model            | Task    | Price          |
-| ---------------- | ------- | -------------- |
-| `telestyle-v2`   | restyle | $0.035/MP      |
-| `virtual-try-on` | try-on  | $0.075. Queued |
+| Model            | Task              | Price                 |
+| ---------------- | ----------------- | --------------------- |
+| `sunburst`       | restyle, quality  | Metered               |
+| `banana3`        | restyle, balanced | Metered: ~$0.07 at 2K |
+| `muse-image-2`   | restyle, fast     | $0.01                 |
+| `virtual-try-on` | try-on            | $0.075. Queued        |
 
 ## segment
 
@@ -141,15 +143,14 @@ Topaz bills per 24 output megapixels, so a 4x upscale of a 2MP source (32MP out)
 
 | Model | Mode | Price |
 | --- | --- | --- |
-| `moondream-query`, `moondream-caption`, `moondream-detect`, `moondream-point` | (none), `--caption`, `--detect`, `--point` | $0.40/M input tokens, $3.50/M output; projected from 737 input tokens and an estimated output |
-| `got-ocr` | `--read` | $0.05/image. Queued |
+| `moondream-query`, `moondream-caption`, `moondream-detect`, `moondream-point` | (none) and `--read`, `--caption`, `--detect`, `--point` | $0.40/M input tokens, $3.50/M output; projected from 737 input tokens and an estimated output |
 | `nsfw` | `--safe` | $0.001/image |
 
 ## layers
 
 | Model | Tier or mode | Price |
 | --- | --- | --- |
-| `banana3-layers` | quality | Token-based: $1.764/M input, $8.823/M text/thinking output, $35.294/M image output; unknown before the call. Queued |
+| `banana3-layers` | quality | Token-based: $1.764/M input, $8.823/M text/thinking output, $35.294/M image output; unknown before the call, and reported by fal after it. Three layers at 2K cost $0.21 (2026-12-23). Queued |
 | `seedream-layerize` | quality | $0.03375 per layer below 1536x1536, $0.0675 above; unknown before the call, since the request doesn't set the layer count. Queued |
 | `qwen-layered` | balanced | $0.05 a call. Queued |
 | `ideogram-layerize-text` | `--text` | $0.09. Queued |
@@ -190,7 +191,7 @@ Every map Model costs $0, fal's listed $0/compute-second, except `dwpose` (`--po
 
 | Model | Tier or mode | Price |
 | --- | --- | --- |
-| `meshy-v7` | quality, and `--rig` | $1.20 textured; plus $0.20 for rigging. Queued |
+| `meshy-v7.5` | quality, and `--rig` | $1.20 textured, $0.80 with `--param should_texture=false`; plus $0.20 for rigging, $0.20 for 2K or 4K geometry, $0.20 for 8K textures, $0.40 for low-poly. Queued |
 | `hunyuan3d-v3` | quality | $0.375. Queued |
 | `trellis-2` | balanced | $0.30 at 1024p. Queued |
 | `sam3-3d-body` | `--body` | Unknown before the call: fal lists "$0.02 per unit" and doesn't say what a unit is. Queued |

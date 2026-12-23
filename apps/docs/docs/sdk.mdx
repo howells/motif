@@ -59,7 +59,7 @@ if (plan.isOk()) {
 
 With no `outputFormat`, every Model that takes a format returns PNG; pass `outputFormat` for another, or convert afterwards.
 
-Token-billed Models report `cost: { usd: null, basis: "unknown" }`. A published representative price is not an exact total.
+Token-billed Models plan `cost: { usd: null, basis: "unknown" }`. A published representative price is not an exact total. When fal states the charge in its response, the output carries it as `basis: "measured"`.
 
 ## Tiers
 
@@ -68,7 +68,7 @@ Each Task ranks its Models by Tier. `balanced` is the default. `TASKS.generate` 
 | Tier | Generation default | Editing default |
 | --- | --- | --- |
 | `quality` | Sunburst (GPT Image 2.6) at `max` | Sunburst (GPT Image 2.6) at `max` |
-| `balanced` | Nano Banana 3 | Grok Image 2 |
+| `balanced` | Nano Banana 3 | Nano Banana 3 |
 | `fast` | Nano Banana 2 Lite | Grok |
 
 ## Main exports

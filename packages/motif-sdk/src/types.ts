@@ -55,7 +55,7 @@ export interface ImageSizeBounds {
 export type ImageSize = GptImageSize | FalImageSizePreset | CustomImageSize;
 
 /** How the model accepts image dimensions */
-export type SizeMode = "aspect_ratio" | "image_size_enum" | "gpt_size" | "none";
+export type SizeMode = "aspect_ratio" | "image_size_enum" | "none";
 
 export type QualityTier = "good" | "better" | "best" | "frontier";
 export type SpeedTier = "fast" | "balanced" | "slow" | "very_slow" | "unknown";
@@ -110,10 +110,9 @@ export interface ModelConfig {
    * named presets are sent. Only meaningful with `sizeMode: "image_size_enum"`.
    */
   customImageSize?: ImageSizeBounds;
-  /** Explicit fal streaming support for generation and edit routes. */
-  streaming?: { generation: boolean; edit: boolean };
+  /** The text-to-image endpoint also streams, at `<endpoint>/stream`. */
+  streaming?: true;
   editEndpoint?: string;
-  editImagesField?: "image_urls" | "image_url";
   endpoint: string;
   falPricing?: FalPricing;
   maxReferenceImages?: number;
@@ -151,7 +150,6 @@ export interface ModelConfig {
   supportsEdit: boolean;
   supportsExpandPrompt?: boolean;
   supportsGuidanceScale?: boolean;
-  supportsGoogleSearch?: boolean;
   supportsInferenceSteps?: boolean;
   supportsLimitGenerations?: boolean;
   supportsMaskImage?: boolean;
@@ -162,11 +160,11 @@ export interface ModelConfig {
    */
   supportsMarkupImage?: boolean;
   /**
-   * An edit with no aspect asked for sends `image_size: "auto"`, so the
-   * result keeps the edited image's shape. For Models whose fal edit
-   * endpoint takes `auto`.
+   * The `image_size` an edit with no aspect asked for sends, so the result
+   * keeps the edited image's shape. Null sends none, for an endpoint that
+   * follows the source by default. Absent on a Model that can do neither.
    */
-  autoEditSize?: boolean;
+  autoEditSize?: "auto" | "auto_2K" | null;
   supportsNegativePrompt?: boolean;
   /** Most images one request makes, from the endpoint's `num_images` schema. Set wherever `supportsNumImages` is. */
   maxCount?: number;
@@ -224,8 +222,6 @@ export interface GenerateOptions {
   editImageUrls?: string[];
   /** Ask fal not to store IO payloads, and expose request ids for deletion. */
   ephemeral?: boolean;
-  /** Google-search alias for fal models that expose enable_google_search */
-  enableGoogleSearch?: boolean;
   /** fal safety checker toggle where supported */
   enableSafetyChecker?: boolean;
   /** Enable web search for generative context where supported */
@@ -236,7 +232,6 @@ export interface GenerateOptions {
   guidanceScale?: number;
   /** Direct fal image_size override, including custom {width,height} where supported */
   imageSize?: ImageSize;
-  inputFidelity?: "low" | "high";
   /** Nano Banana 2 generation limiting toggle */
   limitGenerations?: boolean;
   /** Mask image URL for inpainting/editing where supported */

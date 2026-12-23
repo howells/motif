@@ -79,7 +79,7 @@ Pick the command by task. The last column is the same advice `motif --describe t
 
 **NEVER do these things:**
 
-1. **Never pass fal endpoint strings as model names.** Use `gpt`, not `fal-ai/gpt-image-1.5`.
+1. **Never pass fal endpoint strings as model names.** Use `banana3`, not `google/nano-banana-3`.
 
 2. **Keep output paths inside the repo.** Any path under the git root of the current directory is allowed (the current directory itself outside a repo). Anything else, and any `%2e` encoding, is rejected with `INVALID_OUTPUT_PATH`, whose message names the allowed root. Symlinks are resolved first, so a symlinked directory that leads out of the root is rejected too. A file is written through a temporary file renamed into place; `-o existing.png` replaces that file, but Motif never replaces a file you did not name (an `-o icon.png` that returns JPEG bytes would be saved as `icon.jpg`, and is refused if `icon.jpg` exists).
 
@@ -279,7 +279,7 @@ motif reframe cover.png --og --dry-run                       # convert an existi
 motif upscale photo.png --scale 2 --dry-run                  # --transparent, --generative, --creative
 motif restore photo.png --noise --dry-run                    # one mode at a time
 motif relight kitchen.png --mood dawn --dry-run              # or a described light, --even, --flat
-motif layers poster.png -o layers/ --dry-run                 # several files, so -o is a directory
+motif layers poster.png --dry-run                            # every layer, in poster-layers/; --layer <text> describes each
 motif vectorize logo.png -o logo.svg --dry-run               # raster to SVG
 motif map room.png --pose --dry-run                          # depth by default
 motif animate "the camera pushes in" still.png --dry-run     # video costs 5-10x an image
@@ -340,7 +340,7 @@ The schema includes:
 
 ## Sizes
 
-A resolution name (`0.5K`, `1K`, `2K`, `4K`, `8K`) is a tier, not a pixel count, and the pixels depend on the Model. Sunburst, Flare and every Task Model with an exact size turn the ratio and tier into a width and height (`1K` is a 1536 px long edge, `4K` caps at 2880 px on Sunburst and Flare; none takes `8K`); Nano Banana and Grok take the tier and decide the pixels themselves (only Nano Banana 3 takes `8K`); Seedream, Qwen, Ideogram 4, FLUX.2, Krea and Recraft ignore it and make about 1024 px; GPT has three fixed sizes. `--dry-run` reports `size: {width, height}` when Motif asks for an exact size, and `size: null` when the size is the Model's (or the source's) to decide. `motif --describe <task>` lists each Model's `sizing`: its kind, accepted tiers, default tier, and the pixels each tier asks for where known. For an exact need, run `--dry-run` first and check `size`.
+A resolution name (`0.5K`, `1K`, `2K`, `4K`, `8K`) is a tier, not a pixel count, and the pixels depend on the Model. Sunburst, Flare, Seedream 5.5, MAI Image 2.7 and every Task Model with an exact size turn the ratio and tier into a width and height (`1K` is a 1536 px long edge, a square `4K` is 2880 px; none takes `8K`); Nano Banana and Grok take the tier and decide the pixels themselves (only Nano Banana 3 takes `8K`); Muse Image takes no tier and makes about 2.4 MP; Seedream 5, Qwen, Ideogram 4, FLUX.2, Krea and Recraft take no tier and make about 1024 px. `--dry-run` reports `size: {width, height}` when Motif asks for an exact size, and `size: null` when the size is the Model's (or the source's) to decide. `motif --describe <task>` lists each Model's `sizing`: its kind, accepted tiers, default tier, and the pixels each tier asks for where known. For an exact need, run `--dry-run` first and check `size`.
 
 ## Limits
 
@@ -351,7 +351,9 @@ A resolution name (`0.5K`, `1K`, `2K`, `4K`, `8K`) is a tier, not a pixel count,
 If an older script now fails, or a result changed, check this list first.
 
 - An explicit `-r 2K` (or any resolution) is honoured or refused; it is never quietly dropped. A Model with no resolution setting says so and names the fix.
-- `gpt` takes only the aspects `auto`, `1:1`, `3:2` and `2:3`. `--landscape` (16:9) on it is refused.
+- `gpt`, `mai-image-2.5`, `mai-image-2.5-pro`, `telestyle-v2`, `got-ocr`, `control-light` and `meshy-v7` are gone: fal withdrew them. Drop the `-m`, or name a Model from `--describe <task>`.
+- `seedream5` and `seedream5-lite` take no seed, and `flux2-pro` makes no webp: fal dropped both.
+- `-a auto` is refused by a Model whose sizes are exact or named (Seedream, Qwen, Ideogram 4, FLUX.2, Recraft, MAI). Leave `-a` out of an edit to keep the source's shape.
 - A format, a scale, a count or a `--param` key outside what the Model takes is refused with what it does take (`details.accepts`, `details.limit`). `--param num_images` is refused in favour of `-n`.
 - A ranked request (no `-m`) falls through to the next Model that can do it, so asking for an upscale factor of 10 picks a Model whose range covers it rather than failing; a pinned `-m` fails instead.
 - PNG is the default format wherever a Model takes one. `-o x.jpg` asks for JPEG, and is refused where the Model cannot make it.

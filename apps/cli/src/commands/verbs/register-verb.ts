@@ -206,6 +206,9 @@ export function registerTaskVerb(
         }),
         task: definition.task,
         verb: definition.verb,
+        ...(definition.writesDirectory?.(mode) === true && {
+          writesDirectory: true,
+        }),
         writesFiles: definition.writesFiles?.(mode) ?? true,
       },
       {

@@ -143,7 +143,7 @@ function modelNames(): string[] {
 }
 
 /** A whole-word, case-insensitive match, so `gpt` does not match inside an
- * ordinary word and `mai-image-2.5` matches only itself. */
+ * ordinary word and `mai-image-2.7` matches only itself. */
 function mentions(text: string, name: string): boolean {
   const escaped = name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
   return new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`, "i").test(text);

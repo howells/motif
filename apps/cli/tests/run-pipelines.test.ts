@@ -88,7 +88,7 @@ describe("generate", () => {
       [
         "a vase",
         "-m",
-        "gpt",
+        "banana",
         "--param",
         "num_images=4",
         "-o",

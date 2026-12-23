@@ -48,7 +48,7 @@ import { INVALID_OPTION } from "./task-plan-shared";
 import { streamTask } from "./task-stream";
 import type { TaskStream, TaskStreamOptions } from "./task-stream";
 import type { TaskId, Tier } from "./tasks";
-import { measuredToolCost } from "./tool-cost";
+import { measuredToolCost, reportedCost } from "./tool-cost";
 import type { OutputDimensions, ResolvedCost, SourceVideo } from "./tool-cost";
 import { FAL_TOOLS, isFalToolId } from "./tools";
 import type {
@@ -103,6 +103,11 @@ export interface TaskInput {
   /** Source video: https URL. */
   video?: string;
   prompt?: string;
+  /**
+   * layers: what each layer holds, from the back forwards. The first describes
+   * the background, so there are 3 to 6.
+   */
+  layers?: readonly string[];
   /** Mask image: https URL or data URL. */
   mask?: string;
   /**
@@ -414,10 +419,12 @@ function falOutput(plan: TaskPlan, result: FalRequestResult): TaskOutput {
     price === undefined
       ? undefined
       : measuredToolCost(price, outputDimensions(data, keys), plan.body);
-  // A rate the output can't measure, such as per second or per token, keeps
-  // the plan's projection rather than dropping to unknown.
+  // What fal says it charged beats any rate. A rate the output can't measure,
+  // such as per second or per token, keeps the plan's projection rather than
+  // dropping to unknown.
   const cost =
-    measured === undefined || measured.usd === null ? plan.cost : measured;
+    reportedCost(data) ??
+    (measured === undefined || measured.usd === null ? plan.cost : measured);
 
   return {
     chosenBy: plan.chosenBy,

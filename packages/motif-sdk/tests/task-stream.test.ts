@@ -115,7 +115,7 @@ describe("Task streaming over a real HTTP connection", () => {
       response.end();
     });
     const result = await fixture.motif.stream("generate", {
-      model: "gpt",
+      model: "ideogram4",
       prompt: "chair",
     });
     const stream = result._unsafeUnwrap();
@@ -139,34 +139,9 @@ describe("Task streaming over a real HTTP connection", () => {
     expect(fixture.calls).toMatchObject([
       {
         method: "POST",
-        url: "/fal-ai/gpt-image-1.5/stream",
+        url: "/ideogram/v4/stream",
       },
     ]);
-  });
-
-  it("normalises references for gpt edit streaming", async () => {
-    const fixture = await transport((response) => {
-      sse(response);
-      response.end('data: {"ok":true}\n\n');
-    });
-    const input = {
-      model: "gpt",
-      prompt: "chair",
-      references: [
-        "https://example.com/layout.png",
-        "https://example.com/oak.png",
-      ],
-    };
-    const plan = fixture.motif.plan("generate", input)._unsafeUnwrap();
-    const result = await fixture.motif.stream("generate", input);
-    const stream = result._unsafeUnwrap();
-    await collect(stream);
-    expect(fixture.calls).toHaveLength(1);
-    expect(fixture.calls[0]?.url).toBe(`/${plan.endpoint}/stream`);
-    expect(fixture.calls[0]?.body).toStrictEqual(plan.body);
-    expect(fixture.calls[0]?.body).toMatchObject({
-      image_urls: input.references,
-    });
   });
 
   it("refuses unsupported routes and the default model before any I/O", async () => {
@@ -195,7 +170,7 @@ describe("Task streaming over a real HTTP connection", () => {
       );
     });
     const result = await fixture.motif.stream("generate", {
-      model: "gpt",
+      model: "ideogram4",
       prompt: "chair",
     });
     const stream = result._unsafeUnwrap();
@@ -218,7 +193,7 @@ describe("Task streaming over a real HTTP connection", () => {
       response.end(`data: ${JSON.stringify({ image: inline })}\n\n`);
     });
     const result = await fixture.motif.stream("generate", {
-      model: "gpt",
+      model: "ideogram4",
       prompt: "chair",
     });
     const stream = result._unsafeUnwrap();
@@ -237,7 +212,7 @@ describe("Task streaming over a real HTTP connection", () => {
       response.end('{"detail":"unavailable"}');
     });
     const result = await fixture.motif.stream("generate", {
-      model: "gpt",
+      model: "ideogram4",
       prompt: "chair",
     });
     expect(result._unsafeUnwrapErr()).toMatchObject({
@@ -257,7 +232,7 @@ describe("Task streaming over a real HTTP connection", () => {
     controller.abort();
     const result = await createMotif({ falKey: "test", fetch }).stream(
       "generate",
-      { model: "gpt", prompt: "chair" },
+      { model: "ideogram4", prompt: "chair" },
       { signal: controller.signal }
     );
     expect(result._unsafeUnwrapErr().code).toBe("ABORTED");
@@ -276,7 +251,7 @@ describe("Task streaming over a real HTTP connection", () => {
         response.end(frame);
       });
       const result = await fixture.motif.stream("generate", {
-        model: "gpt",
+        model: "ideogram4",
         prompt: "chair",
       });
       const stream = result._unsafeUnwrap();
@@ -292,7 +267,7 @@ describe("Task streaming over a real HTTP connection", () => {
       response.end('{"images":[]}');
     });
     const result = await fixture.motif.stream("generate", {
-      model: "gpt",
+      model: "ideogram4",
       prompt: "chair",
     });
     expect(result._unsafeUnwrapErr().code).toBe("INVALID_STREAM_RESPONSE");
@@ -308,7 +283,7 @@ describe("Task streaming over a real HTTP connection", () => {
       const controller = new AbortController();
       const result = await fixture.motif.stream(
         "generate",
-        { model: "gpt", prompt: "chair" },
+        { model: "ideogram4", prompt: "chair" },
         { signal: controller.signal }
       );
       const stream = result._unsafeUnwrap();
@@ -344,7 +319,7 @@ describe("Task streaming over a real HTTP connection", () => {
     });
     const result = await fixture.motif.stream(
       "generate",
-      { model: "gpt", prompt: "chair" },
+      { model: "ideogram4", prompt: "chair" },
       { timeout: 60 }
     );
     const stream = result._unsafeUnwrap();
@@ -362,7 +337,7 @@ describe("Task streaming over a real HTTP connection", () => {
     delete process.env.FAL_KEY;
     try {
       const result = await createMotif().stream("generate", {
-        model: "gpt",
+        model: "ideogram4",
         prompt: "chair",
       });
       expect(result._unsafeUnwrapErr().code).toBe("MISSING_API_KEY");

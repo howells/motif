@@ -1,5 +1,5 @@
 // Tools that alter part of a frame while keeping the rest: erasing and filling,
-// reframing onto a new canvas, relighting, restyling and dressing a person.
+// reframing onto a new canvas, relighting and dressing a person.
 //
 // Part of the FAL_TOOLS registry; `../tools` assembles the groups and is the
 // module every consumer imports.
@@ -205,21 +205,6 @@ export const EDITING_TOOLS = {
     queued: true,
     sourceUrl: "https://fal.ai/models/fal-ai/smart-resize",
     task: "multi-size recomposition",
-  },
-  "telestyle-v2": {
-    category: "restyle",
-    description:
-      "Redraw a content image in the style of a second, style image.",
-    endpoint: "fal-ai/telestyle-v2",
-    inputField: "content_image_url",
-    inputKind: "image",
-    name: "TeleStyle v2",
-    outputKeys: ["images"],
-    price: { kind: "megapixel", usd: 0.035 },
-    pricing: "$0.035/megapixel",
-    referenceField: "style_image_url",
-    sourceUrl: "https://fal.ai/models/fal-ai/telestyle-v2",
-    task: "style transfer from a reference image",
   },
   "text-removal": {
     category: "erase",

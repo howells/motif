@@ -26,38 +26,6 @@ export const ASPECT_RATIOS: AspectRatio[] = [
 
 export const RESOLUTIONS: Resolution[] = ["0.5K", "1K", "2K", "4K", "8K"];
 
-/** Map aspect ratio to GPT image_size (GPT doesn't support arbitrary aspects) */
-export function aspectToGptSize(aspect: AspectRatio): string {
-  switch (aspect) {
-    case "auto": {
-      return "auto";
-    }
-    case "9:16":
-    case "1:8":
-    case "1:4":
-    case "2:3":
-    case "4:5":
-    case "3:4": {
-      return "1024x1536";
-    }
-    case "16:9":
-    case "8:1":
-    case "4:1":
-    case "3:2":
-    case "5:4":
-    case "4:3":
-    case "21:9": {
-      return "1536x1024";
-    }
-    case "1:1": {
-      return "1024x1024";
-    }
-    default: {
-      return "1024x1024";
-    }
-  }
-}
-
 /**
  * Map aspect ratio to fal.ai image_size enum.
  * Used by FLUX Schnell, Recraft, Ideogram, and other models that accept
@@ -110,6 +78,11 @@ export const FAL_PRESET_ASPECTS: readonly AspectRatio[] = [
   "16:9",
   "9:16",
 ];
+
+/** Every ratio but `auto`, for a Model whose `image_size` has no `auto`. */
+export const CONCRETE_ASPECTS: readonly AspectRatio[] = ASPECT_RATIOS.filter(
+  (aspect) => aspect !== "auto"
+);
 
 /** The tier a generation Model is asked for when none is given. */
 export const DEFAULT_GENERATION_RESOLUTION: Resolution = "2K";

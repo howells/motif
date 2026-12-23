@@ -17,6 +17,7 @@
  * absent one.
  */
 
+import { isPlainRecord } from "./fal-parse";
 import { dataUrlImageSize } from "./source-size";
 import type { FalToolPrice } from "./tool-types";
 
@@ -110,9 +111,13 @@ function callPrice(
     usd *= table[String(body[key])] ?? 1;
   }
   for (const [key, extra] of Object.entries(price.extras ?? {})) {
-    if (body[key] === true) {
+    const value = body[key];
+    if (value === true || (typeof value === "string" && value !== "")) {
       usd += extra;
     }
+  }
+  for (const [key, table] of Object.entries(price.surcharges ?? {})) {
+    usd += table[String(body[key])] ?? 0;
   }
   return usd + (price.fee ?? 0);
 }
@@ -351,6 +356,21 @@ export function measuredToolCost(
     }
   }
   return UNKNOWN;
+}
+
+/**
+ * The charge fal states in the response itself, as `usage.cost` in USD. Only
+ * token-billed endpoints send one; undefined for the rest.
+ */
+export function reportedCost(
+  result: Readonly<Record<string, unknown>>
+): ResolvedCost | undefined {
+  const { usage } = result;
+  return isPlainRecord(usage) &&
+    typeof usage.cost === "number" &&
+    Number.isFinite(usage.cost)
+    ? { basis: "measured", usd: usage.cost }
+    : undefined;
 }
 
 /**

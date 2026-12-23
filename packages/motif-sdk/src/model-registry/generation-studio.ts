@@ -1,13 +1,61 @@
+import { CONCRETE_ASPECTS } from "../aspects";
 import type { ModelConfig } from "../types";
 import {
   AA_IMAGE_LEADERBOARD_SNAPSHOT,
   AA_IMAGE_SOURCES,
   FAL_PRICING_CHECKED_AT,
+  FAL_PRICING_CHECKED_DEC_2026,
   FAL_PRICING_CHECKED_JUL_2026,
   FAL_PRICING_CHECKED_SEP_2026,
 } from "./constants";
 
 export const STUDIO_GENERATION_MODELS = {
+  "seedream5.5": {
+    benchmark: {
+      useCase:
+        "Seedream's latest: up to 4K, transparency and 10 references; Arena #13 generation / #11 editing, 2026-12-16",
+    },
+    // fal's edit default: about 2K, in the source's shape.
+    autoEditSize: "auto_2K",
+    // fal: 921,600 to 8,294,400 pixels, ratio up to 16.
+    customImageSize: {
+      maxPixels: 8_294_400,
+      maxRatio: 16,
+      minPixels: 921_600,
+    },
+    editEndpoint: "bytedance/seedream/v5.5/edit",
+    endpoint: "bytedance/seedream/v5.5/text-to-image",
+    falPricing: {
+      checkedAt: FAL_PRICING_CHECKED_DEC_2026,
+      currency: "USD",
+      endpointId: "bytedance/seedream/v5.5/text-to-image",
+      estimatedCostPerImageUsd: 0.03,
+      source: "fal-pricing-api",
+      unit: "units",
+      unitPrice: 0.03,
+    },
+    // fal's edit schema: "Up to 10 images are supported".
+    maxReferenceImages: 10,
+    name: "Seedream 5.5",
+    // Motif sends 2K unless asked. Edits add $0.012 per input image.
+    pricePerImageUsd: 0.03,
+    pricing: "$0.03 (1K) / $0.0525 (2K) / $0.1185 (4K)",
+    sizeMode: "image_size_enum",
+    supportedOutputFormats: ["png", "jpeg"],
+    supportedResolutions: ["1K", "2K", "4K"],
+    supportedAspects: CONCRETE_ASPECTS,
+    supportsAspect: true,
+    supportsBackground: true,
+    supportsEdit: true,
+    // fal OpenAPI schema for bytedance/seedream/v5.5/text-to-image, 2026-12-23: num_images up to 6.
+    maxCount: 6,
+    supportsNumImages: true,
+    supportsOutputFormat: true,
+    supportsResolution: true,
+    supportsSafetyChecker: true,
+    supportsSyncMode: true,
+    type: "generation",
+  },
   seedream5: {
     benchmark: {
       artificialAnalysis: {
@@ -45,13 +93,13 @@ export const STUDIO_GENERATION_MODELS = {
       unitPrice: 0.0675,
     },
     sizeMode: "image_size_enum",
+    supportedAspects: CONCRETE_ASPECTS,
     supportsAspect: true,
     supportsResolution: false,
     supportsEdit: true,
     // fal OpenAPI schema for bytedance/seedream/v5/pro/text-to-image, 2026-11-10: num_images up to 6.
     maxCount: 6,
     supportsNumImages: true,
-    supportsSeed: true,
     supportsSyncMode: true,
     maxReferenceImages: 10,
   },
@@ -88,13 +136,13 @@ export const STUDIO_GENERATION_MODELS = {
       unitPrice: 0.035,
     },
     sizeMode: "image_size_enum",
+    supportedAspects: CONCRETE_ASPECTS,
     supportsAspect: true,
     supportsResolution: false,
     supportsEdit: true,
     // fal OpenAPI schema for bytedance/seedream/v5/lite/text-to-image, 2026-11-10: num_images up to 6.
     maxCount: 6,
     supportsNumImages: true,
-    supportsSeed: true,
     supportsSyncMode: true,
     maxReferenceImages: 10,
   },
@@ -143,6 +191,8 @@ export const STUDIO_GENERATION_MODELS = {
     pricePerImageUsd: 0.03,
     pricing: "$0.03/MP",
     sizeMode: "image_size_enum",
+    supportedAspects: CONCRETE_ASPECTS,
+    supportedOutputFormats: ["jpeg", "png"],
     supportsAspect: true,
     supportsEdit: true,
     supportsNumImages: false,
@@ -199,6 +249,7 @@ export const STUDIO_GENERATION_MODELS = {
     pricing: "$0.05/MP",
     sizeMode: "image_size_enum",
     supportedOutputFormats: ["jpeg", "png"],
+    supportedAspects: CONCRETE_ASPECTS,
     supportsAspect: true,
     supportsEdit: true,
     supportsGuidanceScale: true,
@@ -228,6 +279,7 @@ export const STUDIO_GENERATION_MODELS = {
     pricePerImageUsd: 0.008,
     pricing: "$0.008/MP",
     sizeMode: "image_size_enum",
+    supportedAspects: CONCRETE_ASPECTS,
     supportsAspect: true,
     supportsEdit: false,
     supportsGuidanceScale: true,
@@ -255,6 +307,8 @@ export const STUDIO_GENERATION_MODELS = {
     customImageSize: { maxEdge: 3840, minEdge: 512, multipleOf: 16 },
     name: "Ideogram V4",
     endpoint: "ideogram/v4",
+    // ideogram/v4/stream answers; checked 2026-12-23.
+    streaming: true,
     type: "generation",
     // fal bills v4 per output megapixel by rendering speed: TURBO $0.03, BALANCED
     // $0.06, QUALITY $0.10 (plus a flat $0.03 when prompt expansion is used).
@@ -271,6 +325,7 @@ export const STUDIO_GENERATION_MODELS = {
       unitPrice: 0.03,
     },
     sizeMode: "image_size_enum",
+    supportedAspects: CONCRETE_ASPECTS,
     supportsAspect: true,
     supportsResolution: false,
     supportsEdit: false,
@@ -374,6 +429,7 @@ export const STUDIO_GENERATION_MODELS = {
     // (alibaba/qwen-image-3/edit) bills the same per generated image.
     pricing: "$0.04 (1K) / $0.075 (2K)",
     sizeMode: "image_size_enum",
+    supportedAspects: CONCRETE_ASPECTS,
     supportsAspect: true,
     supportsEdit: true,
     supportsNegativePrompt: true,

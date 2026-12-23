@@ -219,7 +219,7 @@ describe("CLI contract", () => {
       );
     const generate = await limits("generate");
     expect(generate.get("sunburst")).toMatchObject({ maxCount: 10 });
-    expect(generate.get("gpt")).toMatchObject({ maxCount: 4 });
+    expect(generate.get("banana")).toMatchObject({ maxCount: 4 });
     expect(generate.get("flux2-pro")).toMatchObject({ maxCount: 1 });
     const upscale = await limits("upscale");
     expect(upscale.get("topaz-precision")).toMatchObject({
@@ -1421,7 +1421,7 @@ describe("CLI contract", () => {
       "--format",
       "json",
       "--model",
-      "gpt",
+      "sunburst",
       "--aspect",
       "3:2",
       "--param",
@@ -1437,12 +1437,12 @@ describe("CLI contract", () => {
     expect(dryRun).toMatchObject({
       command: "generate",
       dryRun: true,
-      model: "gpt",
+      model: "sunburst",
       valid: true,
     });
     expect(dryRun.request).toMatchObject({
       background: "transparent",
-      image_size: "1536x1024",
+      image_size: { height: 1344, width: 2016 },
       quality: "medium",
     });
   });
@@ -1460,7 +1460,7 @@ describe("CLI contract", () => {
       "--resolution",
       "0.5K",
       "--param",
-      "enable_google_search=true",
+      "enable_web_search=true",
       "--param",
       "limit_generations=true",
       "--param",
@@ -1479,7 +1479,7 @@ describe("CLI contract", () => {
     });
     expect(dryRun.request).toMatchObject({
       aspect_ratio: "auto",
-      enable_google_search: true,
+      enable_web_search: true,
       limit_generations: true,
       resolution: "0.5K",
       thinking_level: "minimal",

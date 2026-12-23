@@ -11,3 +11,5 @@ export const FAL_PRICING_CHECKED_JUL_2026 = "2026-07-11";
 export const FAL_PRICING_CHECKED_SEP_2026 = "2026-09-16";
 // MOT-72 additions: verified against fal's pricing API, model pages and OpenAPI.
 export const FAL_PRICING_CHECKED_OCT_2026 = "2026-10-29";
+// Muse Image 2 and Seedream 5.5: verified against fal's pricing API, model pages and OpenAPI.
+export const FAL_PRICING_CHECKED_DEC_2026 = "2026-12-23";

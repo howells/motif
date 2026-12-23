@@ -80,15 +80,12 @@ type Capability = (config: ModelConfig) => boolean;
 export const OPTION_CAPABILITIES = {
   aspect: (config) => (config.sizeMode ?? "aspect_ratio") !== "none",
   background: (config) => config.supportsBackground === true,
-  enableGoogleSearch: (config) => config.supportsGoogleSearch === true,
   enableSafetyChecker: (config) => config.supportsSafetyChecker === true,
   enableWebSearch: (config) => config.supportsWebSearch === true,
   expandPrompt: (config) => config.supportsExpandPrompt === true,
   guidanceScale: (config) => config.supportsGuidanceScale === true,
   "image editing": (config) => config.supportsEdit,
-  imageSize: (config) =>
-    config.sizeMode === "gpt_size" || config.sizeMode === "image_size_enum",
-  inputFidelity: (config) => config.sizeMode === "gpt_size",
+  imageSize: (config) => config.sizeMode === "image_size_enum",
   limitGenerations: (config) => config.supportsLimitGenerations === true,
   markupImageUrl: (config) => config.supportsMarkupImage === true,
   maskImageUrl: (config) => config.supportsMaskImage === true,

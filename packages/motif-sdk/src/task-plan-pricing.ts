@@ -34,6 +34,21 @@ function resolutionOf(value: unknown): Resolution | undefined {
   return RESOLUTIONS.find((resolution) => resolution === upper);
 }
 
+/** The price tier fal puts an exact size in, for a Model it bills by pixels. */
+function tierOfPixels(model: string, pixels: number): Resolution | undefined {
+  if (model === "seedream5") {
+    return pixels > 1536 * 1536 ? "2K" : undefined;
+  }
+  if (model === "seedream5.5") {
+    // fal's model page: $0.03 up to 2,601,123 pixels, $0.0525 up to 4,624,220.
+    if (pixels <= 2_601_123) {
+      return "1K";
+    }
+    return pixels <= 4_624_220 ? "2K" : "4K";
+  }
+  return undefined;
+}
+
 /**
  * Projected cost from the body as sent, `params` included: the image count,
  * resolution and size fal bills are whatever the body says. A megapixel-priced
@@ -54,18 +69,15 @@ export function generationCost(
     return projected((rate * pixels * count) / 1_000_000);
   }
   const resolution =
-    model === "seedream5" && pixels !== undefined && pixels > 1536 * 1536
-      ? "2K"
-      : resolutionOf(body.resolution);
+    pixels === undefined
+      ? resolutionOf(body.resolution)
+      : (tierOfPixels(model, pixels) ?? resolutionOf(body.resolution));
   return projected(estimateCost(model, resolution, count, editImages(body)));
 }
 
-/** Input images an edit body carries, under either field a Model uses. */
+/** Input images an edit body carries. */
 function editImages(body: Record<string, unknown>): number {
-  if (Array.isArray(body.image_urls)) {
-    return body.image_urls.length;
-  }
-  return typeof body.image_url === "string" ? 1 : 0;
+  return Array.isArray(body.image_urls) ? body.image_urls.length : 0;
 }
 
 /** Body keys each TaskInput field sets, so `params` can't replace them. */

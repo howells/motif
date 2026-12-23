@@ -263,8 +263,9 @@ describe("modes and required inputs", () => {
     ).toMatchObject({ model: "sam3-video-rle", ok: true });
   });
 
-  it("says the Tier never changes restyle's single Model", () => {
-    expect(tierChangesChoice("restyle", { source: "image" }, fal)).toBe(false);
+  it("says when the Tier never changes a Task's single Model", () => {
+    expect(tierChangesChoice("try-on", { source: "image" }, fal)).toBe(false);
+    expect(tierChangesChoice("restyle", { source: "image" }, fal)).toBe(true);
   });
 
   it("resolves reframe mode margin to flux-outpaint", () => {
@@ -359,7 +360,7 @@ describe("a refusal says what the Model takes", () => {
     expect(refusal({ resolution: "2K" }, "flux2-pro")?.message).toBe(
       "flux2-pro (pin) takes no resolution setting, so its size is fixed; drop the resolution."
     );
-    expect(refusal({ resolution: "2K" }, "gpt")?.message).toContain(
+    expect(refusal({ resolution: "2K" }, "muse-image-2")?.message).toContain(
       "takes no resolution setting"
     );
   });
@@ -372,8 +373,8 @@ describe("a refusal says what the Model takes", () => {
   });
 
   it("lists the output formats a Model returns, and says when it takes none", () => {
-    expect(refusal({ outputFormat: "gif" }, "gpt")?.message).toBe(
-      "gpt (pin) cannot return gif; it returns jpeg, png, webp."
+    expect(refusal({ outputFormat: "gif" }, "banana")?.message).toBe(
+      "banana (pin) cannot return gif; it returns jpeg, png, webp."
     );
     expect(refusal({ outputFormat: "webp" }, "seedream5")?.message).toBe(
       "seedream5 (pin) takes no output format setting; drop the output format."

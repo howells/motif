@@ -1,3 +1,4 @@
+import { CONCRETE_ASPECTS } from "../aspects";
 import type { ModelConfig } from "../types";
 import {
   AA_IMAGE_LEADERBOARD_SNAPSHOT,
@@ -21,7 +22,7 @@ export const FRONTIER_GENERATION_MODELS = {
         },
       },
       useCase:
-        "Frontier generation and editing at max reasoning effort; scored as GPT Image 2.5 until 2.6 is benchmarked",
+        "Frontier generation and editing at max reasoning effort; Arena has scored 2.6 at medium",
     },
     defaultQuality: "max",
     customImageSize: {
@@ -45,7 +46,7 @@ export const FRONTIER_GENERATION_MODELS = {
     supportsMaskImage: true,
     maskImageField: "mask_url",
     supportsMarkupImage: true,
-    autoEditSize: true,
+    autoEditSize: "auto",
     // fal OpenAPI schema for openai/gpt-image-2.6/flare/text-to-image, 2026-11-10: num_images up to 10.
     maxCount: 10,
     // fal OpenAPI schema for openai/gpt-image-2.6/flare/text-to-image, 2026-11-10: num_images must be 1 for SVG output.
@@ -78,7 +79,7 @@ export const FRONTIER_GENERATION_MODELS = {
         },
       },
       useCase:
-        "Frontier generation and editing at max reasoning effort; scored as GPT Image 2.5 until 2.6 is benchmarked",
+        "Frontier generation and editing at max reasoning effort; Arena has scored 2.6 at medium",
     },
     defaultQuality: "max",
     customImageSize: {
@@ -102,7 +103,7 @@ export const FRONTIER_GENERATION_MODELS = {
     supportsMaskImage: true,
     maskImageField: "mask_url",
     supportsMarkupImage: true,
-    autoEditSize: true,
+    autoEditSize: "auto",
     // fal OpenAPI schema for openai/gpt-image-2.6/sunburst/text-to-image, 2026-11-10: num_images up to 10.
     maxCount: 10,
     // fal OpenAPI schema for openai/gpt-image-2.6/sunburst/text-to-image, 2026-11-10: num_images must be 1 for SVG output.
@@ -120,66 +121,10 @@ export const FRONTIER_GENERATION_MODELS = {
     type: "generation",
     useQueue: true,
   },
-  gpt: {
-    benchmark: {
-      artificialAnalysis: {
-        editing: {
-          elo: 1103,
-          rank: 12,
-        },
-        snapshotDate: AA_IMAGE_LEADERBOARD_SNAPSHOT,
-        sourceUrls: AA_IMAGE_SOURCES,
-        textToImage: {
-          elo: 1107,
-          rank: 8,
-        },
-      },
-      speed: {
-        medianSeconds: 34.6,
-        p95Seconds: 38.3,
-        source: "artificial-analysis-models",
-      },
-      tiers: { price: "ultra", quality: "frontier", speed: "slow" },
-      useCase: "Established OpenAI editor with transparent PNG support",
-    },
-    editEndpoint: "fal-ai/gpt-image-1.5/edit",
-    endpoint: "fal-ai/gpt-image-1.5",
-    falPricing: {
-      checkedAt: FAL_PRICING_CHECKED_AT,
-      currency: "USD",
-      endpointId: "fal-ai/gpt-image-1.5",
-      estimatedCostPerImageUsd: 0.133,
-      source: "fal-pricing-api",
-      unit: "units",
-      unitPrice: 1,
-    },
-    // OpenAI images/edits reference, 2026-11-12: "For GPT image models, you can provide up to 16 images." fal's schema states no cap.
-    maxReferenceImages: 16,
-    name: "GPT Image 1.5",
-    pricePerImageUsd: 0.133,
-    pricing: "$0.133",
-    sizeMode: "gpt_size",
-    // Its three fixed sizes are 1:1, 3:2 and 2:3; any other ratio would be
-    // rounded to one of them.
-    supportedAspects: ["auto", "1:1", "3:2", "2:3"],
-    supportsAspect: false,
-    supportsBackground: true,
-    streaming: { generation: true, edit: true },
-    supportsEdit: true,
-    supportsMaskImage: true,
-    // fal OpenAPI schema for fal-ai/gpt-image-1.5, 2026-11-10: num_images up to 4.
-    maxCount: 4,
-    supportsNumImages: true,
-    supportsOutputFormat: true,
-    supportsQuality: true,
-    supportsResolution: false,
-    supportsSyncMode: true,
-    type: "generation",
-  },
   banana3: {
     benchmark: {
       useCase:
-        "Google's latest generation and reference-editing model (up to 8K, 14 references, native alpha transparency, hard masking); Arena has not scored it yet",
+        "Google's latest generation and reference-editing model (up to 8K, 14 references, native alpha transparency, hard masking); Arena #8 generation / #5 editing, 2026-12-16",
     },
     editEndpoint: "google/nano-banana-3/edit",
     endpoint: "google/nano-banana-3",
@@ -276,42 +221,34 @@ export const FRONTIER_GENERATION_MODELS = {
     supportsWebSearch: true,
     type: "generation",
   },
-  "mai-image-2.5": {
+  "mai-image-2.7": {
     benchmark: {
-      artificialAnalysis: {
-        editing: { elo: 1114, rank: 7 },
-        snapshotDate: AA_IMAGE_LEADERBOARD_SNAPSHOT,
-        sourceUrls: AA_IMAGE_SOURCES,
-        textToImage: { elo: 1104, rank: 10 },
-      },
       useCase:
-        "Strong single-reference editing at a lower price than MAI 2.5 Pro",
+        "Precise editing that keeps the source's size, and strong generation; Arena #5 generation / #4 editing, 2026-12-16",
     },
-    editEndpoint: "microsoft/mai-image-2.5/edit",
-    endpoint: "microsoft/mai-image-2.5",
-    maxReferenceImages: 1,
-    name: "MAI Image 2.5",
+    // Left out, an edit's image_size follows the source's size.
+    autoEditSize: null,
+    // fal: at least 768 per side, 4,194,304 pixels, multiples of 16.
+    customImageSize: { maxPixels: 4_194_304, minEdge: 768, multipleOf: 16 },
+    editEndpoint: "microsoft/mai-image-2.7/edit",
+    endpoint: "microsoft/mai-image-2.7/text-to-image",
+    // fal's edit schema: "The URLs of the images to edit or reference (up to 5)."
+    maxReferenceImages: 5,
+    name: "MAI Image 2.7",
     pricePerImageUsd: null,
     pricing:
-      "Token-based: text input $5/M, image input $8/M; ~$0.05 image output plus input",
-    sizeMode: "aspect_ratio",
-    supportedAspects: [
-      "auto",
-      "1:1",
-      "4:3",
-      "3:4",
-      "16:9",
-      "9:16",
-      "3:2",
-      "2:3",
-    ],
+      "Token-based: text input $5/M, image input $8/M, image output $34/M; ~$0.08 (1K) / ~$0.14 (2K) square, ~$0.045 for an edit at 1024x1024",
+    sizeMode: "image_size_enum",
+    // fal's own resolution field only scales its named sizes, so 2K goes as an
+    // exact image_size.
+    supportedResolutions: ["1K", "2K"],
+    supportedAspects: CONCRETE_ASPECTS,
     supportsAspect: true,
+    supportsBackground: true,
     supportsEdit: true,
-    // fal OpenAPI schema for microsoft/mai-image-2.5, 2026-11-10: num_images up to 4.
-    maxCount: 4,
-    supportsNumImages: true,
+    supportsNumImages: false,
     supportsOutputFormat: true,
-    supportsResolution: false,
+    supportsResolution: true,
     supportsSyncMode: true,
     type: "generation",
   },
@@ -351,7 +288,6 @@ export const FRONTIER_GENERATION_MODELS = {
     sizeMode: "aspect_ratio",
     supportsAspect: true,
     supportsEdit: true,
-    supportsGoogleSearch: true,
     supportsLimitGenerations: true,
     // fal OpenAPI schema for fal-ai/nano-banana-2, 2026-11-10: num_images up to 4.
     maxCount: 4,
@@ -421,7 +357,6 @@ export const FRONTIER_GENERATION_MODELS = {
     supportedResolutions: ["1K", "2K", "4K"],
     supportsAspect: true,
     supportsEdit: true,
-    supportsGoogleSearch: true,
     supportsLimitGenerations: true,
     // fal OpenAPI schema for fal-ai/nano-banana-pro, 2026-11-10: num_images up to 4.
     maxCount: 4,

@@ -124,7 +124,7 @@ describe(buildGenerateBody, () => {
     ).toThrow("at most 14 reference images");
   });
 
-  it("routes Nano Banana 2.1 references and MAI 2.5's single-image edit", () => {
+  it("routes Nano Banana 2.1 references and MAI 2.7's edit in the source's own size", () => {
     const reference = "https://example.com/reference.png";
     const banana = buildGenerateBody({
       model: "banana21",
@@ -141,29 +141,20 @@ describe(buildGenerateBody, () => {
     });
     expect(estimateCost("banana21", "4K")).toBeNull();
     const mai = buildGenerateBody({
-      model: "mai-image-2.5",
+      model: "mai-image-2.7",
       prompt: "A poster",
       editImageUrls: [reference],
     });
-    expect(mai.endpoint).toBe("microsoft/mai-image-2.5/edit");
+    expect(mai.endpoint).toBe("microsoft/mai-image-2.7/edit");
     expect(mai.body.image_urls).toEqual([reference]);
+    expect(mai.body).not.toHaveProperty("image_size");
     expect(() =>
       buildGenerateBody({
-        model: "mai-image-2.5",
+        model: "mai-image-2.7",
         prompt: "A poster",
-        editImageUrls: [reference, reference],
+        editImageUrls: Array.from({ length: 6 }, () => reference),
       })
-    ).toThrow("at most 1 reference");
-  });
-
-  it("rejects xhigh and max quality on older GPT models", () => {
-    expect(() =>
-      buildGenerateBody({
-        model: "gpt",
-        prompt: "A ceramic vase",
-        quality: "max",
-      })
-    ).toThrow("quality must be one of");
+    ).toThrow("at most 5 reference");
   });
 
   it("enriches creative direction before building the fal request body", () => {
@@ -180,33 +171,51 @@ describe(buildGenerateBody, () => {
     expect(body).not.toHaveProperty("creative");
   });
 
-  it("normalizes GPT Image 1.5 text generation controls", () => {
+  it("sizes Seedream 5.5 exactly at the requested resolution, transparent or not", () => {
     const { endpoint, body } = buildGenerateBody({
-      aspect: "3:2",
-      background: "transparent",
-      model: "gpt",
+      aspect: "1:1",
+      model: "seedream5.5",
       outputFormat: "png",
       prompt: "studio portrait",
-      quality: "medium",
+      resolution: "2K",
       syncMode: true,
+      transparent: true,
     });
 
-    expect(endpoint).toBe("fal-ai/gpt-image-1.5");
+    expect(endpoint).toBe("bytedance/seedream/v5.5/text-to-image");
     expect(body).toMatchObject({
       background: "transparent",
-      image_size: "1536x1024",
+      image_size: { height: 2048, width: 2048 },
       num_images: 1,
       output_format: "png",
       prompt: "studio portrait",
-      quality: "medium",
       sync_mode: true,
     });
   });
 
-  it("refuses an aspect GPT Image 1.5's three sizes cannot hold, rather than rounding it", () => {
-    expect(() =>
-      buildGenerateBody({ aspect: "21:9", model: "gpt", prompt: "a banner" })
-    ).toThrow("GPT Image 1.5 aspect must be one of auto, 1:1, 3:2, 2:3");
+  it("sizes a Seedream 5.5 edit from its source as auto_2K", () => {
+    const { endpoint, body } = buildGenerateBody({
+      editImageUrls: ["https://example.com/ref.png"],
+      model: "seedream5.5",
+      prompt: "replace the product label",
+    });
+
+    expect(endpoint).toBe("bytedance/seedream/v5.5/edit");
+    expect(body).toMatchObject({
+      image_size: "auto_2K",
+      image_urls: ["https://example.com/ref.png"],
+    });
+  });
+
+  it("sends Muse Image 2 a ratio only when one is asked for", () => {
+    const { endpoint, body } = buildGenerateBody({
+      aspect: "4:1",
+      model: "muse-image-2",
+      prompt: "a banner",
+    });
+
+    expect(endpoint).toBe("meta/muse-image-2");
+    expect(body).toMatchObject({ aspect_ratio: "4:1", prompt: "a banner" });
   });
 
   it("rejects transparent output on a model with no background parameter", () => {
@@ -223,7 +232,7 @@ describe(buildGenerateBody, () => {
 
   it("keeps transparent output on the model that does carry a background parameter", () => {
     const { body } = buildGenerateBody({
-      model: "gpt",
+      model: "sunburst",
       prompt: "isolated paint chip",
       transparent: true,
     });
@@ -231,26 +240,6 @@ describe(buildGenerateBody, () => {
     expect(body).toMatchObject({
       background: "transparent",
       output_format: "png",
-    });
-  });
-
-  it("normalizes GPT Image 1.5 edit controls and defaults edit size to auto", () => {
-    const { endpoint, body } = buildGenerateBody({
-      editImageUrls: ["https://example.com/ref.png"],
-      inputFidelity: "high",
-      maskImageUrl: "https://example.com/mask.png",
-      model: "gpt",
-      prompt: "replace the product label",
-    });
-
-    expect(endpoint).toBe("fal-ai/gpt-image-1.5/edit");
-    expect(body).toMatchObject({
-      image_size: "auto",
-      image_urls: ["https://example.com/ref.png"],
-      input_fidelity: "high",
-      mask_image_url: "https://example.com/mask.png",
-      prompt: "replace the product label",
-      quality: "high",
     });
   });
 
@@ -364,7 +353,6 @@ describe(buildGenerateBody, () => {
   it("normalizes Nano Banana 2 current API controls", () => {
     const { endpoint, body } = buildGenerateBody({
       aspect: "auto",
-      enableGoogleSearch: true,
       enableWebSearch: true,
       limitGenerations: false,
       model: "banana2",
@@ -377,7 +365,6 @@ describe(buildGenerateBody, () => {
     expect(endpoint).toBe("fal-ai/nano-banana-2");
     expect(body).toMatchObject({
       aspect_ratio: "auto",
-      enable_google_search: true,
       enable_web_search: true,
       limit_generations: false,
       num_images: 1,
@@ -435,7 +422,7 @@ describe(buildGenerateBody, () => {
     expect(() =>
       buildGenerateBody({
         maskImageUrl: "https://example.com/mask.png",
-        model: "gpt",
+        model: "sunburst",
         prompt: "masked edit without edit image",
       })
     ).toThrow("maskImageUrl requires editImageUrls");
@@ -478,7 +465,6 @@ describe(buildGenerateBody, () => {
       aspect: "16:9",
       model: "seedream5",
       prompt: "editorial hero shot",
-      seed: 11,
       syncMode: true,
     });
 
@@ -487,7 +473,6 @@ describe(buildGenerateBody, () => {
       image_size: "landscape_16_9",
       num_images: 1,
       prompt: "editorial hero shot",
-      seed: 11,
       sync_mode: true,
     });
   });
@@ -570,17 +555,6 @@ describe(buildGenerateBody, () => {
       image_size: "landscape_16_9",
       prompt: "flat brand illustration",
     });
-  });
-
-  it("refuses inputFidelity on a GPT Image 2.6 edit, which /edit doesn't take", () => {
-    expect(() =>
-      buildGenerateBody({
-        editImageUrls: ["https://example.com/ref.png"],
-        inputFidelity: "high",
-        model: "sunburst",
-        prompt: "replace the label",
-      })
-    ).toThrow("GPT Image 2.6 Sunburst does not support inputFidelity");
   });
 
   it("caps Grok Imagine Image references at fal's 3", () => {

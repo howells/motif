@@ -48,8 +48,9 @@ export const BACKGROUND_TOOLS = {
     inputKind: "image",
     name: "Bria RMBG 2.0",
     outputKeys: ["image"],
-    price: { kind: "call", usd: 0.018 },
-    pricing: "$0.018/generation",
+    price: { extras: { prompt: 0.012 }, kind: "call", usd: 0.018 },
+    pricing:
+      "$0.018/generation, or $0.03 with a prompt naming what to keep or drop",
     sourceUrl: "https://fal.ai/models/fal-ai/bria/background/remove",
     task: "image background removal",
   },
@@ -91,20 +92,6 @@ export const BACKGROUND_TOOLS = {
     queued: true,
     sourceUrl: "https://fal.ai/models/bria/video/background-removal/v3",
     task: "video background removal",
-  },
-  "control-light": {
-    category: "restoration",
-    description:
-      "Brighten a dark or underexposed photo, recovering detail while keeping its identity, geometry and colour.",
-    endpoint: "fal-ai/control-light",
-    inputField: "image_url",
-    inputKind: "image",
-    name: "Control Light",
-    outputKeys: ["images"],
-    price: { kind: "megapixel", usd: 0.03 },
-    pricing: "$0.03/megapixel",
-    sourceUrl: "https://fal.ai/models/fal-ai/control-light",
-    task: "low-light enhancement",
   },
   ddcolor: {
     category: "restoration",

@@ -5,18 +5,6 @@
  * performs no network I/O — the request only happens when `generateImage`
  * invokes `model.doGenerate`. This is the lightweight fal *image* adapter; the
  * Task client (`createMotif`) runs fal's queue, upload and tools.
- *
- * ENDPOINT QUIRK (Phase 0): fal's gpt-image endpoint wants `image_size` as a
- * STRING enum (e.g. "1024x1024"), passed at generate time via
- * `providerOptions.fal.image_size` — NOT the AI SDK's generic `size` object.
- * This adapter does NOT auto-inject it; callers pass `providerOptions` when they
- * need a specific size. Example:
- *   img.generate({
- *     provider: "fal",
- *     model: "fal-ai/gpt-image-1.5",
- *     prompt: "...",
- *     providerOptions: { fal: { image_size: "1024x1024" } },
- *   });
  */
 
 import { createFal } from "@ai-sdk/fal";
@@ -71,21 +59,12 @@ export function resolveModel(
 }
 
 /**
- * How a registered fal edit endpoint takes its input images, from the
- * registry's `editImagesField` (default `image_urls`). `@ai-sdk/fal` sends only
- * the first image as `image_url` unless told otherwise, which list-only
- * endpoints reject and which silently drops every reference after the first.
- * Undefined for an endpoint the registry does not list as an edit route.
+ * Whether an endpoint is a registered fal edit route, all of which take
+ * `image_urls`. `@ai-sdk/fal` sends only the first image as `image_url` unless
+ * told otherwise, which silently drops every reference after the first.
  */
-export function falEditImagesField(
-  modelId: string
-): "image_urls" | "image_url" | undefined {
-  const config = Object.values(MODELS).find(
-    (entry) => entry.editEndpoint === modelId
-  );
-  return config === undefined
-    ? undefined
-    : (config.editImagesField ?? "image_urls");
+export function isFalEditEndpoint(modelId: string): boolean {
+  return Object.values(MODELS).some((entry) => entry.editEndpoint === modelId);
 }
 
 /** The fal provider adapter registered in the provider registry. */

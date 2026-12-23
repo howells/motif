@@ -115,10 +115,7 @@ function validateStream(
 ): Result<string, MotifError> {
   const model = MODELS[plan.model];
   const supported =
-    model !== undefined &&
-    ((plan.endpoint === model.endpoint &&
-      model.streaming?.generation === true) ||
-      (plan.endpoint === model.editEndpoint && model.streaming?.edit === true));
+    model?.streaming === true && plan.endpoint === model.endpoint;
   if (plan.provider !== "fal" || !supported) {
     return err(
       new MotifError(

@@ -1,7 +1,6 @@
 import {
   ASPECT_RATIOS,
   aspectToFalImageSize,
-  aspectToGptSize,
   boundedImageSize,
   DEFAULT_GENERATION_RESOLUTION,
   FAL_PRESET_ASPECTS,
@@ -28,7 +27,6 @@ import type {
   SizeMode,
 } from "./types";
 
-export const GPT_IMAGE_SIZES = ["auto", "1024x1024", "1536x1024", "1024x1536"];
 export const FAL_IMAGE_SIZE_PRESETS = [
   "auto",
   "square_hd",
@@ -40,26 +38,9 @@ export const FAL_IMAGE_SIZE_PRESETS = [
 ];
 
 function normalizeImageSize(
-  imageSize: ImageSize | undefined,
-  sizeMode: SizeMode
+  imageSize: ImageSize | undefined
 ): ImageSize | undefined {
-  if (imageSize === undefined) {
-    return undefined;
-  }
-
   if (typeof imageSize !== "string") {
-    if (sizeMode === "gpt_size") {
-      throw new Error("GPT Image 1.5 image_size must be auto or a fixed size");
-    }
-    return imageSize;
-  }
-
-  if (sizeMode === "gpt_size") {
-    if (!GPT_IMAGE_SIZES.includes(imageSize)) {
-      throw new Error(
-        `GPT Image 1.5 image_size must be one of ${GPT_IMAGE_SIZES.join(", ")}`
-      );
-    }
     return imageSize;
   }
 
@@ -121,8 +102,7 @@ export function aspectFromSource(
   resolution: Resolution
 ): AspectRatio | undefined {
   if (
-    config.autoEditSize === true ||
-    config.sizeMode === "gpt_size" ||
+    config.autoEditSize !== undefined ||
     config.supportedAspects?.includes("auto") === true
   ) {
     return undefined;
@@ -183,7 +163,7 @@ function validateGenerateOptions(
   // An edit with no aspect is sized from its source ("auto"), which has no
   // resolution to honour.
   if (
-    config.autoEditSize === true &&
+    config.autoEditSize !== undefined &&
     hasEditImages &&
     options.aspect === undefined &&
     options.imageSize === undefined &&
@@ -247,19 +227,7 @@ function validateGenerateOptions(
   ) {
     unsupported(config, "transparent output");
   }
-  if (options.inputFidelity !== undefined) {
-    if (!hasEditImages) {
-      throw new Error("inputFidelity requires editImageUrls");
-    }
-    if (config.sizeMode !== "gpt_size") {
-      unsupported(config, "inputFidelity");
-    }
-  }
-  if (
-    options.imageSize !== undefined &&
-    sizeMode !== "gpt_size" &&
-    sizeMode !== "image_size_enum"
-  ) {
+  if (options.imageSize !== undefined && sizeMode !== "image_size_enum") {
     unsupported(config, "imageSize");
   }
   if (options.maskImageUrl !== undefined && config.supportsMaskImage !== true) {
@@ -355,12 +323,6 @@ function validateGenerateOptions(
     unsupported(config, "enableWebSearch");
   }
   if (
-    options.enableGoogleSearch !== undefined &&
-    config.supportsGoogleSearch !== true
-  ) {
-    unsupported(config, "enableGoogleSearch");
-  }
-  if (
     options.enableSafetyChecker !== undefined &&
     config.supportsSafetyChecker !== true
   ) {
@@ -391,7 +353,6 @@ function validateGenerateOptions(
  * Shared between sync generate() (CLI) and queue-based submit (web).
  *
  * Models use different sizing APIs:
- * - `gpt_size`: GPT's fixed dimensions (1024x1024, 1536x1024, etc.)
  * - `aspect_ratio`: string like "16:9" (Gemini, Grok, FLUX Pro Ultra)
  * - `image_size_enum`: named presets like "landscape_4_3" (FLUX.2, Seedream, Recraft, Ideogram, GPT Image)
  * - `none`: no size control (video models)
@@ -409,10 +370,8 @@ export function buildGenerateBody(options: GenerateOptions): {
     numImages = 1,
     background,
     editImageUrls,
-    enableGoogleSearch,
     enableSafetyChecker,
     transparent,
-    inputFidelity,
     imageSize,
     limitGenerations,
     maskImageUrl,
@@ -448,22 +407,20 @@ export function buildGenerateBody(options: GenerateOptions): {
   // Apply dimension control based on model's size mode
   const sizeMode = config.sizeMode ?? "aspect_ratio";
   validateGenerateOptions(options, config, sizeMode, hasEditImages);
-  const normalizedImageSize = normalizeImageSize(imageSize, sizeMode);
+  const normalizedImageSize = normalizeImageSize(imageSize);
 
   switch (sizeMode) {
-    case "gpt_size": {
-      body.image_size =
-        normalizedImageSize ??
-        (hasEditImages && !explicitAspect ? "auto" : aspectToGptSize(aspect));
-      break;
-    }
-
     case "image_size_enum": {
-      body.image_size =
+      const fromSource =
+        config.autoEditSize !== undefined && hasEditImages && !explicitAspect;
+      const size =
         normalizedImageSize ??
-        (config.autoEditSize === true && hasEditImages && !explicitAspect
-          ? "auto"
+        (fromSource
+          ? config.autoEditSize
           : falImageSizeFor(config, aspect, resolution));
+      if (size !== null) {
+        body.image_size = size;
+      }
       break;
     }
 
@@ -551,11 +508,6 @@ export function buildGenerateBody(options: GenerateOptions): {
       body.enable_web_search = enableWebSearch;
     }
   }
-  if (config.supportsGoogleSearch === true) {
-    if (enableGoogleSearch !== undefined) {
-      body.enable_google_search = enableGoogleSearch;
-    }
-  }
   if (config.supportsSafetyChecker === true) {
     if (enableSafetyChecker !== undefined) {
       body.enable_safety_checker = enableSafetyChecker;
@@ -572,7 +524,7 @@ export function buildGenerateBody(options: GenerateOptions): {
     }
   }
 
-  // ── Ideogram: negative_prompt, rendering_speed, expand_prompt
+  // ── Ideogram: negative_prompt, rendering_speed, enable_prompt_expansion
   if (config.supportsNegativePrompt === true) {
     if (negativePrompt !== undefined && negativePrompt !== "") {
       body.negative_prompt = negativePrompt;
@@ -585,7 +537,7 @@ export function buildGenerateBody(options: GenerateOptions): {
   }
   if (config.supportsExpandPrompt === true) {
     if (expandPrompt !== undefined) {
-      body.expand_prompt = expandPrompt;
+      body.enable_prompt_expansion = expandPrompt;
     }
   }
 
@@ -593,23 +545,9 @@ export function buildGenerateBody(options: GenerateOptions): {
     body.num_images = numImages;
   }
 
-  if (hasEditImages && sizeMode !== "gpt_size") {
-    if (!config.supportsEdit) {
-      throw new Error(`Model ${model} does not support image editing`);
-    }
-    endpoint = config.editEndpoint ?? `${endpoint}/edit`;
-    const editImagesField = config.editImagesField ?? "image_urls";
-    body[editImagesField] =
-      editImagesField === "image_url" ? editImages[0] : editImages;
-  }
-
-  // GPT Image 1 edit mode
-  if (hasEditImages && sizeMode === "gpt_size") {
+  if (hasEditImages) {
     endpoint = config.editEndpoint ?? `${endpoint}/edit`;
     body.image_urls = editImages;
-    if (inputFidelity) {
-      body.input_fidelity = inputFidelity;
-    }
   }
 
   if (

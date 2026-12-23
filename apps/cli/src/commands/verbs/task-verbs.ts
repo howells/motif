@@ -130,6 +130,20 @@ function moodInput(options: VerbOptions): TaskInput {
   return mood === undefined ? {} : { mood };
 }
 
+/** A commander parser that keeps every value of a repeated flag. */
+function collect(value: string, previous: readonly string[] = []): string[] {
+  return [...previous, value];
+}
+
+/** The values `collect` gathered for a repeated flag. */
+function listOption(
+  options: VerbOptions,
+  key: string
+): readonly string[] | undefined {
+  const value = options[key];
+  return Array.isArray(value) ? value.map(String) : undefined;
+}
+
 /** A commander parser that refuses a flag given twice. */
 function once(flag: string): (value: string, previous?: string) => string {
   return (value, previous) => {
@@ -317,9 +331,11 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
   {
     command: "layers",
     input: (options, format) => {
+      const layers = listOption(options, "layer");
       const prompt = stringOption(options, "prompt");
       const resolution = stringOption(options, "resolution");
       return {
+        ...(layers !== undefined && { layers }),
         ...(prompt !== undefined && { prompt }),
         ...(resolution !== undefined && {
           resolution: validateOption(format, () =>
@@ -333,6 +349,11 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     ],
     options: (command) =>
       command
+        .option(
+          "--layer <text>",
+          "What one layer holds; repeat 3 to 6 times, the background first",
+          collect
+        )
         .option("--prompt <text>", "Describe the layers to separate")
         .option(
           "-r, --resolution <res>",
@@ -343,6 +364,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     task: "layers",
     usage: "[image]",
     verb: "Splitting into layers",
+    writesDirectory: (mode) => mode === undefined,
   },
   {
     command: "map",

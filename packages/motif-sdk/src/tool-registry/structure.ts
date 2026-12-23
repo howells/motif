@@ -287,10 +287,14 @@ export const STRUCTURE_TOOLS = {
     inputField: "video_url",
     inputKind: "video",
     name: "SAM 3 Video RLE",
-    // fal's video-rle endpoint no longer returns RLE data: its Output schema is
-    // now identical to sam3-video's, so this entry differs only by endpoint.
     needsTarget: true,
-    outputKeys: ["video", "boundingbox_frames_zip"],
+    outputKeys: [
+      "rle",
+      "scores",
+      "boxes",
+      "metadata",
+      "boundingbox_frames_zip",
+    ],
     price: { frames: 16, kind: "frames", usd: 0.005 },
     pricing: "$0.005/16 frames of video",
     queued: true,

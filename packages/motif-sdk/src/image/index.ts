@@ -26,7 +26,7 @@ import { isRecord } from "../fal-parse";
 import type { FalFetch } from "../types";
 import { costForCalls } from "./cost";
 import type { MotifImageDeps } from "./deps";
-import { falEditImagesField } from "./fal";
+import { isFalEditEndpoint } from "./fal";
 import { getProviderAdapter } from "./provider";
 import type {
   BestOfNOptions,
@@ -148,19 +148,10 @@ export function createMotifImage(
       return err(new MotifError("edit requires at least one input image", 0));
     }
     const provider = resolveProvider(opts.provider);
-    const imagesField =
-      provider === "fal" ? falEditImagesField(opts.model) : undefined;
-    if (imagesField === "image_url" && opts.images.length > 1) {
-      return err(
-        new MotifError(
-          `${opts.model} takes one input image; ${opts.images.length} were given`,
-          0
-        )
-      );
-    }
     // A list endpoint gets every image, unless the caller chose otherwise.
     const providerOptions =
-      imagesField === "image_urls" &&
+      provider === "fal" &&
+      isFalEditEndpoint(opts.model) &&
       opts.providerOptions?.fal?.useMultipleImages === undefined
         ? {
             ...opts.providerOptions,

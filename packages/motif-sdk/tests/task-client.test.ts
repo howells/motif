@@ -497,13 +497,6 @@ describe("createMotif plan", () => {
         prompt: "x",
       }).code
     ).toBe("INVALID_OPTION");
-    expect(
-      refused("generate", {
-        model: "gpt",
-        params: { quality: "max" },
-        prompt: "x",
-      }).code
-    ).toBe("INVALID_OPTION");
   });
 
   it("prices params that change the resolution", () => {
@@ -529,7 +522,11 @@ describe("createMotif plan", () => {
 
     // `auto` where the Model's own aspects list it, the nearest ratio where not.
     expect(edit("banana21").aspect_ratio).toBe("auto");
-    expect(edit("mai-image-2.5-pro").aspect_ratio).toBe("auto");
+    expect(edit("sunburst").image_size).toBe("auto");
+    expect(edit("seedream5.5").image_size).toBe("auto_2K");
+    // MAI 2.7 keeps the source's size when no size is sent.
+    expect(edit("mai-image-2.7")).not.toHaveProperty("image_size");
+    expect(edit("muse-image-2").aspect_ratio).toBe("16:9");
     expect(edit("grok-image-2").aspect_ratio).toBe("16:9");
     expect(edit("banana2", "generate").aspect_ratio).toBe("16:9");
     expect(edit("flux2-pro").image_size).toBe("landscape_16_9");
@@ -619,8 +616,8 @@ describe("createMotif plan", () => {
         .output_format
     ).toBe("png");
     expect(
-      planned("generate", { model: "gpt", prompt: "x", transparent: true }).body
-        .output_format
+      planned("generate", { model: "sunburst", prompt: "x", transparent: true })
+        .body.output_format
     ).toBe("png");
   });
 
@@ -703,16 +700,45 @@ describe("createMotif plan", () => {
     });
   });
 
-  it("restyles the source after one reference on TeleStyle", () => {
-    const plan = planned("restyle", { image: IMAGE, references: [REFERENCE] });
-
-    expect(plan.model).toBe("telestyle-v2");
-    expect(plan.endpoint).toBe("fal-ai/telestyle-v2");
-    expect(plan.body).toStrictEqual({
-      content_image_url: IMAGE,
-      output_format: "png",
-      style_image_url: REFERENCE,
+  it("restyles the source first and the style reference second", () => {
+    const plan = planned("restyle", {
+      image: IMAGE,
+      prompt: "Leave the paper white.",
+      references: [REFERENCE],
     });
+
+    expect(plan.model).toBe("banana3");
+    expect(plan.body.image_urls).toStrictEqual([IMAGE, REFERENCE]);
+    expect(plan.body.prompt).toMatch(
+      /^Redraw the first image in the style of the second image\..* Leave the paper white\.$/
+    );
+    expect(
+      planned("restyle", {
+        image: IMAGE,
+        references: [REFERENCE],
+        tier: "fast",
+      }).model
+    ).toBe("muse-image-2");
+  });
+
+  it("refuses a look or a mood on restyle, whose style is the reference", () => {
+    for (const extra of [{ look: "portrait" }, { mood: "dawn" }]) {
+      expect(
+        refused("restyle", { image: IMAGE, references: [REFERENCE], ...extra })
+          .code
+      ).toBe("INVALID_OPTION");
+    }
+  });
+
+  it("reads the text in an image on Moondream with its own instruction", () => {
+    const plan = planned("ask", { image: IMAGE, mode: "read" });
+
+    expect(plan.model).toBe("moondream-query");
+    expect(plan.body.prompt).toMatch(/^Transcribe the text in this image/);
+    // The plain job sends only the caller's question.
+    expect(
+      planned("ask", { image: IMAGE, prompt: "How many chairs?" }).body.prompt
+    ).toBe("How many chairs?");
   });
 
   it("makes a tile from a prompt with no source", () => {
@@ -742,12 +768,17 @@ describe("createMotif plan", () => {
     expect(error.code).toBe(NO_MODEL_AVAILABLE);
   });
 
-  it("brightens a dark photo on Control Light in restore's dark mode", () => {
+  it("brightens a dark photo at its own size in restore's dark mode", () => {
     const plan = planned("restore", { image: IMAGE, mode: "dark" });
 
-    expect(plan.model).toBe("control-light");
-    expect(plan.endpoint).toBe("fal-ai/control-light");
-    expect(plan.body).toStrictEqual({ image_url: IMAGE, output_format: "png" });
+    expect(plan.model).toBe("mai-image-2.7");
+    expect(plan.endpoint).toBe("microsoft/mai-image-2.7/edit");
+    expect(plan.prompt).toMatch(/^Brighten this dark/);
+    expect(plan.body).toStrictEqual({
+      image_urls: [IMAGE],
+      output_format: "png",
+      prompt: plan.prompt,
+    });
   });
 
   it("prices a per-image call by num_images, projected and measured", () => {
@@ -783,19 +814,23 @@ describe("createMotif plan", () => {
     });
   });
 
-  it("makes a quality mesh on Meshy v7", () => {
+  it("makes a quality mesh on Meshy v7.5", () => {
     const plan = planned("mesh", { image: IMAGE, tier: "quality" });
 
-    expect(plan.model).toBe("meshy-v7");
-    expect(plan.endpoint).toBe("meshy/v7/image-to-3d");
-    expect(plan.body).toStrictEqual({ image_url: IMAGE });
+    expect(plan.model).toBe("meshy-v7.5");
+    expect(plan.endpoint).toBe(FAL_TOOLS["meshy-v7.5"].endpoint);
+    expect(plan.body).toStrictEqual({ image_url: IMAGE, should_remesh: true });
   });
 
-  it("rigs a mesh on Meshy v7 at any tier and prices the rig", () => {
+  it("rigs a mesh on Meshy v7.5 at any tier and prices the rig", () => {
     const plan = planned("mesh", { image: IMAGE, rig: true });
 
-    expect(plan.model).toBe("meshy-v7");
-    expect(plan.body).toStrictEqual({ enable_rigging: true, image_url: IMAGE });
+    expect(plan.model).toBe("meshy-v7.5");
+    expect(plan.body).toStrictEqual({
+      enable_rigging: true,
+      image_url: IMAGE,
+      should_remesh: true,
+    });
     expect(plan.cost.usd).toBeGreaterThan(
       planned("mesh", { image: IMAGE, tier: "quality" }).cost.usd ?? 0
     );
@@ -832,25 +867,41 @@ describe("createMotif plan", () => {
     });
   });
 
-  it("generates and edits on MAI Image 2.5 Pro with one image_url", () => {
+  it("generates and edits on MAI Image 2.7, sized only when asked", () => {
     const plan = planned("generate", {
       aspect: "3:2",
-      model: "mai-image-2.5-pro",
+      model: "mai-image-2.7",
       prompt: "a red chair",
     });
 
-    expect(plan.endpoint).toBe("microsoft/mai-image-2.5-pro");
+    expect(plan.endpoint).toBe("microsoft/mai-image-2.7/text-to-image");
     expect(plan.body).toStrictEqual({
-      aspect_ratio: "3:2",
-      num_images: 1,
+      image_size: { height: 1344, width: 2016 },
       output_format: "png",
       prompt: "a red chair",
     });
 
-    const edit = planned("vary", { image: IMAGE, model: "mai-image-2.5-pro" });
-    expect(edit.endpoint).toBe("microsoft/mai-image-2.5-pro/edit");
-    expect(edit.body).toMatchObject({ image_url: IMAGE });
-    expect(edit.body).not.toHaveProperty("image_urls");
+    const edit = planned("vary", { image: IMAGE, model: "mai-image-2.7" });
+    expect(edit.endpoint).toBe("microsoft/mai-image-2.7/edit");
+    expect(edit.body).toMatchObject({ image_urls: [IMAGE] });
+    expect(edit.body).not.toHaveProperty("image_size");
+  });
+
+  it("prices Seedream 5.5 by the size it makes and the images it edits", () => {
+    const at = (resolution: "1K" | "2K" | "4K") =>
+      planned("generate", { model: "seedream5.5", prompt: "x", resolution })
+        .cost.usd;
+
+    expect(at("1K")).toBeCloseTo(0.03);
+    expect(at("2K")).toBeCloseTo(0.0525);
+    expect(at("4K")).toBeCloseTo(0.1185);
+    expect(
+      planned("vary", {
+        image: IMAGE,
+        model: "seedream5.5",
+        references: [REFERENCE],
+      }).cost.usd
+    ).toBeCloseTo(0.0525 + 2 * 0.012);
   });
 
   it("resolves a transparent generate to Nano Banana 3 with background: transparent", () => {
@@ -903,6 +954,34 @@ describe("createMotif plan", () => {
       prompt: "background, bench, vases",
       resolution: "2K",
     });
+  });
+
+  it("picks a Model that takes described layers, whatever the tier", () => {
+    const names = ["the wall", "the plinth", "the pot"];
+    const plan = planned("layers", { image: IMAGE, layers: names });
+
+    expect(plan.model).toBe("banana3-layers");
+    expect(plan.body).toStrictEqual({ image_url: IMAGE, layers: names });
+  });
+
+  it("refuses described layers fal would refuse, or a Model cannot take", () => {
+    for (const layers of [
+      [],
+      ["wall", "pot"],
+      ["1", "2", "3", "4", "5", "6", "7"],
+      ["wall", " ", "pot"],
+    ]) {
+      expect(refused("layers", { image: IMAGE, layers }).details).toMatchObject(
+        { field: "layers", range: { max: 6, min: 3 } }
+      );
+    }
+    expect(
+      refused("layers", {
+        image: IMAGE,
+        layers: ["wall", "plinth", "pot"],
+        model: "qwen-layered",
+      }).details
+    ).toMatchObject({ field: "layers", model: "qwen-layered" });
   });
 
   it("sends a GPT Image 2.6 edit to /edit with mask_url", () => {
@@ -983,18 +1062,6 @@ describe("createMotif plan", () => {
     expect(
       planned("relight", { image: IMAGE, mood: "dawn" }).cost
     ).toStrictEqual({ basis: "unknown", usd: null });
-  });
-
-  it("projects TeleStyle's megapixel price from sourceSize", () => {
-    const plan = planned("restyle", {
-      image: IMAGE,
-      references: [REFERENCE],
-      sourceSize: { height: 1000, width: 1500 },
-    });
-
-    expect(plan.model).toBe("telestyle-v2");
-    expect(plan.cost.basis).toBe("projected");
-    expect(plan.cost.usd).toBeCloseTo(0.035 * 1.5);
   });
 
   it("sends mesh objects the prompt naming the objects", () => {
@@ -1190,8 +1257,9 @@ describe("createMotif refusals", () => {
 
   it("holds a generation param to the limit the Task option has", () => {
     const aspect = refused("generate", {
-      model: "gpt",
+      model: "ideogram3-transparent",
       params: { aspect_ratio: "21:9" },
+      transparent: true,
       prompt: "x",
     });
     const resolution = refused("generate", {
@@ -1296,7 +1364,7 @@ describe("createMotif refusals", () => {
   it("refuses a generation mask without references", () => {
     const error = refused("generate", {
       mask: "https://example.com/mask.png",
-      model: "gpt",
+      model: "sunburst",
       prompt: "a chair",
     });
 
@@ -1820,7 +1888,7 @@ describe("createMotif run", () => {
   }, 15_000);
 
   it("puts the rigged mesh first when a mesh run rigs", async () => {
-    const endpoint = FAL_TOOLS["meshy-v7"].endpoint;
+    const endpoint = FAL_TOOLS["meshy-v7.5"].endpoint;
     const mesh = "https://fal.media/files/mesh.glb";
     const rigged = "https://fal.media/files/rigged.glb";
     const { fetch } = fakeFetch((call) => {

@@ -45,6 +45,8 @@ export interface VerbDefinition {
   verb: string;
   extension?: string;
   writesFiles?: (mode?: string) => boolean;
+  /** The run returns several files, so without `-o` they get a directory. */
+  writesDirectory?: (mode?: string) => boolean;
   quiet?: boolean;
   /** Extra flags beyond the common set and the modes. */
   options?: (command: Command) => Command;

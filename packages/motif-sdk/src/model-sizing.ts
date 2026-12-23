@@ -21,19 +21,12 @@ import type { CustomImageSize, ModelConfig, Resolution } from "./types";
  * How a Model is sized:
  * - `exact`: Motif asks for an exact width and height from the ratio and tier.
  * - `preset`: a fal named size (about 1024 px on the long edge); no tier.
- * - `fixed`: a few fixed sizes chosen by ratio; no tier.
  * - `model`: Motif sends the ratio and tier and the Model decides the pixels.
  * - `source`: the output keeps the source's size, scaled by the tier where the
  *   endpoint takes one.
  * - `none`: the Model takes no size.
  */
-export type SizingKind =
-  | "exact"
-  | "preset"
-  | "fixed"
-  | "model"
-  | "source"
-  | "none";
+export type SizingKind = "exact" | "preset" | "model" | "source" | "none";
 
 export interface ModelSizing {
   readonly kind: SizingKind;
@@ -43,7 +36,7 @@ export interface ModelSizing {
   readonly defaultResolution?: Resolution;
   /** At ratio 1:1, the size each tier asks for (`exact` Models). */
   readonly tierSizes?: Readonly<Partial<Record<Resolution, CustomImageSize>>>;
-  /** At ratio 1:1, the size asked for with no tier (`preset` and `fixed`). */
+  /** At ratio 1:1, the size asked for with no tier (`preset`). */
   readonly size?: CustomImageSize;
 }
 
@@ -84,10 +77,6 @@ export function generationSizing(id: string, config: ModelConfig): ModelSizing {
       resolutions,
       ...(defaultResolution !== undefined && { defaultResolution }),
     };
-  }
-  if (mode === "gpt_size") {
-    const size = sizeAt();
-    return { kind: "fixed", resolutions, ...(size !== null && { size }) };
   }
   if (!config.supportsResolution) {
     const size = sizeAt();

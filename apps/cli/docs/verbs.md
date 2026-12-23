@@ -108,6 +108,8 @@ Instead: making an image larger (upscale).
 | `--dark`      | Brighten a dark or underexposed photo  |
 | `--colour`    | Colourise a black-and-white photograph |
 
+`--dark` redraws the picture at its own size to brighten it, so check fine detail such as small text.
+
 ```bash
 motif restore old-photo.jpg --scratches --dry-run
 motif restore old-photo.jpg --colour --dry-run
@@ -143,6 +145,8 @@ Instead: a house style kept across images (generate with a look).
 motif restyle photo.jpg --like watercolour.jpg --dry-run
 ```
 
+The reference gives only its medium, line, palette and texture; everything in the source stays where it is. `--tier fast` costs $0.01.
+
 ## segment
 
 `motif segment [what] [image-or-video]` - mask or cut out a named thing in an image or video.
@@ -175,7 +179,7 @@ Instead: pixel masks of a named thing (segment).
 | `--read`           | The transcribed text                                |
 | `--safe`           | Whether the image is safe for work                  |
 
-With a mode flag the only positional is the image. `ask` writes no file and records no history. It is metered by tokens, so `cost` is `null`.
+With a mode flag the only positional is the image. `ask` writes no file and records no history. It is metered by tokens, so the cost shown before a call is an estimate.
 
 ```bash
 motif ask "how many bottles are there?" shelf.jpg --dry-run
@@ -192,13 +196,18 @@ Instead: masking one named thing (segment), or removing the background (cutout).
 | Flag | Does |
 | --- | --- |
 | (none) | Stacked RGBA layers |
+| `--layer <text>` | What one layer holds. Repeat it 3 to 6 times, the background first |
 | `--text` | Separate the text from the artwork, returning the plate and the type as data |
 
-`--tier quality` runs Nano Banana 3 layer decomposition (`banana3-layers`), returning a clean inpainted background plate plus registered transparent RGBA foreground layers (up to 8K). Pass `-o` ending in `/` to keep every layer; a filename keeps only the first.
+Every layer is kept: without `-o` they go in `<source>-layers/` beside the source, and `-o` ending in `/` names another directory. A filename keeps only the first file the Model returned, which may not be the background.
+
+When exactly one layer has no transparency it is the background, so it comes first in `files` as `background.png`, and the rest follow as `layer-1.png`, `layer-2.png` in the order returned. fal does not say which description each of those holds, so look before relying on the order. Layers the Model names itself keep those names.
+
+`--tier quality` runs Nano Banana 3 layer decomposition (`banana3-layers`), returning a clean inpainted background plate plus registered transparent RGBA foreground layers (up to 8K). `--layer` picks it at any tier, as the only Model that takes described layers. Its price isn't known before the call; the result reports what fal charged.
 
 ```bash
 motif layers poster.png -o layers/ --dry-run
-motif layers room.jpg --tier quality -r 2K --prompt "empty room background, bench, vases" -o layers/ --dry-run
+motif layers room.jpg --layer "the empty room" --layer "the bench" --layer "the vases" -r 2K --dry-run
 motif layers label.jpg --text -o layers/ --dry-run
 ```
 

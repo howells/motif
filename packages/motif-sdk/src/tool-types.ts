@@ -17,10 +17,12 @@ export type FalToolPrice =
       /** `usd` is per output image, multiplied by the body's `num_images`. */
       perImage?: true;
       /**
-       * USD added when the request body sets a boolean key true, for options
-       * fal bills on top of the call, such as rigging a mesh.
+       * USD added when the request body sets a key to true or to any text, for
+       * options fal bills on top of the call, such as rigging a mesh.
        */
       extras?: Readonly<Record<string, number>>;
+      /** USD added by a body key's value: `{ texture_resolution: { "8k": 0.2 } }`. */
+      surcharges?: Readonly<Record<string, Readonly<Record<string, number>>>>;
       /**
        * Body keys `usd` is multiplied by: an array by its length, a number by
        * its value, an absent key by 1. Smart Resize bills each target size.
@@ -107,7 +109,6 @@ export interface FalToolConfig {
     | "reframe"
     | "relight"
     | "restoration"
-    | "restyle"
     | "segmentation"
     | "try-on"
     | "upscale"
@@ -120,11 +121,9 @@ export interface FalToolConfig {
   /** `box_prompts` take exactly one box, as fractions (0-1) of the image. */
   fractionBoxes?: true;
   inputField:
-    | "content_image_url"
     | "image_url"
     | "image_urls"
     | "input_image_url"
-    | "input_image_urls"
     | "person_image_url"
     | "video_url";
   inputKind: FalToolInputKind;
@@ -172,10 +171,10 @@ export interface FalToolConfig {
   price: FalToolPrice;
   pricing: string;
   /**
-   * Body key for the one Reference the tool takes beside its Source: the style
-   * a restyle copies, the garment in a try-on. Absent on tools that take none.
+   * Body key for the one Reference the tool takes beside its Source, such as
+   * the garment in a try-on. Absent on tools that take none.
    */
-  referenceField?: "product_image_url" | "style_image_url";
+  referenceField?: "product_image_url";
   /**
    * Segments nothing useful without a prompt or a box: fal falls back to a
    * sample prompt ("wheel", "person"), so the request must name its target.

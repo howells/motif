@@ -22,6 +22,7 @@ export const CARRIED_FIELDS = [
   "image",
   "video",
   "prompt",
+  "layers",
   "mask",
   "markup",
   "references",

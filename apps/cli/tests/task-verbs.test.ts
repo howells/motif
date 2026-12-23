@@ -424,7 +424,7 @@ describe("relight", () => {
 });
 
 describe("restyle", () => {
-  it("sends the source and one --like reference to the style Model", async () => {
+  it("sends the source first and one --like reference second", async () => {
     const home = tempHome();
     writeFileSync(join(home, "gouache.png"), PNG_1X1);
     const result = await runMotifIn(home, [
@@ -444,8 +444,8 @@ describe("restyle", () => {
       task: "restyle",
     });
     const request = asRecord(payload.request);
-    expect(request.content_image_url).toBeTypeOf("string");
-    expect(request.style_image_url).toBeTypeOf("string");
+    expect(request.image_urls).toHaveLength(2);
+    expect(request.prompt).toContain("in the style of the second image");
   });
 
   it("refuses a restyle without --like", async () => {
@@ -669,6 +669,66 @@ describe("argument validation: relight, restyle, mesh", () => {
   });
 });
 
+describe("layers", () => {
+  it("keeps every layer in a directory beside the source without -o", async () => {
+    const home = tempHome();
+    const result = await runMotifIn(home, [
+      "layers",
+      join(home, "in.png"),
+      "--dry-run",
+      "--format",
+      "json",
+    ]);
+
+    expect(result.code, result.stderr).toBe(0);
+    expect(String(parseJson(result.stdout).output)).toMatch(/\/in-layers$/);
+  });
+
+  it("sends each --layer in order to a Model that takes them", async () => {
+    const home = tempHome();
+    const result = await runMotifIn(home, [
+      "layers",
+      join(home, "in.png"),
+      "--layer",
+      "the wall",
+      "--layer",
+      "the plinth",
+      "--layer",
+      "the pot",
+      "--dry-run",
+      "--format",
+      "json",
+    ]);
+
+    expect(result.code, result.stderr).toBe(0);
+    const payload = parseJson(result.stdout);
+    expect(payload.model).toBe("banana3-layers");
+    expect(asRecord(payload.request).layers).toStrictEqual([
+      "the wall",
+      "the plinth",
+      "the pot",
+    ]);
+  });
+
+  it("refuses too few --layer flags before any call", async () => {
+    const home = tempHome();
+    const result = await runMotifIn(home, [
+      "layers",
+      join(home, "in.png"),
+      "--layer",
+      "the wall",
+      "--dry-run",
+      "--format",
+      "json",
+    ]);
+
+    expect(result.code).not.toBe(0);
+    expect(`${result.stdout}${result.stderr}`).toContain(
+      "3 to 6 descriptions, the background first"
+    );
+  });
+});
+
 describe("mesh --objects", () => {
   it("sends the one named object as the prompt", async () => {
     const home = tempHome();
@@ -717,7 +777,7 @@ describe("history references", () => {
         verb: "Restyling",
         writesFiles: true,
       },
-      { cost: { basis: "projected", usd: 0.04 }, model: "telestyle-v2" },
+      { cost: { basis: "projected", usd: 0.04 }, model: "banana3" },
       { aspect: "1:1", path: "room.png", prompt: "", resolution: "1K" },
       { path: "/out/room-restyle.png" }
     );
