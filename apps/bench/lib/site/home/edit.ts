@@ -142,10 +142,10 @@ const restyle = {
   figures: [
     {
       image: {
-        alt: "The sunlit room with its bench, throw and vase redrawn as a loose ink and watercolour sketch.",
-        height: 781,
-        src: "/demo/restyle/interior.jpg",
-        width: 1400,
+        alt: "The sunlit room with its bench, throw and vases redrawn in ink and watercolour.",
+        height: 1116,
+        src: "/demo/restyle/room.jpg",
+        width: 2000,
       },
     },
     {
