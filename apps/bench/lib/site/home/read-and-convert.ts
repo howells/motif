@@ -61,7 +61,7 @@ const LAYERS = {
       image: {
         alt: "A still life pulled apart into three tilted transparent sheets: a plaster wall, a stone plinth and a ribbed pot.",
         height: 1740,
-        src: "/demo/showcase/layers-exploded.png",
+        src: "/demo/showcase/layers-apart.png",
         width: 1506,
       },
     },
