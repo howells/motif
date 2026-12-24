@@ -13,6 +13,7 @@ import { Figure } from "@/components/home/figure";
 import { Film } from "@/components/home/film";
 import { Cell, Grid } from "@/components/home/grid";
 import { imageSizes } from "@/components/home/image-sizes";
+import { Moment } from "@/components/home/moment";
 import { Plate } from "@/components/home/plate";
 import { entryWithId, figureAt } from "@/lib/site/home/lookup";
 import { MAKE } from "@/lib/site/home/make";
@@ -247,7 +248,7 @@ function FilmFromAStill() {
 }
 
 /** One travertine tile laid four times across the screen, edge to edge; two
- * by two on the phone. The first copy carries the description; the others
+ * by two on the phone. They start apart and close up. The first copy carries the description; the others
  * repeat it and are hidden from screen readers. */
 function SeamlessTextures() {
   const item = entryWithId(MAKE, "seamless-textures");
@@ -255,19 +256,17 @@ function SeamlessTextures() {
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={item.id}>
       <Grid>
-        <Cell
-          className="grid grid-cols-2 lg:grid-cols-4"
-          desk="bleed"
-          phone="bleed"
-        >
-          {[0, 1, 2, 3].map((copy) => (
-            <Plate
-              crop={{ phoneRatio: "195 / 196", ratio: "1 / 1" }}
-              image={copy === 0 ? image : { ...image, alt: "" }}
-              key={copy}
-              sizes={imageSizes(25, 50)}
-            />
-          ))}
+        <Cell desk="bleed" phone="bleed">
+          <Moment className="grid grid-cols-2 lg:grid-cols-4" kind="join">
+            {[0, 1, 2, 3].map((copy) => (
+              <Plate
+                crop={{ phoneRatio: "195 / 196", ratio: "1 / 1" }}
+                image={copy === 0 ? image : { ...image, alt: "" }}
+                key={copy}
+                sizes={imageSizes(25, 50)}
+              />
+            ))}
+          </Moment>
         </Cell>
       </Grid>
       <WideWords entry={item} />

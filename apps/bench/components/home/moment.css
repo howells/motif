@@ -1,0 +1,245 @@
+/* ── Moments ──────────────────────────────────────────────────────────
+   Pictures that show their own edit happening, once, as the reader reaches
+   them (moment.tsx). Each rule gives the finished state first; `held` is the
+   start and `play` the way from one to the other. A moment with no
+   `data-moment` is finished: no script, reduced motion, or already on screen.
+
+   They are slower than interface motion because the motion is the content:
+   the reader is watching the edit. Each waits a beat first, so the start is
+   seen before it changes. */
+
+/* The picture before the edit, laid exactly over the result. It takes no
+   space and loads nothing until its moment is held. */
+.home-before {
+  display: none;
+  inset: 0;
+  position: absolute;
+}
+
+[data-moment] > .home-before {
+  display: block;
+}
+
+/* Remove an object: the two pictures differ only where the object stood, so
+   fading one off the other takes away the object and nothing else. */
+[data-kind="dissolve"] > .home-before {
+  opacity: 0;
+}
+
+[data-kind="dissolve"][data-moment="held"] > .home-before {
+  opacity: 1;
+}
+
+[data-kind="dissolve"][data-moment="play"] > .home-before {
+  transition: opacity 1200ms ease 700ms;
+}
+
+/* Extend the frame: the plate opens from the band the original photo fills,
+   the same band the dashed outline marks (edit.css). The plate is clipped, not
+   the moment, so the whole of the moment still counts as on screen. */
+[data-kind="extend"] {
+  --band: calc(80 / 352 * 100%);
+}
+
+@media (width >= 64rem) {
+  [data-kind="extend"] {
+    --band: calc(166 / 760 * 100%);
+  }
+}
+
+[data-kind="extend"] > .home-plate {
+  clip-path: inset(0);
+}
+
+[data-kind="extend"][data-moment="held"] > .home-plate {
+  clip-path: inset(var(--band) 0);
+}
+
+[data-kind="extend"][data-moment="play"] > .home-plate {
+  transition: clip-path 1400ms var(--home-ease-in-out) 500ms;
+}
+
+/* A picture split down the middle: it starts as the before, edge to edge, and
+   the seam runs in from the right to where the picture is split. The seam
+   covers the one in the picture. */
+[data-kind="sweep"] > .home-before {
+  clip-path: inset(0 50% 0 0);
+}
+
+[data-kind="sweep"][data-moment]::after {
+  background: linear-gradient(#fff, #fff) center / 3px 100% no-repeat;
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+[data-kind="sweep"][data-moment="held"] > .home-before {
+  clip-path: inset(0);
+}
+
+[data-kind="sweep"][data-moment="held"]::after {
+  transform: translateX(calc(50% + 3px));
+}
+
+[data-kind="sweep"][data-moment="play"] > .home-before {
+  transition: clip-path 1800ms var(--home-ease-in-out) 500ms;
+}
+
+[data-kind="sweep"][data-moment="play"]::after {
+  transition: transform 1800ms var(--home-ease-in-out) 500ms;
+}
+
+/* Match the style: the drawing runs across the photo from the left, behind a
+   wide soft edge, like a wash. The mask is three pictures wide: clear, the
+   edge, then solid. */
+[data-kind="redraw"] > .home-before {
+  mask-image: linear-gradient(100deg, transparent 38%, #000 62%);
+  mask-position: 0 0;
+  mask-repeat: no-repeat;
+  mask-size: 300% 100%;
+}
+
+[data-kind="redraw"][data-moment="held"] > .home-before {
+  mask-position: 100% 0;
+}
+
+[data-kind="redraw"][data-moment="play"] > .home-before {
+  transition: mask-position 2400ms var(--home-ease-in-out) 500ms;
+}
+
+/* Seamless textures: the tiles start apart, so their edges are seen, and
+   close until they aren't. Two by two on a phone, four across on desktop. */
+[data-kind="join"] {
+  --apart: 12px;
+}
+
+[data-kind="join"][data-moment="held"] > :nth-child(odd) {
+  --x: calc(var(--apart) / -2);
+}
+
+[data-kind="join"][data-moment="held"] > :nth-child(even) {
+  --x: calc(var(--apart) / 2);
+}
+
+[data-kind="join"][data-moment="held"] > * {
+  transform: translate(var(--x), var(--y));
+}
+
+[data-kind="join"][data-moment="held"] > :nth-child(-n + 2) {
+  --y: calc(var(--apart) / -2);
+}
+
+[data-kind="join"][data-moment="held"] > :nth-child(n + 3) {
+  --y: calc(var(--apart) / 2);
+}
+
+@media (width >= 64rem) {
+  [data-kind="join"] {
+    --apart: 40px;
+  }
+
+  [data-kind="join"][data-moment="held"] > :nth-child(n) {
+    --y: 0;
+  }
+
+  [data-kind="join"][data-moment="held"] > :nth-child(1) {
+    --x: calc(var(--apart) * -1.5);
+  }
+
+  [data-kind="join"][data-moment="held"] > :nth-child(2) {
+    --x: calc(var(--apart) * -0.5);
+  }
+
+  [data-kind="join"][data-moment="held"] > :nth-child(3) {
+    --x: calc(var(--apart) * 0.5);
+  }
+
+  [data-kind="join"][data-moment="held"] > :nth-child(4) {
+    --x: calc(var(--apart) * 1.5);
+  }
+}
+
+[data-kind="join"][data-moment="play"] > * {
+  transition: transform 1200ms var(--home-ease-in-out) 400ms;
+}
+
+/* ── Layers ───────────────────────────────────────────────────────────
+   Three tilted sheets, each a square picture of its layer, on a box of 1004
+   by 1160. Together they make the photo; the moment starts them stacked where
+   the middle one sits and lifts the other two away from it. */
+.home-layers {
+  aspect-ratio: 1004 / 1160;
+  position: relative;
+}
+
+.home-sheet {
+  /* The tilted sheet's four corners inside its square. */
+  --sheet: polygon(24.87% 0, 100% 13.99%, 75.13% 100%, 0 86.01%);
+
+  aspect-ratio: 1;
+  inline-size: calc(579 / 1004 * 100%);
+  position: absolute;
+}
+
+.home-sheet:nth-child(1) {
+  inset: calc(1 / 1160 * 100%) auto auto calc(1 / 1004 * 100%);
+}
+
+.home-sheet:nth-child(2) {
+  inset: calc(241 / 1160 * 100%) auto auto calc(172 / 1004 * 100%);
+}
+
+.home-sheet:nth-child(3) {
+  inset: calc(580 / 1160 * 100%) auto auto calc(424 / 1004 * 100%);
+}
+
+/* The film each layer is laid on, faintly lighter than the ground. */
+.home-sheet::before {
+  background: rgb(250 249 247 / 25%);
+  clip-path: var(--sheet);
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.home-sheet > img {
+  block-size: 100%;
+  clip-path: var(--sheet);
+  inline-size: 100%;
+  inset: 0;
+  position: absolute;
+}
+
+.home-sheet > svg {
+  fill: none;
+  inset: 0;
+  overflow: visible;
+  position: absolute;
+  stroke: #c9c3bb;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+[data-kind="lift"][data-moment="held"] > .home-sheet:nth-child(1) {
+  transform: translate(calc(171 / 579 * 100%), calc(240 / 579 * 100%));
+}
+
+[data-kind="lift"][data-moment="held"] > .home-sheet:nth-child(3) {
+  transform: translate(calc(-252 / 579 * 100%), calc(-339 / 579 * 100%));
+}
+
+[data-kind="lift"][data-moment="held"] > .home-sheet::before,
+[data-kind="lift"][data-moment="held"] > .home-sheet > svg {
+  opacity: 0;
+}
+
+[data-kind="lift"][data-moment="play"] > .home-sheet {
+  transition: transform 1800ms var(--home-ease-in-out) 700ms;
+}
+
+/* The outlines show first, so the photo is seen to be three sheets before
+   they part. */
+[data-kind="lift"][data-moment="play"] > .home-sheet::before,
+[data-kind="lift"][data-moment="play"] > .home-sheet > svg {
+  transition: opacity 600ms ease 500ms;
+}

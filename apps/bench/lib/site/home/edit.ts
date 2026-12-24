@@ -114,6 +114,12 @@ const relight = {
   command: taskCommand("relight", "motif relight"),
   figures: [
     {
+      before: {
+        alt: "The whole kitchen in flat daylight.",
+        height: 900,
+        src: "/demo/relight/day.jpg",
+        width: 1600,
+      },
       image: {
         alt: "A farmhouse kitchen with a pine dresser, a scrubbed table and chairs by a sash window, split down the middle: flat daylight on the left, warm evening light on the right.",
         height: 900,
@@ -121,6 +127,12 @@ const relight = {
         width: 1600,
       },
       phone: {
+        before: {
+          alt: "The whole kitchen in flat daylight.",
+          height: 900,
+          src: "/demo/relight/day-square.jpg",
+          width: 900,
+        },
         image: {
           alt: "A farmhouse kitchen with a pine dresser, a scrubbed table and chairs by a sash window, split down the middle: flat daylight on the left, warm evening light on the right.",
           height: 900,
@@ -212,6 +224,12 @@ const restore = {
   command: taskCommand("restore", "motif restore"),
   figures: [
     {
+      before: {
+        alt: "The whole photo, blurred and faded.",
+        height: 678,
+        src: "/demo/restore/damaged-crop.jpg",
+        width: 1024,
+      },
       image: {
         alt: "A sage glazed jug and a folded linen cloth on a plaster shelf, split down the middle: blurred and faded on the left, sharp and clear on the right.",
         height: 678,

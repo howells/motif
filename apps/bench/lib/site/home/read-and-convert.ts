@@ -56,13 +56,31 @@ const LAYERS = {
   headline: "Split a picture into layers.",
   body: "The wall, the plinth and the pot each become a separate transparent layer you can move or replace.",
   command: taskCommand("layers", "motif layers"),
+  // Back to front. Each is its layer alone, on a square the size of the
+  // tilted sheet it is drawn on.
   figures: [
     {
       image: {
-        alt: "A still life pulled apart into three tilted transparent sheets: a plaster wall, a stone plinth and a ribbed pot.",
-        height: 1740,
-        src: "/demo/showcase/layers-apart.png",
-        width: 1506,
+        alt: "A still life pulled apart into three tilted sheets. The first holds the plaster wall behind it.",
+        height: 869,
+        src: "/demo/layers/sheet-wall.png",
+        width: 869,
+      },
+    },
+    {
+      image: {
+        alt: "The second sheet, transparent, holds the stone plinth.",
+        height: 869,
+        src: "/demo/layers/sheet-plinth.png",
+        width: 869,
+      },
+    },
+    {
+      image: {
+        alt: "The third sheet, transparent, holds the ribbed pot that stood on the plinth.",
+        height: 869,
+        src: "/demo/layers/sheet-pot.png",
+        width: 869,
       },
     },
   ],

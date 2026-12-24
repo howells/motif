@@ -6,13 +6,15 @@ import { FadeImage } from "@/components/home/fade-image";
 import { Figure, Responsive } from "@/components/home/figure";
 import { Cell, Grid } from "@/components/home/grid";
 import { imageSizes } from "@/components/home/image-sizes";
+import { Moment } from "@/components/home/moment";
 import type { Crop } from "@/components/home/plate";
 import { Plate } from "@/components/home/plate";
 import { EDIT } from "@/lib/site/home/edit";
 import { entryWithId, figureAt } from "@/lib/site/home/lookup";
 import type { Figure as FigureContent } from "@/lib/site/home/types";
 
-/** One picture split down the middle, each half named beneath it. */
+/** One picture split down the middle, each half named beneath it. The seam
+ * runs in from the right as the reader reaches it. */
 function Split({
   crop,
   figure,
@@ -27,9 +29,12 @@ function Split({
   return (
     <figure>
       <Plate
+        before={figure.before}
         crop={crop}
         image={figure.image}
+        moment="sweep"
         phone={figure.phone?.image}
+        phoneBefore={figure.phone?.before}
         sizes={sizes}
       />
       <figcaption className="home-text text-muted grid grid-cols-2 gap-x-(--home-gutter) pt-(--home-caption-gap)">
@@ -41,9 +46,14 @@ function Split({
 }
 
 /** Small Before high on the left with the words under it, large After
- * lower on the right: a deliberate stagger, not a shared bottom edge. */
+ * lower on the right: a deliberate stagger, not a shared bottom edge. After
+ * opens as Before, and the object goes. */
 function Erase() {
   const erase = entryWithId(EDIT, "remove-an-object");
+  const after = {
+    ...figureAt(erase, 1),
+    before: figureAt(erase, 0).image,
+  };
   return (
     <article id={erase.id}>
       <Grid className="home-edit-erase items-start">
@@ -60,7 +70,8 @@ function Erase() {
         >
           <Figure
             crop={{ phoneRatio: "350 / 200", ratio: "872 / 488" }}
-            figure={figureAt(erase, 1)}
+            figure={after}
+            moment="dissolve"
             sizes={imageSizes(61, 90)}
           />
         </Cell>
@@ -110,18 +121,20 @@ function Cutout() {
 }
 
 /** The square result with the wide original outlined on it, the words
- * beside it on their foot. */
+ * beside it on their foot. The frame opens from the outline to the square. */
 function Reframe() {
   const reframe = entryWithId(EDIT, "extend-the-frame");
   return (
     <article id={reframe.id}>
       <Grid row>
         <Cell className="home-edit-frame" desk={{ span: 7, start: 1 }}>
-          <Plate
-            crop={{ phoneRatio: "350 / 352", ratio: "1 / 1" }}
-            image={figureAt(reframe, 0).image}
-            sizes={imageSizes(53, 90)}
-          />
+          <Moment kind="extend">
+            <Plate
+              crop={{ phoneRatio: "350 / 352", ratio: "1 / 1" }}
+              image={figureAt(reframe, 0).image}
+              sizes={imageSizes(53, 90)}
+            />
+          </Moment>
           <div className="home-edit-original">
             <p className="home-text">
               <Responsive
@@ -194,7 +207,8 @@ function Relight() {
 const RESTYLE_SOURCE: Crop = { phoneRatio: "168 / 96", ratio: "424 / 208" };
 
 /** The restyled picture large, with your photo and the reference stacked
- * beside it; its foot meets the reference's. On a phone the two sit side by
+ * beside it; its foot meets the reference's. It starts as your photo and is
+ * redrawn. On a phone the two sit side by
  * side under it. */
 function Restyle() {
   const restyle = entryWithId(EDIT, "match-the-style");
@@ -203,8 +217,10 @@ function Restyle() {
       <Grid className="home-edit-restyle gap-y-6">
         <Cell className="home-edit-fill" desk={{ span: 8, start: 1 }}>
           <Plate
+            before={figureAt(restyle, 1).image}
             crop={{ phoneRatio: "350 / 200", ratio: "872 / 472" }}
             image={figureAt(restyle, 0).image}
+            moment="redraw"
             sizes={imageSizes(61, 90)}
           />
         </Cell>

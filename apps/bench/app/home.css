@@ -33,6 +33,10 @@
   --home-caption-gap: 8px;
   --home-rule-gap: 23px;
 
+  /* Motion: things arriving, and things moving from one place to another. */
+  --home-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --home-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
   background: var(--ground);
   color: var(--ink);
   /* Links show their own pressed state below. */
@@ -222,8 +226,8 @@
    Hiding is instant; a cached picture is never hidden, so never animates. */
 .home-fade {
   transition:
-    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
-    scale 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 700ms var(--home-ease-out),
+    scale 900ms var(--home-ease-out);
 }
 
 .home-fade[data-loading] {

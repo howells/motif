@@ -1,7 +1,11 @@
+import { getImageProps } from "next/image";
+
 import { ChapterSection, WideWords, Words } from "@/components/home/chapter";
+import { FadeImage } from "@/components/home/fade-image";
 import { Figure } from "@/components/home/figure";
 import { Cell, Grid } from "@/components/home/grid";
 import { imageSizes } from "@/components/home/image-sizes";
+import { Moment } from "@/components/home/moment";
 import { entryWithId, figureAt } from "@/lib/site/home/lookup";
 import { READ_AND_CONVERT } from "@/lib/site/home/read-and-convert";
 
@@ -61,20 +65,32 @@ function Segment() {
   );
 }
 
-/** Indented by a column on both boards, the exploded layers with the words
- * beside them on desktop and below them on a phone. */
+/** The outline of a tilted sheet, on a square of 579. */
+const SHEET = "144,0 579,81 435,579 0,498";
+
+/** Indented by a column on both boards, the photo lifted apart into its
+ * layers, with the words beside them on desktop and below them on a phone. */
 function Layers() {
   const layers = entryWithId(READ_AND_CONVERT, "layers");
   return (
     <article id={layers.id}>
       <Grid className="items-start gap-y-4">
-        <Figure
-          crop={{ ratio: "1004 / 1160" }}
-          desk={{ span: 6, start: 2 }}
-          figure={figureAt(layers, 0)}
-          phone={{ span: 3, start: 2 }}
-          sizes={imageSizes(45, 75)}
-        />
+        <Cell desk={{ span: 6, start: 2 }} phone={{ span: 3, start: 2 }}>
+          <Moment className="home-layers" kind="lift">
+            {layers.figures.map(({ image }) => (
+              <div className="home-sheet" key={image.src}>
+                <FadeImage
+                  {...getImageProps({ ...image, sizes: imageSizes(26, 43) })
+                    .props}
+                  alt={image.alt}
+                />
+                <svg aria-hidden="true" viewBox="0 0 579 579">
+                  <polygon points={SHEET} />
+                </svg>
+              </div>
+            ))}
+          </Moment>
+        </Cell>
         <Cell
           className="lg:pt-24"
           desk={{ span: 3, start: 9 }}

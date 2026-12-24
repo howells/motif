@@ -1,0 +1,63 @@
+/* ── The opening ──────────────────────────────────────────────────────
+   Seen once per visit: the wordmark's letters rise into its line, the words
+   beside it follow, and the still life settles from a touch larger. The
+   picture is never hidden, so the largest thing on the page paints as soon as
+   it arrives. */
+
+/* The letters rise from behind the foot of the line. The clip leaves room
+   above and beside it for the parts of a letter that overhang. */
+.home-letters {
+  clip-path: inset(-0.2em -0.2em -0.04em);
+  display: inline-block;
+}
+
+.home-letters > span {
+  display: inline-block;
+}
+
+/* Letters in boxes of their own lose the face's kerning. Of the wordmark's
+   pairs only "ti" has any, so it is put back by hand. */
+.home-letters > :nth-child(4) {
+  margin-inline-start: -0.0205em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-letters > span {
+    animation: home-letter 1000ms var(--home-ease-out) backwards;
+    animation-delay: calc(var(--i) * 70ms);
+  }
+
+  .home-hero-words {
+    animation: home-words 700ms var(--home-ease-out) 450ms backwards;
+  }
+
+  .home-hero .home-plate > :is(.home-placeholder, img, picture) {
+    animation: home-settle 1800ms var(--home-ease-out) backwards;
+  }
+}
+
+@keyframes home-letter {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+@keyframes home-words {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* `transform`, not `scale`: the placeholder already sets `scale`. A picture
+   inside `<picture>` needs a box of its own to be scaled. */
+@keyframes home-settle {
+  from {
+    transform: scale(1.08);
+  }
+}
+
+.home-hero .home-plate > picture {
+  inset: 0;
+  position: absolute;
+}

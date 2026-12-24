@@ -1,3 +1,4 @@
+import type { MomentKind } from "@/components/home/moment";
 import type { Crop } from "@/components/home/plate";
 import { Plate } from "@/components/home/plate";
 import type { Span } from "@/components/home/span";
@@ -28,13 +29,15 @@ export function Responsive({
  * `<Grid row>` the picture sits on the row's image line and the caption on
  * the line beneath, so captions never move where the pictures end.
  * `className` styles the figure's own box: its order, a deliberate stagger or
- * mat, or the space after it where a phone row wraps. */
+ * mat, or the space after it where a phone row wraps. A `moment` plays from
+ * the figure's `before`. */
 export function Figure({
   className,
   crop,
   desk,
   eager,
   figure,
+  moment,
   phone,
   sizes,
 }: {
@@ -43,6 +46,7 @@ export function Figure({
   readonly desk?: Span;
   readonly eager?: boolean;
   readonly figure: FigureContent;
+  readonly moment?: MomentKind;
   readonly phone?: Span;
   readonly sizes: string;
 }) {
@@ -52,10 +56,13 @@ export function Figure({
       style={spanStyle(desk, phone)}
     >
       <Plate
+        before={figure.before}
         crop={crop}
         eager={eager}
         image={figure.image}
+        moment={moment}
         phone={figure.phone?.image}
+        phoneBefore={figure.phone?.before}
         sizes={sizes}
       />
       {figure.caption === undefined ? null : (

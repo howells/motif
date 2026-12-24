@@ -1,6 +1,8 @@
 import { getImageProps } from "next/image";
 
 import { FadeImage } from "@/components/home/fade-image";
+import type { MomentKind } from "@/components/home/moment";
+import { Moment } from "@/components/home/moment";
 import type { CustomProperties } from "@/components/home/span";
 import { placeholderOf } from "@/lib/site/home/placeholders";
 import type { ImageRef } from "@/lib/site/home/types";
@@ -44,24 +46,17 @@ function plateStyle(
   return style;
 }
 
-/** A picture in a box of a fixed ratio, served through Next's image
- * pipeline. The box shows the picture blurred until it loads, then the
- * picture fades in over the blur and settles. Lazy unless `eager`, which is
- * for the first screen only and never waits to fade. With a `phone` image
- * the phone gets that file instead (art direction): the browser fetches one
- * of the two, never both. */
-export function Plate({
-  crop,
+/** One picture, or two where the phone has its own (art direction): the
+ * browser fetches one of them, never both. */
+function Picture({
   eager,
   image,
   phone,
   sizes,
 }: {
-  readonly crop: Crop;
   readonly eager?: boolean;
   readonly image: ImageRef;
   readonly phone?: ImageRef;
-  /** The `sizes` attribute for both files; build it with `imageSizes`. */
   readonly sizes: string;
 }) {
   const { props } = getImageProps({
@@ -77,21 +72,77 @@ export function Plate({
     ) : (
       <FadeImage {...props} alt={props.alt} />
     );
+  if (phone === undefined) {
+    return img;
+  }
   return (
-    <div className="home-plate" style={plateStyle(crop, image, phone)}>
+    <picture>
+      <source
+        media="(width >= 64rem)"
+        sizes={sizes}
+        srcSet={getImageProps({ ...image, sizes }).props.srcSet}
+      />
+      {img}
+    </picture>
+  );
+}
+
+/** The picture before the edit has nothing to add to the result's own
+ * description. */
+function silent(image: ImageRef): ImageRef {
+  return { ...image, alt: "" };
+}
+
+/** A picture in a box of a fixed ratio, served through Next's image
+ * pipeline. The box shows the picture blurred until it loads, then the
+ * picture fades in over the blur and settles. Lazy unless `eager`, which is
+ * for the first screen only and never waits to fade. With a `phone` image
+ * the phone gets that file instead. With a `moment` the plate shows its edit
+ * happening as the reader reaches it, starting from the `before` picture
+ * where the moment needs one. */
+export function Plate({
+  before,
+  crop,
+  eager,
+  image,
+  moment,
+  phone,
+  phoneBefore,
+  sizes,
+}: {
+  readonly before?: ImageRef;
+  readonly crop: Crop;
+  readonly eager?: boolean;
+  readonly image: ImageRef;
+  readonly moment?: MomentKind;
+  readonly phone?: ImageRef;
+  readonly phoneBefore?: ImageRef;
+  /** The `sizes` attribute for every file; build it with `imageSizes`. */
+  readonly sizes: string;
+}) {
+  const style = plateStyle(crop, image, phone);
+  const contents = (
+    <>
       <div aria-hidden="true" className="home-placeholder" />
-      {phone === undefined ? (
-        img
-      ) : (
-        <picture>
-          <source
-            media="(width >= 64rem)"
+      <Picture eager={eager} image={image} phone={phone} sizes={sizes} />
+      {before === undefined ? null : (
+        <div aria-hidden="true" className="home-before">
+          <Picture
+            image={silent(before)}
+            phone={phoneBefore === undefined ? undefined : silent(phoneBefore)}
             sizes={sizes}
-            srcSet={getImageProps({ ...image, sizes }).props.srcSet}
           />
-          {img}
-        </picture>
+        </div>
       )}
+    </>
+  );
+  return moment === undefined ? (
+    <div className="home-plate" style={style}>
+      {contents}
     </div>
+  ) : (
+    <Moment className="home-plate" kind={moment} style={style}>
+      {contents}
+    </Moment>
   );
 }

@@ -30,6 +30,9 @@ export interface Link {
 /** One picture and the words that hang below it. `phone` swaps the picture or
  * the caption where the phone board shows a different one. */
 export interface Figure {
+  /** The same picture before the edit, at the same crop: the page shows it
+   * first and lets the edit happen over it. */
+  readonly before?: ImageRef;
   readonly caption?: string;
   /** A film the picture is the poster for, played in its place on request.
    * `play` names the play button for screen readers. */
@@ -40,6 +43,7 @@ export interface Figure {
   };
   readonly image: ImageRef;
   readonly phone?: {
+    readonly before?: ImageRef;
     readonly caption?: string;
     readonly image?: ImageRef;
   };
