@@ -132,7 +132,7 @@ export const MOOD_PLATES: readonly MoodPlate[] = [
     mood: "window",
     label: "Window",
     image: {
-      alt: "A farmhouse kitchen with a scrubbed pine table, lit softly from a window",
+      alt: "A kitchen with a veined marble island and dark oak cupboards, lit softly from a window",
       height: 768,
       src: "/demo/moods/window.jpg",
       width: 1024,
@@ -142,7 +142,7 @@ export const MOOD_PLATES: readonly MoodPlate[] = [
     mood: "dawn",
     label: "Dawn",
     image: {
-      alt: "The same kitchen at dawn, cool light through a tall glazed door",
+      alt: "The same kitchen at dawn, pale light through a tall glazed door",
       height: 768,
       src: "/demo/moods/dawn.jpg",
       width: 1024,
@@ -152,7 +152,7 @@ export const MOOD_PLATES: readonly MoodPlate[] = [
     mood: "raking",
     label: "Raking sun",
     image: {
-      alt: "The same kitchen with low sun raking across the table and floorboards",
+      alt: "The same kitchen with low sun raking across the island and the herringbone floor",
       height: 768,
       src: "/demo/moods/raking.jpg",
       width: 1024,
@@ -162,7 +162,7 @@ export const MOOD_PLATES: readonly MoodPlate[] = [
     mood: "overcast",
     label: "Overcast",
     image: {
-      alt: "The same kitchen in grey light from a rainy window",
+      alt: "The same kitchen in soft grey light from a garden door",
       height: 768,
       src: "/demo/moods/overcast.jpg",
       width: 1024,
@@ -182,7 +182,7 @@ export const MOOD_PLATES: readonly MoodPlate[] = [
     mood: "nocturne",
     label: "Nocturne",
     image: {
-      alt: "The same kitchen at night, lit by one wall lamp and candles",
+      alt: "The same kitchen at night, lit by one pendant lamp and a candle",
       height: 768,
       src: "/demo/moods/nocturne.jpg",
       width: 1024,

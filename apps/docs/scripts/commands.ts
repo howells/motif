@@ -233,12 +233,15 @@ export const GROUPS: readonly GroupSpec[] = [
       },
       {
         example: {
-          args: 'motif relight kitchen.jpg "even overcast light"',
-          inputs: { "kitchen.jpg": "kitchen.jpg" },
-          note: "The same kitchen, lit evenly instead of by one hard window.",
+          args: 'motif relight living-room.jpg "early evening, the lamp on and glowing warm, blue dusk outside"',
+          inputs: { "living-room.jpg": "living-room.jpg" },
+          note: "The same room at dusk, with the lamp on. Nothing in it moves.",
           pictures: [
-            before("kitchen.jpg", "A kitchen lit by hard window light"),
-            after("relit.jpg", "The same kitchen in even overcast light"),
+            before(
+              "living-room.jpg",
+              "A panelled living room in flat daylight"
+            ),
+            after("relit.jpg", "The same living room at dusk, lit by its lamp"),
           ],
         },
         headline: "Relight a photo",

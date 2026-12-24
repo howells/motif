@@ -115,26 +115,26 @@ const relight = {
   figures: [
     {
       before: {
-        alt: "The whole kitchen in flat daylight.",
+        alt: "The whole living room in flat daylight.",
         height: 900,
         src: "/demo/relight/day.jpg",
         width: 1600,
       },
       image: {
-        alt: "A farmhouse kitchen with a pine dresser, a scrubbed table and chairs by a sash window, split down the middle: flat daylight on the left, warm evening light on the right.",
+        alt: "A panelled living room with a curved cream sofa, a marble table and cane chairs by tall windows, split down the middle: flat daylight on the left, lamplight and blue dusk on the right.",
         height: 900,
         src: "/demo/showcase/light-split.jpg",
         width: 1600,
       },
       phone: {
         before: {
-          alt: "The whole kitchen in flat daylight.",
+          alt: "The whole living room in flat daylight.",
           height: 900,
           src: "/demo/relight/day-square.jpg",
           width: 900,
         },
         image: {
-          alt: "A farmhouse kitchen with a pine dresser, a scrubbed table and chairs by a sash window, split down the middle: flat daylight on the left, warm evening light on the right.",
+          alt: "A panelled living room with a curved cream sofa, a marble table and cane chairs by tall windows, split down the middle: flat daylight on the left, lamplight and blue dusk on the right.",
           height: 900,
           src: "/demo/showcase/light-split-square.jpg",
           width: 900,
