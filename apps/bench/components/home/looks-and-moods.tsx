@@ -9,9 +9,17 @@ import {
   LOOKS_AND_MOODS,
 } from "@/lib/site/home/looks-and-moods";
 import { entryWithId } from "@/lib/site/home/lookup";
+import type { ImageRef } from "@/lib/site/home/types";
 
-/** The nine Looks as a strip of tall plates that runs off the right edge and
- * scrolls sideways, then the six Moods of one kitchen, three to a row (two
+/** A strip picture is as wide as its shape makes it at the strip's height:
+ * the `vw` heights in looks-and-moods.css. */
+function stripSizes({ height, width }: ImageRef): string {
+  const shape = width / height;
+  return imageSizes(Math.ceil(27.2 * shape), Math.ceil(53.3 * shape));
+}
+
+/** The nine Looks as a strip, each picture whole and all one height, that runs
+ * off the right edge and scrolls sideways, then the six Moods of one kitchen, three to a row (two
  * on a phone), then four Shot and Lens plates of one potter, four across (two
  * by two on a phone). The rows sit a chapter head's distance apart. */
 export function LooksAndMoods() {
@@ -32,10 +40,12 @@ export function LooksAndMoods() {
               >
                 {looks.figures.map((figure) => (
                   <Figure
-                    crop={{ phoneRatio: "168 / 208", ratio: "312 / 392" }}
+                    crop={{
+                      ratio: `${String(figure.image.width)} / ${String(figure.image.height)}`,
+                    }}
                     figure={figure}
                     key={figure.image.src}
-                    sizes={imageSizes(22, 44)}
+                    sizes={stripSizes(figure.image)}
                   />
                 ))}
               </section>

@@ -80,13 +80,13 @@ function FromYourPhotos() {
               <EntryBody entry={item} />
             </div>
           </div>
-          <div className="grid grid-cols-4 gap-(--home-gutter) max-lg:order-first lg:grid-cols-2">
+          <div className="grid grid-cols-2 gap-(--home-gutter) max-lg:order-first">
             {references.map((reference) => (
               <Plate
-                crop={{ phoneRatio: "77 / 80", ratio: "312 / 224" }}
+                crop={{ ratio: "312 / 224" }}
                 image={reference.image}
                 key={reference.image.src}
-                sizes={imageSizes(22, 20)}
+                sizes={imageSizes(22, 43)}
               />
             ))}
           </div>
@@ -112,7 +112,7 @@ function Variations() {
         </Cell>
         <Figure
           className="max-lg:order-first max-lg:mb-6"
-          crop={{ phoneRatio: "168 / 208", ratio: "200 / 256" }}
+          crop={{ phoneRatio: "168 / 208", ratio: "4 / 5" }}
           desk={{ span: 2, start: 5 }}
           figure={figureAt(item, 0)}
           phone={{ span: 2, start: 1 }}
@@ -120,7 +120,7 @@ function Variations() {
         />
         <Figure
           className="max-lg:order-first max-lg:mb-6"
-          crop={{ phoneRatio: "168 / 208", ratio: "312 / 416" }}
+          crop={{ phoneRatio: "168 / 208", ratio: "4 / 5" }}
           desk={{ span: 3, start: 7 }}
           figure={figureAt(item, 1)}
           phone={{ span: 2, start: 3 }}
@@ -128,7 +128,7 @@ function Variations() {
         />
         <Figure
           className="max-lg:order-first max-lg:mb-4"
-          crop={{ phoneRatio: "168 / 208", ratio: "312 / 416" }}
+          crop={{ phoneRatio: "168 / 208", ratio: "4 / 5" }}
           desk={{ span: 3, start: 10 }}
           figure={figureAt(item, 2)}
           phone={{ span: 2, start: 3 }}
@@ -151,7 +151,7 @@ function MatchingSet() {
         {item.figures.map((frame, index) => (
           <Figure
             className={onPhone.includes(index) ? "" : "max-lg:hidden"}
-            crop={{ phoneRatio: "168 / 208", ratio: "200 / 256" }}
+            crop={{ ratio: "1 / 1" }}
             desk={{ span: 2, start: 1 + index * 2 }}
             figure={frame}
             key={frame.image.src}
@@ -229,11 +229,7 @@ function FilmFromAStill() {
         <Cell desk={{ span: 8, start: 5 }}>
           <Film film={film}>
             <Plate
-              crop={{
-                phonePosition: "59% 50%",
-                phoneRatio: "350 / 440",
-                ratio: "872 / 616",
-              }}
+              crop={{ phoneRatio: "4 / 3", ratio: "872 / 616" }}
               image={poster.image}
               sizes={imageSizes(61, 90)}
             />

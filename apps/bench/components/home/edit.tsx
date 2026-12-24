@@ -91,28 +91,24 @@ function Cutout() {
     <article id={cutout.id}>
       <Grid row>
         <Figure
-          crop={{ phoneRatio: "77 / 168", ratio: "200 / 440" }}
-          desk={{ span: 2, start: 4 }}
+          crop={{ phoneRatio: "259 / 336", ratio: "4 / 5" }}
+          desk={{ span: 3, start: 3 }}
           figure={figureAt(cutout, 0)}
-          phone={{ span: 1, start: 1 }}
-          sizes={imageSizes(14, 20)}
+          phone={{ span: 2, start: 1 }}
+          sizes={imageSizes(22, 43)}
         />
         <Cell
           className="home-edit-backdrop"
           desk={{ span: 4, start: 6 }}
-          phone={{ span: 3, start: 2 }}
+          phone={{ span: 2, start: 3 }}
         >
           <FadeImage
-            {...getImageProps({ ...cut.image, sizes: imageSizes(21, 49) })
+            {...getImageProps({ ...cut.image, sizes: imageSizes(21, 32) })
               .props}
             alt={cut.image.alt}
           />
         </Cell>
-        <Cell
-          className="mt-(--home-text-gap)"
-          desk={{ span: 4, start: 6 }}
-          phone={{ span: 3, start: 2 }}
-        >
+        <Cell className="mt-(--home-text-gap)" desk={{ span: 4, start: 6 }}>
           <Words entry={cutout} />
         </Cell>
       </Grid>
@@ -204,7 +200,14 @@ function Relight() {
 }
 
 /** Your photo and the reference beside the restyled picture. */
-const RESTYLE_SOURCE: Crop = { phoneRatio: "168 / 96", ratio: "424 / 208" };
+const RESTYLE_PHOTO: Crop = { phoneRatio: "168 / 112", ratio: "424 / 216" };
+
+/** Low enough to keep the stools' feet, high enough to keep the lamps. */
+const RESTYLE_REFERENCE: Crop = {
+  phoneRatio: "168 / 112",
+  position: "50% 85%",
+  ratio: "424 / 256",
+};
 
 /** The restyled picture large, with your photo and the reference stacked
  * beside it; its foot meets the reference's. It starts as your photo and is
@@ -218,21 +221,21 @@ function Restyle() {
         <Cell className="home-edit-fill" desk={{ span: 8, start: 1 }}>
           <Plate
             before={figureAt(restyle, 1).image}
-            crop={{ phoneRatio: "350 / 200", ratio: "872 / 472" }}
+            crop={{ phoneRatio: "350 / 200", ratio: "872 / 528" }}
             image={figureAt(restyle, 0).image}
             moment="redraw"
             sizes={imageSizes(61, 90)}
           />
         </Cell>
         <Figure
-          crop={RESTYLE_SOURCE}
+          crop={RESTYLE_PHOTO}
           desk={{ span: 4, start: 9 }}
           figure={figureAt(restyle, 1)}
           phone={{ span: 2, start: 1 }}
           sizes={imageSizes(30, 43)}
         />
         <Figure
-          crop={RESTYLE_SOURCE}
+          crop={RESTYLE_REFERENCE}
           desk={{ span: 4, start: 9 }}
           figure={figureAt(restyle, 2)}
           phone={{ span: 2, start: 3 }}

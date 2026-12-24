@@ -145,7 +145,8 @@
    Every picture sits in a box of a fixed ratio and fills it, so nothing
    moves as it loads. The ratio is the design's crop, not the file's: the
    desktop ratio is `--ratio`, and `--ratio-phone` overrides it below 64rem,
-   as `--position-phone` moves the crop off centre there.
+   as `--position-phone` overrides `--position`, which moves the crop off
+   centre.
    The picture is taken out of flow so the box's ratio alone sets its
    height. The holding colour behind it is the mount. */
 .home-plate {
@@ -166,13 +167,13 @@
   inline-size: 100%;
   inset: 0;
   object-fit: cover;
-  object-position: var(--position-phone, 50% 50%);
+  object-position: var(--position-phone, var(--position, 50% 50%));
   position: absolute;
 }
 
 @media (width >= 64rem) {
   .home-plate img {
-    object-position: 50% 50%;
+    object-position: var(--position, 50% 50%);
   }
 }
 
@@ -200,7 +201,7 @@
    filling the box would not match it; it waits on the plain mat. */
 .home-placeholder {
   background-image: var(--placeholder-phone, var(--placeholder));
-  background-position: var(--position-phone, 50% 50%);
+  background-position: var(--position-phone, var(--position, 50% 50%));
   background-size: cover;
   filter: blur(24px);
   inset: 0;
@@ -211,7 +212,7 @@
 @media (width >= 64rem) {
   .home-placeholder {
     background-image: var(--placeholder);
-    background-position: 50% 50%;
+    background-position: var(--position, 50% 50%);
   }
 }
 

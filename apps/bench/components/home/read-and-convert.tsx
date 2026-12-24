@@ -21,7 +21,7 @@ function Ask() {
     <article id={ask.id}>
       <Grid className="items-start gap-y-6">
         <Figure
-          crop={{ phoneRatio: "350 / 200", ratio: "760 / 424" }}
+          crop={{ ratio: "3 / 2" }}
           desk={{ span: 7, start: 1 }}
           figure={figureAt(ask, 0)}
           sizes={imageSizes(53, 100)}
@@ -147,14 +147,14 @@ function Materials() {
           <Words entry={materials} />
         </Cell>
         <Figure
-          crop={{ phoneRatio: "168 / 224", ratio: "312 / 552" }}
+          crop={{ ratio: "3 / 4" }}
           desk={{ span: 3, start: 4 }}
           figure={figureAt(materials, 0)}
           phone={{ span: 2, start: 1 }}
           sizes={imageSizes(22, 45)}
         />
         <Figure
-          crop={{ phoneRatio: "77 / 160", ratio: "312 / 432" }}
+          crop={{ phoneRatio: "77 / 96", ratio: "6 / 7" }}
           desk={{ span: 3, start: 7 }}
           figure={figureAt(materials, 1)}
           phone={{ span: 1, start: 3 }}

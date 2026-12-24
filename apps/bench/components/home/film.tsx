@@ -47,7 +47,7 @@ export function Film({
           }}
           type="button"
         >
-          <span className="bg-background/90 text-ink group-hover:bg-background grid size-18 place-items-center rounded-full transition-colors">
+          <span className="bg-background/90 text-ink group-hover:bg-background grid size-14 place-items-center rounded-full transition-colors lg:size-18">
             <svg aria-hidden="true" height="22" viewBox="0 0 20 22" width="20">
               <path d="M2 1.5 L18.5 11 L2 20.5 Z" fill="currentcolor" />
             </svg>

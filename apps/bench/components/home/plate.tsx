@@ -8,14 +8,15 @@ import { placeholderOf } from "@/lib/site/home/placeholders";
 import type { ImageRef } from "@/lib/site/home/types";
 
 /** The box a picture is cropped into: the design's ratio on desktop and,
- * where the phone board crops it differently, on the phone. Desktop crops
- * are centred; the phone board moves a few off centre. */
+ * where the phone board crops it differently, on the phone. Crops are centred
+ * unless a position moves them. */
 export interface Crop {
-  /** `object-position` on the phone, e.g. `"62% 50%"`. Centred when
-   * omitted. */
+  /** `object-position` on the phone, e.g. `"62% 50%"`, when it differs. */
   readonly phonePosition?: string;
   /** Width / height on the phone, when it differs. */
   readonly phoneRatio?: string;
+  /** `object-position`. Centred when omitted. */
+  readonly position?: string;
   /** Width / height on desktop, e.g. `"1320 / 744"`. */
   readonly ratio: string;
 }
@@ -30,6 +31,9 @@ function plateStyle(
   const style: Record<`--${string}`, string> = { "--ratio": crop.ratio };
   if (crop.phoneRatio !== undefined) {
     style["--ratio-phone"] = crop.phoneRatio;
+  }
+  if (crop.position !== undefined) {
+    style["--position"] = crop.position;
   }
   if (crop.phonePosition !== undefined) {
     style["--position-phone"] = crop.phonePosition;
