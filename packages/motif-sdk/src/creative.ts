@@ -159,15 +159,15 @@ export const CREATIVE_TAXONOMY = {
     {
       aspect: "3:2",
       clause:
-        "Interior photograph in the register of House & Garden and Kinfolk, warm off-white plaster, wide oak floorboards, linen, brass and a little pattern, light, bright and layered, collected rather than styled, lived-in rather than showroom-perfect, soft natural daylight, shot on film with fine grain",
+        "Editorial photograph of a real, contemporary home, soft limewash or panelling in warm off-white, veined marble, dark-stained oak, bronze and sheer linen, curved upholstery beside vintage pieces in cane or worn leather, one bold piece of art, ceramics and books in use, a few well-chosen things and room to breathe, soft indirect daylight, natural colour, shot on film with fine grain",
       defaultLens: "shot on a 35mm lens",
       defaultShot: "shot square-on at eye level",
       description:
-        "Bright, collected rooms that feel lived in, for interior scenes.",
+        "Calm, tailored rooms in marble, dark oak and linen, for interior scenes.",
       exclusions: "No text, no logos, no people",
       id: "interior",
       label: "Interior",
-      model: "flux2-pro",
+      model: "banana3",
       photographic: true,
     },
     {

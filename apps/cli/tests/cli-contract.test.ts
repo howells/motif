@@ -493,8 +493,8 @@ describe("CLI contract", () => {
           mood: "window",
         },
       },
-      // A Series has no model of its own, so the look's flux2-pro runs.
-      model: "flux2-pro",
+      // A Series has no model of its own, so the look's banana3 runs.
+      model: "banana3",
       scenePrompt: "hero watch on steel table",
     });
     expect(payload.prompt).toBe(
@@ -603,7 +603,7 @@ describe("CLI contract", () => {
       aspect: "3:2",
       command: "series-generate",
       creative: { selected: { look: "interior", mood: "overcast" } },
-      model: "flux2-pro",
+      model: "banana3",
       stylePrompt: "warm family kitchens",
     });
     const interior = CREATIVE_TAXONOMY.look.find(
@@ -673,7 +673,7 @@ describe("CLI contract", () => {
     expect(run.code).toBe(0);
     expect(parseJsonLine(run.stdout)).toMatchObject({
       creative: { selected: { look: "interior", mood: "overcast" } },
-      model: "flux2-pro",
+      model: "banana3",
     });
   });
 
@@ -840,7 +840,7 @@ describe("CLI contract", () => {
         },
       },
       dryRun: true,
-      model: "flux2-pro",
+      model: "banana3",
       prompt: expectedPrompt,
       valid: true,
     });

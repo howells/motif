@@ -164,7 +164,7 @@ describe("vary Model choice (spawned CLI)", () => {
 
     expect(result.code).toBe(0);
     expect(parseJson(result.stdout)).toMatchObject({
-      model: "flux2-pro",
+      model: "banana3",
       varyModel: "resolved",
     });
   });

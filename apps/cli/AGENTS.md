@@ -206,7 +206,7 @@ No look renders lettering. For type in the picture, override the Model: `-m ideo
 | --- | --- | --- | --- |
 | `editorial` | Quiet, materially rich editorial photography | 1:1 | `flux2-pro` |
 | `still-life` | Objects and products on a plaster ground | 1:1 | `flux2-pro` |
-| `interior` | Bright, collected rooms that feel lived in | 3:2 | `flux2-pro` |
+| `interior` | Calm, tailored rooms in marble, dark oak and linen | 3:2 | `banana3` |
 | `architectural` | Buildings and their settings from outside | 4:5 | `banana` |
 | `portrait` | Natural, unposed documentary portraits; pair with a mood for the light | 1:1 | `seedream5` |
 | `object` | One object in one colour on a clean ground | 1:1 | `flux2-pro` |
