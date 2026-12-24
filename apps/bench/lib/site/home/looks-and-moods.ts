@@ -77,10 +77,10 @@ export const LOOK_PLATES: readonly LookPlate[] = [
     look: "interior",
     label: "Interior",
     image: {
-      alt: "A linen-covered sofa before green shelves of books and pottery, a lamp on a skirted side table, on a pale wooden floor",
-      height: 768,
+      alt: "A cream boucle armchair and a worn leather stool before dark oak bookshelves, with a marble side table by a linen-curtained window",
+      height: 1200,
       src: "/demo/looks/interior.jpg",
-      width: 1024,
+      width: 1600,
     },
   },
   {
