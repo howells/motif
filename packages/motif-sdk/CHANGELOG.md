@@ -1,5 +1,17 @@
 # @howells/motif-sdk
 
+## 8.4.0
+
+Released alongside `@howells/motif-cli` 5.9.0.
+
+### Minor Changes
+
+- The `interior` Look now makes contemporary rooms in marble, dark oak, bronze and linen, in place of the bright country style. It runs on Nano Banana 3 instead of FLUX.2 Pro: about $0.07 a picture instead of $0.02, and metered, so a plan reports `cost: { usd: null, basis: "unknown" }`. Pass `model: "flux2-pro"` for the old Model at a known price.
+
+### CLI 5.9.0
+
+- Pick up `@howells/motif-sdk` 8.4.0 and its new `--look interior`.
+
 ## 8.3.1
 
 Released alongside `@howells/motif-cli` 5.8.1.
