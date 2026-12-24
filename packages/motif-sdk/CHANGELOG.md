@@ -1,5 +1,19 @@
 # @howells/motif-sdk
 
+## 8.3.1
+
+Released alongside `@howells/motif-cli` 5.8.1.
+
+### Patch Changes
+
+- Fix `relight`, whose Model fal has withdrawn. A described light or a mood now runs on MAI Image 2.7 and keeps the photo's own size, a `mask` runs on Nano Banana 3, and the fast tier on Muse Image 2 ($0.01). The first two are metered, so a plan for them reports `cost: { usd: null, basis: "unknown" }`.
+- Remove `iclight-v2`.
+
+### CLI 5.8.1
+
+- Fix `relight` and `relight --mood`.
+- Pick up `@howells/motif-sdk` 8.3.1.
+
 ## 8.3.0
 
 Released alongside `@howells/motif-cli` 5.8.0.
