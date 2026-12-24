@@ -146,9 +146,11 @@ export async function cmdList(emitOpts: EmitOptions): Promise<void> {
 
   console.log(chalk.bold(`\nSeries (${series.length}):\n`));
   for (const s of series) {
+    const refWord = s.refs.length === 1 ? "ref" : "refs";
+    const outputWord = s.outputs.length === 1 ? "output" : "outputs";
     console.log(`  ${chalk.cyan(s.slug)} — ${s.name}`);
     console.log(
-      `    ${chalk.dim(`${s.refs.length} refs | ${s.outputs.length} outputs | ${new Date(s.updated).toLocaleDateString()}`)}`
+      `    ${chalk.dim(`${s.refs.length} ${refWord} | ${s.outputs.length} ${outputWord} | ${new Date(s.updated).toLocaleDateString()}`)}`
     );
   }
 }

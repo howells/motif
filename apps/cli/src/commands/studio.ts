@@ -12,7 +12,7 @@ import { loadConfig, loadHistory } from "../utils/config";
 export function registerStudio(program: Command): void {
   program
     .command("studio")
-    .description("The interactive terminal Studio")
+    .description("Interactive terminal studio")
     .action(async () => {
       const [config, history] = await Promise.all([
         loadConfig(),

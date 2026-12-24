@@ -105,7 +105,7 @@ function printPromptWarnings(warnings: readonly PromptWarning[]): void {
 
 /**
  * What a generate or vary run needs after fal has answered: where the files
- * go and what history and the report say. It holds no image bytes, so it is
+ * go and what history and the report say. It stores no image bytes, so it is
  * kept in the run's pending record and `motif resume` finishes the run from it.
  */
 export interface GenerationContext {
@@ -159,7 +159,7 @@ function printDryRun(run: GenerationContext, plan: TaskPlan): void {
   console.log(`  Cost:   ${chalk.yellow(formatCost(plan.cost.usd))}`);
   printPromptWarnings(run.warnings);
   if (run.ephemeral) {
-    console.log("  Fal IO: not retained after local download");
+    console.log("  Remote files: deleted from fal after download");
   }
   if (run.editPaths) {
     console.log(`  Edit:   ${chalk.dim(run.editPaths.join(", "))}`);
@@ -175,7 +175,7 @@ function printStart(run: GenerationContext, plan: TaskPlan): void {
   console.log(
     `Prompt: ${chalk.dim(prompt.slice(0, 80))}${prompt.length > 80 ? "..." : ""}`
   );
-  console.log(`Est. cost: ${chalk.yellow(formatCost(plan.cost.usd))}`);
+  console.log(`Estimated cost: ${chalk.yellow(formatCost(plan.cost.usd))}`);
   printPromptWarnings(run.warnings);
   if (run.editPaths) {
     console.log(`References: ${chalk.dim(run.editPaths.join(", "))}`);
@@ -299,7 +299,7 @@ export async function runGeneration(
       task: run.task,
     });
   }
-  spinner?.succeed("Generated!");
+  spinner?.succeed("Generated");
   await finishGeneration(run, ran.value, client, emitOpts);
 }
 

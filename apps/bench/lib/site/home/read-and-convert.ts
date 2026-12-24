@@ -61,7 +61,7 @@ const LAYERS = {
   figures: [
     {
       image: {
-        alt: "A still life pulled apart into three tilted sheets. The first holds the plaster wall behind it.",
+        alt: "A still life pulled apart into three tilted sheets. The first shows the plaster wall behind it.",
         height: 869,
         src: "/demo/layers/sheet-wall.png",
         width: 869,
@@ -69,7 +69,7 @@ const LAYERS = {
     },
     {
       image: {
-        alt: "The second sheet, transparent, holds the stone plinth.",
+        alt: "The second sheet, transparent, shows the stone plinth.",
         height: 869,
         src: "/demo/layers/sheet-plinth.png",
         width: 869,
@@ -77,7 +77,7 @@ const LAYERS = {
     },
     {
       image: {
-        alt: "The third sheet, transparent, holds the ribbed pot that stood on the plinth.",
+        alt: "The third sheet, transparent, shows the ribbed pot that stood on the plinth.",
         height: 869,
         src: "/demo/layers/sheet-pot.png",
         width: 869,
@@ -89,7 +89,7 @@ const LAYERS = {
 const MAPS = {
   id: "map",
   headline: "Depth, pose and edge maps.",
-  body: "Use them to hold a picture's structure while another tool changes the rest.",
+  body: "Use them to keep a picture's structure while another tool changes the rest.",
   command: taskCommand("map", "motif map"),
   figures: [
     {
@@ -215,7 +215,7 @@ const MESH = {
 const SHEET = {
   id: "sheet",
   headline: "Make a contact sheet.",
-  body: "Point it at a folder. Each picture can carry its name or price.",
+  body: "Give it your pictures. Each one is captioned with its name or price.",
   command: cliCommand("sheet", "motif sheet"),
   figures: [
     {

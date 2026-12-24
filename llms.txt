@@ -4,7 +4,7 @@
 
 ## Start here
 
-- [README](./README.md) - install, the task table, Tiers, overriding the Model, looks, shots, lenses, moods, series, the SDK and config.
+- [README](./README.md) - install commands and link to Linear documentation.
 - [Agent instructions](./AGENTS.md) - repo commands, package map, architecture rules and permission boundaries.
 - [CLI agent guide](./apps/cli/AGENTS.md) - driving the `motif` command from an agent.
 - [Domain language](./GLOSSARY.md) - Task, Model, Tier, Source, Reference, Series, Look, Shot, Lens, Mood.
@@ -38,7 +38,7 @@ Rules for agents: `--dry-run` first, `--fields` in a pipeline (nothing opens in 
 
 ## Current image curation
 
-Motif recommends 24 generation Models, ordered by Arena (read 29 October 2026), with Nano Banana 3 (`banana3`) ahead of Nano Banana 2.1 as Google's same-price successor (unscored on Arena; adds 8K). Balanced starts with Nano Banana 3 (`banana3`), quality with Sunburst at `max`, and fast generation with Nano Banana 2 Lite. Editing has its own order; balanced editing starts with Grok Image 2 (`grok-image-2`), then Nano Banana 3 (`banana3`), and fast editing with Grok. Generation with `-e` uses that editing order. Explicit Models, existing Looks and pins keep their choices.
+Motif recommends 24 generation Models, ordered by Arena (published 16 December 2026), with Nano Banana 3 (`banana3`) leading `balanced` because it makes up to 8K and takes 14 References. Quality starts with Sunburst at `max`, and fast generation with Nano Banana 2 Lite. Editing has its own order; balanced editing also starts with Nano Banana 3 (`banana3`), and fast editing with Grok. Generation with `-e` uses that editing order. Explicit Models, existing Looks and pins keep their choices.
 
 
 ## CLI reference
@@ -52,7 +52,7 @@ Motif recommends 24 generation Models, ordered by Arena (read 29 October 2026), 
 
 ## SDK
 
-- [SDK package](./packages/motif-sdk) - `@howells/motif-sdk`. `createMotif()` returns one function per Task plus `plan(task, input)` (resolve, build and price with no I/O) and `run(task, input)`, each returning a `Result`. `TASKS` holds the rankings; `resolveTask` chooses the Model. `@howells/motif-sdk/image` is the provider-agnostic image layer.
+- [SDK package](./packages/motif-sdk) - `@howells/motif-sdk`. `createMotif()` returns one function per Task plus `plan(task, input)` (resolve, build and price with no I/O) and `run(task, input)`, each returning a `Result`. `TASKS` lists the rankings; `resolveTask` chooses the Model. `@howells/motif-sdk/image` is the provider-agnostic image layer.
 - [Task rankings](./packages/motif-sdk/src/tasks.ts) - every Task's summary, modes and ranked Models with Tiers.
 - [Task client](./packages/motif-sdk/src/task-client.ts) - `createMotif`, `plan`, `run` and the input and output types.
 

@@ -197,7 +197,8 @@ export async function cmdGenerate(
         console.log(`  Style:   ${chalk.dim(config.stylePrompt || "(none)")}`);
         console.log(`  Scene:   ${chalk.dim(sanitized.slice(0, 80))}`);
         console.log(`  Full:    ${chalk.dim(fullPrompt.slice(0, 100))}...`);
-        console.log(`  Refs:    ${refPaths.length} images`);
+        const refWord = refPaths.length === 1 ? "image" : "images";
+        console.log(`  Refs:    ${refPaths.length} ${refWord}`);
         console.log(`  Cost:    ${chalk.yellow(formatCost(cost))}`);
       }
       return;
@@ -232,7 +233,7 @@ export async function cmdGenerate(
       throw new Error("Series generate returned no images");
     }
 
-    spinner?.succeed("Generated!");
+    spinner?.succeed("Generated");
 
     const saved = await saveGeneratedImages(result.files, outputPath, {
       aspect,

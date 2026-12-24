@@ -4,7 +4,7 @@ Which `--fields` to ask for per workflow, how to chain one command's output path
 
 ## Where the path is
 
-Field masks are top-level only, so this matters:
+Field masks are top-level only, so pick the key for the command family:
 
 | Family                       | Where the path is | jq                        |
 | ---------------------------- | ----------------- | ------------------------- |
@@ -61,7 +61,7 @@ If the history or series file fails after the files were saved (the disk filled,
 
 ## Collecting a run fal accepted
 
-When fal's queue accepts a run, Motif writes `~/.motif/pending/<requestId>.json`: the plan the run was made with (its request body with every image replaced by its size) and where the files were going and what history should say. It holds no image. Ephemeral runs write none, because they ask fal to keep nothing; synchronous runs have no request id; `series` scenes finish through their own flow and are not resumable.
+When fal's queue accepts a run, Motif writes `~/.motif/pending/<requestId>.json`: the plan the run was made with (its request body with every image replaced by its size) and where the files were going and what history should say. It stores no image. Ephemeral runs write none, because they ask fal to keep nothing; synchronous runs have no request id; `series` scenes finish through their own flow and are not resumable.
 
 If the run then fails after fal accepted it, the error carries `instance` (`urn:fal:request:<id>`), `details.requestId`, and a suggestion with the exact command:
 

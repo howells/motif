@@ -82,7 +82,7 @@ async function flushEffects(): Promise<void> {
 }
 
 /**
- * Polls until the condition holds, then lets the render's effects run so the
+ * Polls until the condition is met, then lets the render's effects run so the
  * next key reaches the new screen's handlers. A loaded machine only makes this
  * slower, never wrong.
  */
@@ -144,7 +144,7 @@ async function startStudio(configOverride: Record<string, unknown> = {}) {
   };
 }
 
-/** Home to Settings, then down to "Default Resolution". */
+/** Home to Settings, then down to "Default resolution". */
 const OPEN_SETTINGS_RESOLUTION = [DOWN, DOWN, DOWN, ENTER, DOWN];
 
 describe("Studio settings", () => {
@@ -174,7 +174,7 @@ describe("Studio settings", () => {
     );
     await studio.press(DOWN, DOWN, DOWN, ENTER);
     await studio.waitForFrame("Settings showing the saved value", (frame) =>
-      /Default Resolution\s+4K/.test(frame)
+      /Default resolution\s+4K/.test(frame)
     );
     studio.stop();
   });
@@ -225,14 +225,14 @@ describe("Studio settings", () => {
 
     await studio.press(DOWN, ENTER);
     await studio.waitForFrame("the image list", (frame) =>
-      frame.includes("Select image")
+      frame.includes("Choose an image")
     );
     await studio.press(ENTER);
     await studio.waitForFrame("the error banner", (frame) =>
       frame.includes("gone.png")
     );
-    expect(studio.frame()).toContain("Select image");
-    expect(studio.frame()).not.toContain("Working out the cost");
+    expect(studio.frame()).toContain("Choose an image");
+    expect(studio.frame()).not.toContain("Checking cost");
     studio.stop();
   });
 

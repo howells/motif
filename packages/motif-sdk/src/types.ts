@@ -122,7 +122,7 @@ export interface ModelConfig {
   defaultScale?: number;
   /** Makes audio unless `params: { generate_audio: false }`; priced with it. */
   generatesAudio?: true;
-  /** Keys of the fal response that hold files, where the Model does not return `images`. */
+  /** Keys of the fal response that contain files, where the Model does not return `images`. */
   outputKeys?: readonly string[];
   /** Typed rate for a Model priced outside `pricePerImageUsd`. */
   price?: FalToolPrice;

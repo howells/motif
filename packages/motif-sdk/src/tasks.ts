@@ -5,7 +5,7 @@
  * Rankings are data so a default change is visible in a pull request. A Task
  * ranked from the bench's human comparisons says `rankedFrom: "bench"`; every
  * other Task is hand-ranked from published quality numbers and fal price, and
- * says so. Today no Task is bench-ranked: the bench holds two human ratings,
+ * says so. Today no Task is bench-ranked: the bench has two human ratings,
  * both on one model, which is not an order.
  *
  * Model ids are the short aliases `-m` and `TaskInput.model` accept. `resolveTask` in `./resolve` is the only place a Model is

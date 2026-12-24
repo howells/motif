@@ -4,7 +4,7 @@ import { HOME } from "./content";
 import { READ_AND_CONVERT } from "./read-and-convert";
 
 // The chapter is read from its own module, which is typed through relative
-// imports; the page's `HOME` is checked only for holding it.
+// imports; the page's `HOME` is checked only for containing it.
 describe("the Read and convert chapter", () => {
   it("is one of the homepage's chapters", () => {
     expect(HOME).toHaveProperty(
@@ -47,7 +47,7 @@ describe("the Read and convert chapter", () => {
       ],
       [
         "Depth, pose and edge maps.",
-        "Use them to hold a picture's structure while another tool changes the rest.",
+        "Use them to keep a picture's structure while another tool changes the rest.",
         "motif map",
       ],
       [
@@ -67,7 +67,7 @@ describe("the Read and convert chapter", () => {
       ],
       [
         "Make a contact sheet.",
-        "Point it at a folder. Each picture can carry its name or price.",
+        "Give it your pictures. Each one is captioned with its name or price.",
         "motif sheet",
       ],
     ]);

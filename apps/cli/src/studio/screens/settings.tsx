@@ -17,17 +17,17 @@ interface SettingItem {
 const SETTINGS: SettingItem[] = [
   {
     key: "defaultAspect",
-    label: "Default Aspect",
+    label: "Default aspect",
     options: ASPECT_RATIOS,
     type: "select",
   },
   {
     key: "defaultResolution",
-    label: "Default Resolution",
+    label: "Default resolution",
     options: RESOLUTIONS,
     type: "select",
   },
-  { key: "apiKey", label: "API Key", type: "text" },
+  { key: "apiKey", label: "fal API key", type: "text" },
 ];
 
 function readSetting(config: MotifConfig, key: SettingKey): unknown {
@@ -133,7 +133,6 @@ export function SettingsScreen({
     <Box flexDirection="column">
       <Box marginBottom={1}>
         <Text bold>Settings</Text>
-        <Text dimColor> (Enter to edit, S to save)</Text>
       </Box>
 
       {SETTINGS.map((setting, index) => {

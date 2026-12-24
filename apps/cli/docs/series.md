@@ -28,7 +28,7 @@ motif series history luna-s-adventure
 
 ## Arguments only
 
-`motif series` takes everything from its arguments and never reads stdin, so it returns at once even when a parent holds stdin open. `--format` and `--fields` are accepted before or after the subcommand. Stdin JSON belongs to `generate` alone.
+`motif series` takes everything from its arguments and never reads stdin, so it returns at once even when a parent leaves stdin open. `--format` and `--fields` are accepted before or after the subcommand. Stdin JSON belongs to `generate` alone.
 
 ## How it works
 
@@ -43,7 +43,7 @@ motif series history luna-s-adventure
 
 - **Dry-run first.** Series generations cost real money.
 - **Add references before generating** the images that depend on them.
-- **Use `--refs` to pick tags** rather than sending every reference.
+- **Use `--refs` to pick tags** instead of sending every reference.
 - Series data lives in `~/.motif/series/<slug>/`.
 
 ## All series commands

@@ -2,8 +2,8 @@
  * Rendering spend for a human.
  *
  * Per-run figures use the SDK's `formatCost`, which prints "metered" where a
- * cost is unknown. Totals need the same honesty one level up: a sum that
- * silently drops the metered runs reads as the whole bill, so it is printed
+ * cost is unknown. Totals follow the same rule one level up: a sum that
+ * silently drops metered runs reads as the whole bill, so it is printed
  * alongside a count of what it could not include.
  */
 

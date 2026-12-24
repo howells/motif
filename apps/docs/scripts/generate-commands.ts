@@ -350,8 +350,8 @@ function modelTable(task: TaskId, flags: readonly Option[]): string[] {
   const allPerImage = facts.every(({ facts: each }) => each.perImage);
   return [
     allPerImage
-      ? "Motif picks the Model for the Tier. Prices are per image."
-      : "Motif picks the Model for the Tier. Prices are per image where a Model has one; any other shows how it is billed. A rate that depends on the size of the file or the length of the clip is a rate, not a total, so check it with a dry run.",
+      ? "Motif picks the model for your tier. Prices are per image."
+      : "Motif picks the model for your tier. Flat prices are per image; other models show how they are billed. Rates based on image size or clip length are unit rates, not totals, so check them with `--dry-run`.",
     "",
     "| Model | Chosen at | Price |",
     "| --- | --- | ---: |",
@@ -431,7 +431,7 @@ function modelsSection(spec: CommandSpec, facts: Facts): string[] {
     return [
       "## Models and price",
       "",
-      "`series run` uses the same Models as [generate](/commands/generate#models-and-price), so it costs what they cost, once for each image in the set.",
+      "`series run` uses the same models as [generate](/commands/generate#models-and-price), charged once per image in the set.",
       "",
     ];
   }
@@ -439,7 +439,7 @@ function modelsSection(spec: CommandSpec, facts: Facts): string[] {
     return [
       "## Models and price",
       "",
-      "No Model runs. The sheet is laid out on your machine from images you already have, so it costs nothing.",
+      "No model runs. Motif lays the sheet out locally from images you already have, so it costs nothing.",
       "",
     ];
   }
@@ -459,11 +459,24 @@ function dryRunSection(spec: CommandSpec, facts: Facts): string[] {
     ];
   }
   const hasFields = facts.options.some((entry) => entry.long === "--fields");
-  const { command, output } = dryRun(spec, spec.example, hasFields);
+  const { command, output, outputKind, unknownCost } = dryRun(
+    spec,
+    spec.example,
+    hasFields
+  );
+  const costSentence = unknownCost
+    ? "Check the plan before you spend. The default model here is billed by use, so `cost` is `null` (unknown, not free)."
+    : "Check the cost before you spend.";
+  const outputSentence =
+    outputKind === "path"
+      ? " The output path is where the file would go."
+      : outputKind === "none"
+        ? " This command writes no file."
+        : "";
   return [
     "## Dry run",
     "",
-    "Check the cost before you spend. The output path is where the file would go.",
+    `${costSentence}${outputSentence}`,
     "",
     fence(command),
     "",
@@ -483,7 +496,7 @@ function optionsSection(
   const common = "[common options](/commands#common-options)";
   if (own.length === 0) {
     return takesCommon
-      ? ["## Options", "", `It takes only the ${common}.`, ""]
+      ? ["## Options", "", `This command takes only the ${common}.`, ""]
       : [];
   }
   return [
@@ -536,7 +549,7 @@ function commandPage(
       : [
           "## Subcommands",
           "",
-          "`series run` makes a themed set in one go. The other subcommands keep a named style, with reference images and its own history, so later images match it.",
+          "`series run` makes a themed set in one command. The other subcommands manage a named series with reference images and its own history, so later images match it.",
           "",
           [
             "| Subcommand | What it does |",
@@ -583,7 +596,7 @@ function indexPage(described: Described): string {
     ...sections,
     "## Common options",
     "",
-    "The commands that make or change an image take these, alongside their own. Any other command lists the options it takes.",
+    "The commands that make or edit an image share these options alongside their own. Other commands list only the options they take.",
     "",
     optionsTable(described.common_options),
     "",

@@ -160,8 +160,8 @@ const URL_KEY_REGEX = /_urls?$/;
 /**
  * `params` over `body`. A key the plan set from the caller's input, or any
  * URL field, is refused: `params` adds Model-only fields, it does not replace
- * the source, the mask or an option the request already carries. Keys that
- * hold only Motif's defaults may be overridden.
+ * the source, the mask or an option the request already carries. Keys set
+ * only to Motif's defaults may be overridden.
  */
 export function mergeParams(
   body: Record<string, unknown>,

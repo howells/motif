@@ -104,7 +104,7 @@ export interface TaskInput {
   video?: string;
   prompt?: string;
   /**
-   * layers: what each layer holds, from the back forwards. The first describes
+   * layers: descriptions of each layer, from the back forwards. The first describes
    * the background, so there are 3 to 6.
    */
   layers?: readonly string[];
@@ -318,7 +318,7 @@ export interface MotifClient {
    * {@link MotifClient.resume} from the plan the run was made with, for a
    * caller that kept the plan rather than the input. A plan is plain JSON, so
    * it can be stored when `onSubmitted` fires and read back after a restart; a
-   * body that holds only a placeholder for an image still reads the output,
+   * body with only a placeholder for an image still reads the output,
    * but prices it from the plan's projection. A request fal has no record of
    * is `REQUEST_NOT_FOUND`.
    */

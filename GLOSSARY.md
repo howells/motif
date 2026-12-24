@@ -1,6 +1,6 @@
 # Motif
 
-Motif is a creative automation interface for fal.ai media endpoints, built around structured generation workflows that agents and humans can inspect before spending credits.
+Motif is a CLI and Node SDK for image and video work on fal.ai, organised by Task so people and agents can inspect a plan before spending credits.
 
 ## Language
 
@@ -14,7 +14,7 @@ Motif is a creative automation interface for fal.ai media endpoints, built aroun
 
 **Reference**: An image that guides a Task without being changed: tagged and attached to a Series, or passed with one request. _Avoid_: Edit image, sample, input image
 
-**Series**: A reusable creative context for generating related images with shared style, tone, References and local output history. _Avoid_: Project, collection, album
+**Series**: A named style, set of References and local output history shared across related images. _Avoid_: Project, collection, album
 
 **Series Run**: A finite batch of planned generations created from one Theme inside a Series. _Avoid_: Batch, campaign
 

@@ -33,7 +33,7 @@ const SERIES_DIR = join(MOTIF_DIR, "series");
 export interface SeriesRef {
   /** When the reference was added */
   added: string;
-  /** Human description of what this reference represents */
+  /** Human description of what this reference shows */
   description: string;
   /** Local filename within the series refs/ directory */
   filename: string;

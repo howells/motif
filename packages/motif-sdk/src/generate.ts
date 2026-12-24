@@ -63,7 +63,7 @@ function normalizeImageSize(
 /**
  * `image_size` for an aspect: exact dimensions at the requested resolution
  * where the endpoint takes them and has a resolution setting; otherwise fal's
- * named preset where one holds the ratio exactly, else exact dimensions where
+ * named preset where one matches the ratio exactly, else exact dimensions where
  * the endpoint takes them, else the nearest preset. A Model without a resolution setting is sized to the preset
  * long edge, so an exact size costs what a preset would. Out of the Model's
  * limits it throws rather than rounding to another ratio.

@@ -282,7 +282,7 @@ function toolOptions(
     ) {
       return err(
         invalidOption(
-          `${model} keeps transparency, which ${input.outputFormat} cannot hold.`,
+          `${model} keeps transparency, which ${input.outputFormat} does not support.`,
           { field: "outputFormat", model, task, transparent: true }
         )
       );
@@ -475,7 +475,7 @@ export function toolPlan(
   ) {
     return err(
       invalidOption(
-        `${model} keeps transparency, which ${defaulted.output_format} cannot hold.`,
+        `${model} keeps transparency, which ${defaulted.output_format} does not support.`,
         { field: "outputFormat", model, task, transparent: true }
       )
     );

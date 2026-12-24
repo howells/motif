@@ -41,14 +41,14 @@ function collectParam(value: string, previous?: string[]): string[] {
 export function withCommonOptions(command: Command): Command {
   return command
     .option("--tier <tier>", `Trade cost against quality: ${TIERS.join(", ")}`)
-    .option("-m, --model <id>", "Run this Model instead of the ranked choice")
+    .option("-m, --model <id>", "Run this model instead of the ranked choice")
     .option(
       "--param <key=value>",
-      "A Model-only request field; repeat for more. Needs -m",
+      "A model-only request field; repeat for more. Needs -m",
       collectParam
     )
-    .option("--seed <n>", "Reproducible seed, where the Model takes one")
-    .option("--dry-run", "Validate and price the call without running it")
+    .option("--seed <n>", "Reproducible seed, where the model takes one")
+    .option("--dry-run", "Plan and price the call without running it")
     .option(
       "--async",
       "Submit to the queue and return a request id without waiting (collect with motif resume)"

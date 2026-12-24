@@ -21,7 +21,7 @@ function tokenise(line: string): string[] {
   return tokens;
 }
 
-/** Run the example for real, as a dry run, in a throwaway repo holding the
+/** Run the example for real, as a dry run, in a throwaway repo containing the
  * example's input files. Returns the command to show and what it printed. */
 export function dryRun(
   spec: CommandSpec,
@@ -59,7 +59,21 @@ export function dryRun(
       pick === undefined
         ? printed
         : Object.fromEntries(pick.map((key) => [key, printed[key]]));
-    return { command, output: JSON.stringify(shown, null, 2) };
+    const unknownCost =
+      ("cost" in shown && shown.cost === null) ||
+      ("estimatedCost" in shown && shown.estimatedCost === null);
+    const outputKind =
+      typeof shown.output === "string"
+        ? "path"
+        : "output" in shown && shown.output === null
+          ? "none"
+          : "omitted";
+    return {
+      command,
+      output: JSON.stringify(shown, null, 2),
+      outputKind,
+      unknownCost,
+    };
   } finally {
     rmSync(root, { force: true, recursive: true });
   }

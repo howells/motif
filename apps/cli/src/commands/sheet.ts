@@ -244,10 +244,12 @@ async function buildSheet(
   if (isStructured(format)) {
     emit({ command: "sheet", ...result }, emitOpts);
   } else {
+    const imageWord = cells.length === 1 ? "image" : "images";
+    const colWord = cols === 1 ? "column" : "columns";
     console.log(
       chalk.green(`✓ Sheet: ${outputPath}`) +
         chalk.dim(
-          ` (${size.width}x${size.height}, ${cells.length} images, ${cols} columns)`
+          ` (${size.width}x${size.height}, ${cells.length} ${imageWord}, ${cols} ${colWord})`
         )
     );
   }

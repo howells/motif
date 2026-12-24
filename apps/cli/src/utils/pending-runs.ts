@@ -4,7 +4,7 @@
  * the job after a restart, a timeout or a failed poll.
  *
  * A record is written when fal accepts the run and removed once the files are
- * saved and recorded, or when fal reports the job failed. It holds the plan
+ * saved and recorded, or when fal reports the job failed. It stores the plan
  * the run was made with (its body with every data URL replaced by its size)
  * and what the save and report need; never an image. Ephemeral runs write
  * none: they ask fal to keep nothing.
@@ -34,7 +34,7 @@ const REQUEST_ID_REGEX = /^[\w-]+$/;
 export interface PendingRun {
   /** The command as the original run emitted it, e.g. `erase`. */
   command: string;
-  /** The plan the run was made with; the body holds no image bytes. */
+  /** The plan the run was made with; the body stores no image bytes. */
   plan: TaskPlan;
   requestId: string;
   /** What the save, record and report read: the pipeline's own context. */

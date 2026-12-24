@@ -12,7 +12,7 @@ export FAL_KEY="your-fal-key"
 ## Quick start
 
 ```bash
-motif "a ceramic desk lamp on an oak desk" --dry-run    # choose the Model and price it
+motif "a ceramic desk lamp on an oak desk" --dry-run    # plan the call without spending
 motif "a ceramic desk lamp on an oak desk"              # make it
 motif "a ceramic desk lamp" --tier fast --dry-run        # a cheaper, quicker choice
 motif erase "the cable" lamp.png                         # take something out

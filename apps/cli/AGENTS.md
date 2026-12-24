@@ -1,10 +1,10 @@
 # motif CLI - Agent Integration Guide
 
-> **Security posture**: The agent is not a trusted operator. All inputs are validated. Output paths must stay inside the git root of the current directory (the nearest parent holding `.git`), or the current directory outside a repo. Task verbs write alongside the source image by default. Always use `--dry-run` before mutating commands.
+> **Security posture**: The agent is not a trusted operator. All inputs are validated. Output paths must stay inside the git root of the current directory (the nearest parent containing `.git`), or the current directory outside a repo. Task verbs write alongside the source image by default. Always use `--dry-run` before mutating commands.
 
 Motif is organised by Task: one verb per job, and Motif chooses the Model that does it. `--tier fast|balanced|quality` trades cost for quality; `-m <model>` overrides the choice. `sheet`, `series`, `history`, `last`, `describe`, `studio` and `resume` are commands but not Tasks, because none chooses a Model.
 
-## Quick Start
+## Quick start
 
 ```bash
 # Which verb does which job, and what to use instead
@@ -13,7 +13,7 @@ motif --describe tasks --format json
 # One Task's flags, modes and output fields
 motif --describe erase --format json
 
-# Dry-run: choose the Model and price the call, no key needed
+# Dry-run: plan the call without spending, no key needed
 motif "a sunset over mountains" --og --dry-run --format json
 
 # Generate with JSON output (auto-detected when piped)
@@ -58,14 +58,14 @@ Pick the command by task. The last column is the same advice `motif --describe t
 | Compare several saved images side by side on one captioned grid, from files or the last few generations. | `motif sheet <images...>` | Making the images (generate or series run), or combining images into one new picture (generate with several -e). |
 | Make a set of related images that share one style from a single theme, such as six brutalist buildings. | `motif series run "theme"` | One image (generate), several takes of the same prompt (generate with -n), or variations of an image (vary). |
 | Keep a named style with reference images, a pinned look and mood, and its own history, so later images match it. | `motif series <subcommand>` | A one-off themed set (series run creates or reuses a series for you), or a house register for one image (generate with --look). |
-| Browse, generate and review images interactively in a terminal, as a person rather than a script. | `motif studio` | Agents and scripts, which call the commands directly with --format json. |
+| Browse, generate and review images interactively in a terminal. | `motif studio` | Agents and scripts, which call the commands directly with --format json. |
 | Check status or collect an `--async` or interrupted queued run without paying again. | `motif resume <requestId> [--status]` | Running the original command again, which submits and bills a new run. |
 | Show the last generation | `motif --last` | Older generations (history). |
 | List past generations and spend | `motif --history` | Only the most recent generation (last), or one series' images (motif series history <slug>). |
 | Print the CLI schema as JSON | `motif --describe [command]` | The task routing alone (motif --describe tasks). |
 | List error codes and how to recover | `motif --describe errors` | The error from a failed call, which already carries its code, details and suggestions on stderr. |
 
-## Agent Invariants
+## Rules for agents
 
 **ALWAYS do these things:**
 
@@ -87,7 +87,7 @@ Pick the command by task. The last column is the same advice `motif --describe t
 
 4. **Never parse human-formatted output.** Always use `--format json` or pipe the command. Human output contains ANSI colour codes, spinner animations, and emoji.
 
-5. **Never send prompts with control characters.** They are stripped during sanitization, which may change the intended meaning.
+5. **Never send prompts with control characters.** They are stripped during sanitisation, which may change the intended meaning.
 
 6. **Never retry a slow queued call.** Topaz, material, layers, mesh and try-on run through fal's queue and can take minutes; every retry is billed. A `SUBMISSION_UNCERTAIN` error means the same: fal may have accepted the request, so look in fal's dashboard before running the command again. Motif itself never resends a request that can bill. When a failure carries a request id (`instance`, `details.requestId`) its `suggestions` name `motif resume <requestId>`: run that, not the original command. See [collecting a run](docs/output.md#collecting-a-run-fal-accepted).
 
@@ -102,19 +102,19 @@ Read these when a task reaches them:
 - [Field masks, chaining and pagination](docs/output.md) - when picking `--fields` for a workflow, chaining commands by path, or paging through `--history`.
 - [Error catalogue](docs/errors.md) - when you need every error code grouped by source.
 
-## Output Format
+## Output format
 
 motif auto-detects the output context:
 
-| Context                    | Default Format              | Override          |
-| -------------------------- | --------------------------- | ----------------- |
-| Interactive terminal (TTY) | `human` (colored, spinners) | `--format json`   |
-| Piped / redirected         | `json` (one JSON object)    | `--format human`  |
-| Streaming large results    | n/a                         | `--format ndjson` |
+| Context | Default format | Override |
+| --- | --- | --- |
+| Interactive terminal (TTY) | `human` (coloured, spinners) | `--format json` |
+| Piped / redirected | `json` (one JSON object) | `--format human` |
+| Streaming large results | n/a | `--format ndjson` |
 
-**Image format.** Every Model that takes a format returns PNG unless you ask for another: `--output-format jpeg|webp` (gif and svg on generate), or an `-o` ending `.jpg`, `.jpeg` or `.webp`. Convert afterwards when you need something else. A Model with no format setting returns what its endpoint returns, and an `-o` extension it cannot make (say `.jpg` on a Model with no format setting) fails with `INVALID_OPTION` rather than saving a different format under that name.
+**Image format.** Every Model that takes a format returns PNG unless you ask for another: `--output-format jpeg|webp` (gif and svg on generate), or an `-o` ending `.jpg`, `.jpeg` or `.webp`. Convert afterwards when you need something else. A Model with no format setting returns what its endpoint returns, and an `-o` extension it cannot make (say `.jpg` on a Model with no format setting) fails with `INVALID_OPTION` instead of saving a different format under that name.
 
-**The output path is in a different place per family.** Field masks are top-level only, so this matters:
+**The output path is in a different place per family.** Field masks are top-level only, so pick the key for the command family:
 
 | Family                 | Where the path is | jq                        |
 | ---------------------- | ----------------- | ------------------------- |
@@ -141,20 +141,20 @@ A dry run has no `path` at all - it reports `output`, the path the file _would_ 
   "is_retriable": false,
   "suggestions": [
     "Use the flag form of the command (e.g. 'motif --history')",
-    "To really generate an image from a one-word prompt that matches a command word, pass it via stdin JSON: echo '{\"prompt\":\"history\"}' | motif"
+    "To generate an image from a one-word prompt that matches a command word, pass it via stdin JSON: echo '{\"prompt\":\"history\"}' | motif"
   ]
 }
 ```
 
 Structured errors include an `instance` field (an `urn:fal:request:<id>` URN) when the failure originated at fal, letting agents tie a failure back to fal's dashboard/support.
 
-`RESERVED_PROMPT` (status `400`, exit `2`) fires when the positional prompt is exactly a motif command word (e.g. `motif history` instead of `motif --history`). This protects agents from spending credits on a mistyped command. The error's `details.didYouMean` field carries the corrected invocation. To genuinely generate from such a one-word prompt, pass it via stdin JSON: `echo '{"prompt":"history"}' | motif`.
+`RESERVED_PROMPT` (status `400`, exit `2`) fires when the positional prompt is exactly a motif command word (e.g. `motif history` instead of `motif --history`). This protects agents from spending credits on a mistyped command. The error's `details.didYouMean` field carries the corrected invocation. To generate from such a one-word prompt, pass it via stdin JSON: `echo '{"prompt":"history"}' | motif`.
 
 A request no Model can honour fails with `NO_MODEL_AVAILABLE` (exit `2`): `-m seedream5 -r 4K` reads "seedream5 (model) takes no resolution setting, so its size is fixed; drop the resolution.", with `details.blockedBy` naming what stopped it and `details.unblockedBy` what would fix it. A refusal says what the Model does take: `details.accepts` lists the aspects, resolutions or output formats it takes, and `details.limit` the most images it makes.
 
 What a code means, whether a retry can help and how to recover: `motif --describe errors --format json`.
 
-### Exit Codes
+### Exit codes
 
 Structured failures exit with a semantic process code derived from the error's RFC 7807 `status` field. Agents can branch on the exit code without parsing stderr. The mapping is:
 
@@ -179,7 +179,7 @@ Flag values override stdin JSON values for the same field. The schema is in [gen
 
 **Task verbs and `series` are argv-only.** They route on `argv[0]`, so there is no `"command": "segment"`. An unrecognised `command` value is not rejected - it falls through to `generate`, so `{"command":"segment","prompt":"the bowl"}` silently generates an image of a bowl and bills you for it. Invoke a verb as `motif segment ...` and a series command as `motif series list`; `series` ignores stdin.
 
-## Creative Direction
+## Creative direction
 
 Creative direction adds house presets to the prompt before the request body is built. There are four fields, applied in this order:
 
@@ -265,7 +265,7 @@ An unknown id fails before any fal request with a structured `INVALID_OPTION` er
 
 `generate`, `vary`, `series create`, `series gen` and `series run` all accept `--look` and `--mood`. `generate` applies a look's model and aspect per call. vary reuses the Model that made its image while that Model can still edit; otherwise it chooses from the separate editing ranking. Generation with `-e` also uses the editing ranking. A Series can pin a look and mood when it's created (see [Series](docs/series.md)). A Series' free-text `--style <prompt>` is separate from looks. A Model's own style setting is an override like any other: `-m ideogram4 --param rendering_speed=QUALITY`.
 
-## Task Verbs
+## Task verbs
 
 Every Task has a verb. Each takes an optional trailing image path and falls back to the last generation, and each supports `--tier`, `-m`, `--param`, `--seed`, `--dry-run`, `--async`, `-o/--output`, `--format`, `--fields` and `--open` (show the result in a viewer; nothing opens without it). A mode is a flag such as `--text` or `--pose`, one per call. `-o` ending in `/` writes every file the Model returned into that directory; anything else writes the primary file only.
 
@@ -285,7 +285,7 @@ motif map room.png --pose --dry-run                          # depth by default
 motif animate "the camera pushes in" still.png --dry-run     # video costs 5-10x an image
 ```
 
-## Contact Sheets
+## Contact sheets
 
 `motif sheet` lays images out on one PNG, JPEG or WebP: each cell is the image fitted into a 512 px square (aspect kept) on a warm off-white ground, with a caption underneath. Captions come from history, matched by output path: look, shot, lens and mood when used, and cost (`cost unknown` when it isn't known). With no history match the caption is the filename. `generate`, `series gen` and `series run` record `look`, `shot`, `lens` and `mood` on history entries for this.
 
@@ -296,7 +296,7 @@ motif sheet --last 6 --cols 3 --format json --fields path,count
 
 Pass files or `--last <n>` (the newest n history images still on disk, oldest first), not both. `--cols` defaults to roughly square. `-o` follows the same output-path rules as `generate` and defaults to `sheet-<timestamp>.png`. JSON output is `{command, path, count, cols, width, height}`. Unreadable images fail with `INVALID_IMAGE_PATH`, and an empty history with `NO_PREVIOUS`.
 
-## Async Submission & Collecting a Run
+## Async runs and resuming
 
 Pass `--async` on `generate`, `vary`, or any Task verb to submit to the queue and exit immediately with the `requestId` (cannot be combined with `--ephemeral`):
 
@@ -317,7 +317,7 @@ motif resume <requestId> --format json       # wait for the same job, save and r
 
 `resume` submits nothing, so nothing is billed twice. It saves where the original run was going to (`-o` overrides), records history once and removes the pending record; a second `motif resume <requestId>` is `PENDING_RUN_NOT_FOUND`. A job still running is waited for (or reported once with `--status`); a job fal reports failed is `TASK_FAILED` with fal's reason on collect (or `status: "failed"` with `--status`) and its pending record is forgotten; an id fal has no record of, or a result fal no longer keeps, is `REQUEST_NOT_FOUND`. A synchronous run, an ephemeral run, a `series` scene and a request that was never given an id (`SUBMISSION_UNCERTAIN`) have nothing to resume: look in fal's dashboard.
 
-## Schema Introspection
+## Schema
 
 ```bash
 # Full schema: commands, enums, global flags, errors
@@ -355,14 +355,14 @@ If an older script now fails, or a result changed, check this list first.
 - `seedream5` and `seedream5-lite` take no seed, and `flux2-pro` makes no webp: fal dropped both.
 - `-a auto` is refused by a Model whose sizes are exact or named (Seedream, Qwen, Ideogram 4, FLUX.2, Recraft, MAI). Leave `-a` out of an edit to keep the source's shape.
 - A format, a scale, a count or a `--param` key outside what the Model takes is refused with what it does take (`details.accepts`, `details.limit`). `--param num_images` is refused in favour of `-n`.
-- A ranked request (no `-m`) falls through to the next Model that can do it, so asking for an upscale factor of 10 picks a Model whose range covers it rather than failing; a pinned `-m` fails instead.
+- A ranked request (no `-m`) falls through to the next Model that can do it, so asking for an upscale factor of 10 picks a Model whose range covers it instead of failing; a pinned `-m` fails instead.
 - PNG is the default format wherever a Model takes one. `-o x.jpg` asks for JPEG, and is refused where the Model cannot make it.
 - Nothing opens in a viewer unless you pass `--open`.
 - A paid run that cannot be fully saved or recorded still reports what it saved, then fails with its own code (`FILES_NOT_SAVED`, `FILE_ACCESS_FAILED`, `CORRUPT_FILE`). Do not run it again; see [output](docs/output.md#when-a-paid-run-could-not-be-recorded). A request that can bill is never resent after an unclear failure (`SUBMISSION_UNCERTAIN`).
 
-## Response Sanitization
+## Response sanitisation
 
-All API response data is sanitized before output to defend against prompt injection embedded in image metadata or API responses. Patterns matching known injection formats (SYSTEM, INSTRUCTION, etc.) are replaced with `[FILTERED]`.
+All API response data is sanitised before output to defend against prompt injection embedded in image metadata or API responses. Patterns matching known injection formats (SYSTEM, INSTRUCTION, etc.) are replaced with `[FILTERED]`.
 
 ## Environment
 
@@ -375,4 +375,4 @@ All API response data is sanitized before output to defend against prompt inject
 - **Headless**: Set `FAL_KEY` environment variable. No browser redirect needed.
 - **Config file**: Add `"apiKey": "..."` to `~/.motif/config.json`.
 - **Local override**: Create `.motifrc` in CWD with project-specific config.
-- **Pinning a Model**: `"tasks": { "upscale": { "model": "topaz-precision" } }` in config holds a Task's Model steady across releases.
+- **Pinning a Model**: `"tasks": { "upscale": { "model": "topaz-precision" } }` in config keeps a Task's Model fixed across releases.

@@ -351,7 +351,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
       command
         .option(
           "--layer <text>",
-          "What one layer holds; repeat 3 to 6 times, the background first",
+          "Describe one layer; repeat 3 to 6 times, background first",
           collect
         )
         .option("--prompt <text>", "Describe the layers to separate")
@@ -482,7 +482,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     options: (command) =>
       command
         .addOption(
-          new Option("--mood <id>", "Light a house mood").choices(MOOD_IDS)
+          new Option("--mood <id>", "Relight to a house mood").choices(MOOD_IDS)
         )
         .option("--mask <path>", "Mask image: white marks what to relight"),
     promptFirst: (mode) => mode === undefined,
@@ -516,7 +516,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     options: (command) =>
       command.option(
         "--like <image>",
-        "Style reference image to redraw it like",
+        "Style reference image to match",
         once("like")
       ),
     promptFirst: never,

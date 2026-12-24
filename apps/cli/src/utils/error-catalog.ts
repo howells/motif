@@ -131,7 +131,7 @@ export const ERROR_CATALOG = {
   RESERVED_PROMPT: metadata("RESERVED_PROMPT", 400, {
     suggestions: [
       "Use the flag form of the command (e.g. 'motif --history')",
-      'To really generate an image from a one-word prompt that matches a command word, pass it via stdin JSON: echo \'{"prompt":"history"}\' | motif',
+      'To generate an image from a one-word prompt that matches a command word, pass it via stdin JSON: echo \'{"prompt":"history"}\' | motif',
     ],
   }),
   SERIES_CREATE_FAILED: metadata("SERIES_CREATE_FAILED", 500, {

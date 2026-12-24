@@ -1,11 +1,11 @@
 ---
 title: SDK
-description: "@howells/motif-sdk runs the same Tasks as the CLI from Node, with a Model chosen for you and a price you can read first."
+description: "Run the same Motif tasks from Node with @howells/motif-sdk, with automatic model choice and dry-run plans."
 sidebar:
   label: SDK
 ---
 
-`@howells/motif-sdk` is the public Node SDK for Motif: Task-first image, video and utility work on fal, plus a provider-agnostic image layer. The CLI is built on it, so a command and its SDK function choose the same Model.
+`@howells/motif-sdk` is the Node SDK for Motif: task-first image, video and utility work on fal, plus a provider-agnostic image layer. The CLI uses it directly, so a CLI command and its SDK method choose the same model.
 
 ## Install
 
@@ -13,9 +13,9 @@ sidebar:
 npm install @howells/motif-sdk
 ```
 
-## Run a Task
+## Run a task
 
-The Task client, `createMotif`, is the fal surface. Name a Task and, optionally, a Tier, and Motif chooses the Model, builds its request and runs it on fal.
+The task client, `createMotif`, is the fal surface. Name a task and, optionally, a tier, and Motif chooses the model, builds its request and runs it on fal.
 
 ```ts
 import { createMotif } from "@howells/motif-sdk";
@@ -35,13 +35,13 @@ if (result.isErr()) {
 console.log(result.value.model, result.value.files[0]?.url, result.value.cost);
 ```
 
-Every Task function returns a `Result` from `neverthrow` and does not throw for fal request failures. Check `isErr()` or `isOk()`.
+Every task function returns a `Result` from `neverthrow` and does not throw for fal request failures. Check `isErr()` or `isOk()`.
 
-Failures stay in the Result, including a fal response that is not the JSON it should be (`INVALID_RESPONSE`). A request that can bill, the synchronous run and the queue submission, is attempted once and never retried: if fal gives no clear answer (a connection error, a timeout or a 5xx), the error is `SUBMISSION_UNCERTAIN` and says fal may have accepted and may bill for it, so check fal's dashboard before submitting again. Status polls, result fetches and storage calls cannot bill and are retried. Once fal has accepted a queued run, every failure after that carries `requestId` and `details.endpoint`; pass the id to `resume` to wait for the same job.
+Failures stay in the Result, including an invalid JSON response from fal (`INVALID_RESPONSE`). Billable requests (synchronous runs and queue submissions) are sent once and never retried: if fal gives no clear answer (a connection error, a timeout or a 5xx), the error is `SUBMISSION_UNCERTAIN` and warns that fal may have accepted and may bill for it, so check fal's dashboard before submitting again. Status polls, result fetches and storage calls cannot bill and are retried. Once fal has accepted a queued run, every failure after that carries `requestId` and `details.endpoint`; pass the ID to `resume` to wait for the same job.
 
 ## Plan without calling fal
 
-`plan(task, input, { dryRun: true })` resolves the Model and returns the endpoint, body and projected cost with no network call and no key. It is the SDK's form of `--dry-run`.
+`plan(task, input, { dryRun: true })` resolves the model and returns the endpoint, body and projected cost with no network call and no key. It is the SDK's form of `--dry-run`.
 
 ```ts
 const plan = motif.plan(
@@ -55,15 +55,15 @@ if (plan.isOk()) {
 }
 ```
 
-`plan.size` is the exact `{ width, height }` the request asks for, or `null` when the Model decides. `modelProfile(id).sizing` says what each resolution tier means for a Model.
+`plan.size` is the exact `{ width, height }` the request asks for, or `null` when the model decides. `modelProfile(id).sizing` says what each resolution tier means for a model.
 
-With no `outputFormat`, every Model that takes a format returns PNG; pass `outputFormat` for another, or convert afterwards.
+With no `outputFormat`, every model that takes a format returns PNG; pass `outputFormat` for another, or convert afterwards.
 
-Token-billed Models plan `cost: { usd: null, basis: "unknown" }`. A published representative price is not an exact total. When fal states the charge in its response, the output carries it as `basis: "measured"`.
+Token-billed models return `cost: { usd: null, basis: "unknown" }` in plans; a representative price is not an exact total. When fal reports the charge in its response, the output sets `basis: "measured"`.
 
 ## Tiers
 
-Each Task ranks its Models by Tier. `balanced` is the default. `TASKS.generate` and `TASKS.vary` expose the current choices, and explicit Models, Looks and pins take precedence over the ranking.
+Each task ranks its models by tier. `balanced` is the default. `TASKS.generate` and `TASKS.vary` expose the current choices, and explicit models, looks and pins take precedence over the ranking.
 
 | Tier | Generation default | Editing default |
 | --- | --- | --- |
@@ -73,17 +73,17 @@ Each Task ranks its Models by Tier. `balanced` is the default. `TASKS.generate` 
 
 ## Main exports
 
-- `createMotif`: the Task client, with one function per Task plus `run`, `stream`, `plan`, `upload` and `deletePayloads`.
-- `TASKS`, `TASK_IDS`, `TIERS`, `resolveTask`, `modelProfile`, `tierChangesChoice`: the Task registry and Model resolution.
+- `createMotif`: the task client, with one function per task plus `run`, `stream`, `plan`, `upload` and `deletePayloads`.
+- `TASKS`, `TASK_IDS`, `TIERS`, `resolveTask`, `modelProfile`, `tierChangesChoice`: the task registry and model resolution.
 - `createMotifImage` from `@howells/motif-sdk/image`: generate, edit and best-of-N across OpenRouter, OpenAI, Replicate and fal.
 - `ASPECT_RATIOS`, `RESOLUTIONS`, `FORMAT_PRESETS`: shared sizing metadata.
-- `LOOKS`, `CREATIVE_TAXONOMY`, `enrichPrompt`, `validateCreativeDirection`: the house Looks, Shots, Lenses and Moods.
+- `LOOKS`, `CREATIVE_TAXONOMY`, `enrichPrompt`, `validateCreativeDirection`: the house looks, shots, lenses and moods.
 - `formatCost`, `sumCosts`: cost formatting and totals.
 - `getFalKeyFromEnv`: key parsing.
 
 ## The image layer
 
-`createMotifImage` is for callers who choose the provider and Model themselves. It is built on the Vercel AI SDK image interface, and every result carries a per-call `cost`.
+`createMotifImage` is for callers who choose the provider and model themselves. It is built on the Vercel AI SDK image interface, and every result carries a per-call `cost`.
 
 | Provider     | Env var               |
 | ------------ | --------------------- |

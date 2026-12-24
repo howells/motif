@@ -1,6 +1,6 @@
 /** The homepage as data: chapters, made of entries, made of figures, with the
  * hero before them and the close after. Components render these shapes and
- * hold no words of their own. */
+ * have no words of their own. */
 
 /** A file under `public/`, at the size the file really is. The test reads the
  * file and fails if either number is wrong. */

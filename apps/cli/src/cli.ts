@@ -61,7 +61,7 @@ async function showLastGeneration(emitOpts: EmitOptions): Promise<void> {
     return;
   }
 
-  console.log(chalk.bold("\nLast Generation:"));
+  console.log(chalk.bold("\nLast generation:"));
   console.log(
     `  Prompt: ${chalk.cyan(last.prompt.slice(0, 60))}${last.prompt.length > 60 ? "..." : ""}`
   );
@@ -121,21 +121,21 @@ export function registerGenerate(program: Command, parseFormat: OutputFormat) {
       "--fields <fields>",
       "Comma-separated fields to include in output (e.g. --fields id,cost,path)"
     )
-    .option("--dry-run", "Validate inputs without making API calls")
+    .option("--dry-run", "Plan and price the call without running it")
     .option(
       "--async",
       "Submit to the queue and return a request id without waiting (collect with motif resume)"
     )
     .option(
       "--ephemeral",
-      "Save output locally, then delete fal request IO payloads when possible"
+      "Save locally, then delete inputs and outputs from fal"
     )
     // Model choice
     .option("--tier <tier>", `Trade cost against quality: ${TIERS.join(", ")}`)
-    .option("-m, --model <id>", "Run this Model instead of the ranked choice")
+    .option("-m, --model <id>", "Run this model instead of the ranked choice")
     .option(
       "--param <key=value>",
-      "A Model-only request field; repeat for more. Needs -m",
+      "A model-only request field; repeat for more. Needs -m",
       collectRepeatable
     )
     .option(
@@ -159,13 +159,13 @@ export function registerGenerate(program: Command, parseFormat: OutputFormat) {
       "--markup <path>",
       "Markup for an edit with -e: a transparent PNG of arrows, circles and notes"
     )
-    .option("--last", "Show last generation info")
+    .option("--last", "Show the last generation")
     .option("--open", "Open the result in a viewer")
     .option("--seed <n>", "Reproducible generation seed")
     .option("--negative <text>", "Negative prompt: what not to include")
     .option(
       "--output-format <format>",
-      "Image format: jpeg, png, webp, gif, svg (default: png; convert afterwards, or ask for another here)"
+      "Image format: jpeg, png, webp, gif, svg (default: png)"
     )
     // Creative direction
     .option("--look <id>", "House look id, e.g. editorial")
@@ -203,7 +203,7 @@ async function runGenerate(
   /**
    * Whether argv alone says what to do. When it does, stdin can only add to a
    * decided action, so waiting on it forever is what made the CLI hang under
-   * `execFile` — a parent that holds the write end open never sends EOF. When
+   * `execFile` — a parent that leaves the write end open never sends EOF. When
    * it does not, stdin is the whole input and must not be cut short.
    */
   const argvDecidesAction =

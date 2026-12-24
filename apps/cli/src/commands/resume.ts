@@ -253,7 +253,7 @@ async function collect(
   }
 
   if (pending.pipeline === "generation" && isGenerationContext(run)) {
-    spinner?.succeed("Collected!");
+    spinner?.succeed("Collected");
     await finishGeneration(
       { ...run, open: open === true || run.open },
       resumed.value,
@@ -284,7 +284,7 @@ async function collect(
   }
   handleError(
     new Error(
-      `The pending record for ${pending.requestId} does not hold what ${pending.command} needs to finish`
+      `The pending record for ${pending.requestId} is missing what ${pending.command} needs to finish`
     ),
     "CORRUPT_FILE",
     emitOpts.format

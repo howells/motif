@@ -42,7 +42,7 @@ const MENU_ITEMS: MenuItem[] = [
     label: "Gallery",
   },
   {
-    description: "Aspect, resolution, API key",
+    description: "Aspect ratio, resolution, API key",
     key: "settings",
     label: "Settings",
   },

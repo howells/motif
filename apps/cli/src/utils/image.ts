@@ -138,7 +138,7 @@ export async function saveBytes(
     detected === null ? outputPath : withExtension(outputPath, detected);
   if (actualPath !== outputPath && existsSync(actualPath)) {
     throw new Error(
-      `${outputPath} would be saved as ${actualPath} to match the image it holds, but ${actualPath} already exists: name the output ${actualPath}, or move that file`
+      `${outputPath} would be saved as ${actualPath} to match its image format, but ${actualPath} already exists: name the output ${actualPath}, or move that file`
     );
   }
   await atomicWrite(actualPath, buffer, 0o666);

@@ -117,7 +117,7 @@ export function registerSeries(root: Command): void {
     .option("--mood <id>", "Light mood id, e.g. overcast")
     .option("--no-mood", "Drop any mood, including the series' pinned one")
     .option("--open", "Open the result in a viewer")
-    .option("--dry-run", "Validate without API call")
+    .option("--dry-run", "Plan and price the call without running it")
     .action(
       async (
         slug: string,
@@ -148,7 +148,7 @@ export function registerSeries(root: Command): void {
     .option("--mood <id>", "Light mood id, e.g. overcast")
     .option("--no-mood", "Drop any mood, including the series' pinned one")
     .option("--open", "Open the result in a viewer")
-    .option("--dry-run", "Validate and plan without API call")
+    .option("--dry-run", "Plan and price the run without running it")
     .action(async (theme: string, opts: Parameters<typeof cmdRun>[1]) => {
       await cmdRun(theme, opts, emitOpts());
     });

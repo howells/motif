@@ -4,10 +4,10 @@
 
 export const SITE = {
   description:
-    "One command line for curated image models. Name the job; Motif chooses the model, shows the plan before you spend and hands back the file.",
+    "Make and edit pictures from the command line. Name the task; Motif picks the model, shows the price when it's known and saves the file.",
   install: "npm install -g @howells/motif-cli",
   name: "Motif",
-  title: "Motif - one command line for curated image models",
+  title: "Motif - make and edit pictures from the command line",
   /** The canonical address. The site answers on other aliases too; search
    * engines and share cards are pointed here. */
   url: "https://motif.danielhowells.com",

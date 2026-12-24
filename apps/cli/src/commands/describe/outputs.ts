@@ -176,7 +176,7 @@ export const COMMAND_PROSE: Record<string, Schema> = {
       "Manage reusable image series and run themed multi-image generation plans with shared style, tone, references, and history.",
     examples: [
       'motif series run "brutalist architecture" --count 6 --dry-run --format json',
-      'motif series create "Luna Adventure" --style "watercolor children\'s book" -m banana',
+      'motif series create "Luna Adventure" --style "watercolour children\'s book" -m banana',
       'motif series gen luna-adventure "Luna enters the forest" --refs character,location --dry-run',
     ],
     output: {

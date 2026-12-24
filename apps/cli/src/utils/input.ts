@@ -324,7 +324,7 @@ export function validateEditPath(editPath: string): string {
  *
  * A shell pipeline closes the write end when the producer finishes, so `end`
  * fires and this never matters. A parent that spawns the CLI programmatically —
- * `execFile`, `spawn` without `stdio: "ignore"` — holds the write end open
+ * `execFile`, `spawn` without `stdio: "ignore"` — leaves the write end open
  * forever, so `end` never arrives and the process hangs with no output and no
  * error. That is the worst failure a CLI built for agents can have, and it is
  * the exact shape reported from a batch script that stalled twice.

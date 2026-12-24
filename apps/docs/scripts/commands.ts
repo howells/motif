@@ -5,7 +5,7 @@
  *
  * Everything else on a command page (synopsis, options, Models, prices, the
  * dry run) is read from `motif --describe` and the SDK by `generate-commands.ts`, so
- * nothing here can drift from what the tool does. This file holds only the
+ * nothing here can drift from what the tool does. This file contains only the
  * words and pictures that no schema carries.
  */
 
@@ -167,7 +167,7 @@ export const GROUPS: readonly GroupSpec[] = [
         example: {
           args: "motif cutout vase.jpg",
           inputs: { "vase.jpg": "vase.jpg" },
-          note: "The vase on transparency, at the edge it actually has.",
+          note: "The vase on a transparent background, cut along its edge.",
           pictures: [
             before("vase.jpg", "A stone vase on a linen cloth"),
             after("vase-cutout.png", "The vase alone on a transparent ground"),
@@ -246,7 +246,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Relight a photo",
         id: "relight",
-        summary: "Relight to a described light or a Mood",
+        summary: "Relight to a described light or a mood",
       },
       {
         example: {
@@ -257,9 +257,12 @@ export const GROUPS: readonly GroupSpec[] = [
           },
           note: "Redraw the room in the style of a second image.",
           pictures: [
-            before("interior.jpg", "A bright room photographed"),
+            before(
+              "interior.jpg",
+              "A sunlit room with a wooden bench and vases"
+            ),
             {
-              alt: "The style reference",
+              alt: "An ink and watercolour drawing of a kitchen",
               caption: "Reference",
               file: "restyle-reference.jpg",
             },
@@ -284,7 +287,7 @@ export const GROUPS: readonly GroupSpec[] = [
           pictures: [
             before(
               "person.jpg",
-              "A person in a white t-shirt and linen trousers"
+              "A woman in a white T-shirt and linen trousers"
             ),
             {
               alt: "A rust-coloured chore jacket photographed flat",
@@ -326,7 +329,7 @@ export const GROUPS: readonly GroupSpec[] = [
         example: {
           args: 'motif segment "the bowl" shelf.jpg',
           inputs: { "shelf.jpg": "apothecary.jpg" },
-          note: "The bowl alone, on transparency, at the edge it actually has.",
+          note: "The bowl alone on a transparent background, cut along its edge.",
           pictures: [
             before(
               "apothecary.jpg",
@@ -393,7 +396,7 @@ export const GROUPS: readonly GroupSpec[] = [
         example: {
           args: "motif layers vessel.jpg",
           inputs: { "vessel.jpg": "vessel.jpg" },
-          note: "A still life split into backdrop, plinth and pot, each on transparency. This is the pot.",
+          note: "A still life split into backdrop, plinth and pot on transparent layers. This is the pot.",
           pictures: [
             before(
               "vessel.jpg",
@@ -439,8 +442,8 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "A 3D model from a photo",
         id: "mesh",
-        lede: "A textured 3D mesh, rigged if asked.",
-        summary: "A textured 3D mesh, rigged if asked",
+        lede: "Make a textured 3D mesh from a photo, optionally rigged.",
+        summary: "A textured 3D mesh, rigged with --rig",
       },
       {
         example: {
@@ -481,11 +484,11 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif studio",
-          note: "Opens the interactive Studio in the terminal.",
+          note: "Opens the interactive studio in your terminal.",
         },
-        headline: "Work in the terminal Studio",
+        headline: "Open the terminal studio",
         id: "studio",
-        summary: "The interactive terminal Studio",
+        summary: "Interactive terminal studio",
         undescribed: true,
       },
       {
@@ -500,27 +503,27 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif --last",
-          note: "Shows the path, prompt, Model and cost of the latest Generation.",
+          note: "Shows the path, prompt, model and cost of your last generation.",
         },
-        headline: "See the latest Generation",
+        headline: "See the last generation",
         id: "last",
-        summary: "Show the latest Generation",
+        summary: "Show the last generation",
       },
       {
         example: {
           args: "motif --history --limit 5",
-          note: "Lists the last five Generations, with what each cost.",
+          note: "Lists your last five generations and what each cost.",
         },
-        headline: "See past Generations and spend",
+        headline: "See past generations and spend",
         id: "history",
-        summary: "Past Generations and spend",
+        summary: "List past generations and spend",
       },
       {
         dryRunNote:
-          "`--dry-run` reports what the run would collect and where the files would go, without contacting fal. It needs the record of a run that is waiting, so there is no sample here.",
+          "`--dry-run` shows what the run would collect and where the files would go, without contacting fal. It needs a pending run on disk, so there is no sample output here.",
         example: {
           args: "motif resume 8f2a1c3e-91d4-4b6a-a7f0-52c19e7d3b04",
-          note: "A queued run fal accepted but Motif could not finish prints its request id. This collects it and finishes it as the original command would, with nothing billed twice. With no id it lists the runs that can be collected.",
+          note: "When fal accepts a queued run that Motif could not finish, the error prints its request ID. Run this to collect the result without paying twice. Without an ID, it lists every pending run.",
         },
         headline: "Collect a run that did not finish",
         id: "resume",

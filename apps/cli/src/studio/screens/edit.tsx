@@ -39,6 +39,13 @@ type Step =
   | "processing"
   | "done";
 
+const CONFIRM_ACTION: Record<Mode, string> = {
+  edit: "Apply edit",
+  rmbg: "Remove background",
+  upscale: "Upscale",
+  variations: "Make variation",
+};
+
 interface EditScreenProps {
   config: MotifConfig;
   onBack: () => void;
@@ -347,7 +354,7 @@ export function EditScreen({
           {useCustomPath ? (
             <>
               <Text dimColor>
-                Enter path or drag file
+                Image path or drop a file
                 {generations.length > 0 ? " (tab for history)" : ""}
               </Text>
               <Box marginTop={1}>
@@ -363,7 +370,7 @@ export function EditScreen({
           ) : (
             <>
               <Text dimColor>
-                Select image (↑↓ navigate, tab for custom path)
+                Choose an image (↑↓ navigate · tab to enter a path)
               </Text>
               <Box flexDirection="column" marginLeft={1} marginTop={1}>
                 <Select
@@ -425,7 +432,7 @@ export function EditScreen({
       {/* Prompt input for edit mode */}
       {step === "prompt" && (
         <Box flexDirection="column">
-          <Text>Describe the edit:</Text>
+          <Text>Describe the change</Text>
           <Box marginTop={1}>
             <Text color="magenta">◆ </Text>
             <TextInput
@@ -441,19 +448,19 @@ export function EditScreen({
       {/* Scale selection for upscale */}
       {step === "scale" && (
         <Box flexDirection="column">
-          <Text>Select upscale factor:</Text>
+          <Text>Upscale factor</Text>
           <Box marginTop={1}>
             <Text bold color="magenta">
               ◆ {scale}x
             </Text>
-            <Text dimColor> (↑↓ to adjust, enter to confirm)</Text>
+            <Text dimColor> (↑↓ adjust · enter confirm)</Text>
           </Box>
         </Box>
       )}
 
       {step === "tier" && (
         <Box flexDirection="column">
-          <Text>Speed or quality:</Text>
+          <Text>Speed or quality</Text>
           <Box flexDirection="column" marginLeft={1} marginTop={1}>
             <Select
               initialIndex={TIER_OPTIONS.findIndex(
@@ -476,7 +483,7 @@ export function EditScreen({
       {/* Confirmation */}
       {step === "confirm" && source && mode && (
         <Box flexDirection="column">
-          <Text bold>Ready to process:</Text>
+          <Text bold>Review</Text>
           <Box flexDirection="column" marginLeft={2} marginTop={1}>
             {mode === "edit" && (
               <Text>
@@ -506,10 +513,10 @@ export function EditScreen({
               </>
             )}
             {mode === "rmbg" && <Text>Remove the background</Text>}
-            {planned === null && <Text dimColor>Working out the cost...</Text>}
+            {planned === null && <Text dimColor>Checking cost...</Text>}
             {planned !== null && "cost" in planned && (
               <Text>
-                Est. cost: <Text color="yellow">{planned.cost}</Text>
+                Estimated cost: <Text color="yellow">{planned.cost}</Text>
               </Text>
             )}
             {planned !== null && "error" in planned && (
@@ -517,12 +524,11 @@ export function EditScreen({
             )}
           </Box>
           <Box marginTop={1}>
-            <Text>Proceed? </Text>
             <Text bold color="green">
-              [Y]es
+              [y] {CONFIRM_ACTION[mode]}
             </Text>
-            <Text> / </Text>
-            <Text color="red">[N]o</Text>
+            <Text>{"  "}</Text>
+            <Text color="red">[n] Back</Text>
           </Box>
         </Box>
       )}
@@ -538,7 +544,7 @@ export function EditScreen({
       {step === "done" && result && (
         <Box flexDirection="column">
           <Text bold color="green">
-            ◆ Complete
+            ◆ Image saved
           </Text>
           <Box flexDirection="column" marginLeft={2} marginTop={1}>
             <Text>
@@ -554,7 +560,7 @@ export function EditScreen({
             )}
           </Box>
           <Box marginTop={1}>
-            <Text dimColor>enter to continue</Text>
+            <Text dimColor>enter home</Text>
           </Box>
         </Box>
       )}

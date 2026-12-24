@@ -7,7 +7,7 @@ sidebar:
 
 ## 1. Install the CLI
 
-One global install gives you the motif command.
+One global install gives you the `motif` command.
 
 ```sh
 npm install -g @howells/motif-cli
@@ -21,9 +21,9 @@ Runs are charged to your own fal account.
 export FAL_KEY=…
 ```
 
-## 3. Check the price first
+## 3. Check the plan first
 
-`--dry-run` shows the Model and the price, and spends nothing.
+`--dry-run` shows the plan, and the price where it is fixed in advance, without spending anything. Default image generation is billed by use, so its cost shows as unknown.
 
 ```sh
 motif "amber bottles and a brass dish on a walnut shelf" --dry-run
@@ -31,7 +31,7 @@ motif "amber bottles and a brass dish on a walnut shelf" --dry-run
 
 ## 4. Make your first image
 
-Take off the flag. Motif saves the file and opens it.
+Drop `--dry-run`. Motif saves the file; add `--open` to view it straight away.
 
 ```sh
 motif "amber bottles and a brass dish on a walnut shelf"

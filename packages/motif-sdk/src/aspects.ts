@@ -70,7 +70,7 @@ export function aspectToFalImageSize(aspect: AspectRatio): string {
   }
 }
 
-/** Aspect ratios fal's named `image_size` presets hold exactly. */
+/** Aspect ratios fal's named `image_size` presets match exactly. */
 export const FAL_PRESET_ASPECTS: readonly AspectRatio[] = [
   "1:1",
   "4:3",
@@ -279,7 +279,7 @@ export function boundedImageSize(
 }
 
 /**
- * Thrown by `buildGenerateBody` when a ratio no fal preset holds has no exact
+ * Thrown by `buildGenerateBody` when a ratio no fal preset supports has no exact
  * size inside the Model's limits.
  */
 export class ImageSizeBoundsError extends Error {

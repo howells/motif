@@ -64,7 +64,7 @@ export async function runHistory(
 
   console.log(
     chalk.bold(
-      `\nGeneration History (${offset + 1}-${offset + page.length} of ${total}):\n`
+      `\nGeneration history (${offset + 1}-${offset + page.length} of ${total}):\n`
     )
   );
 

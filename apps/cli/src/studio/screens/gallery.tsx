@@ -79,7 +79,10 @@ export function GalleryScreen({ history, onBack }: GalleryScreenProps) {
     <Box flexDirection="column">
       <Box marginBottom={1}>
         <Text bold>Gallery</Text>
-        <Text dimColor> ({generations.length} images)</Text>
+        <Text dimColor>
+          {" "}
+          ({generations.length} {generations.length === 1 ? "image" : "images"})
+        </Text>
       </Box>
 
       {pageItems.map((gen, index) => {
@@ -112,13 +115,13 @@ export function GalleryScreen({ history, onBack }: GalleryScreenProps) {
       {totalPages > 1 && (
         <Box marginTop={1}>
           <Text dimColor>
-            Page {page + 1}/{totalPages} (←→ to navigate)
+            Page {page + 1}/{totalPages} (←→ page)
           </Text>
         </Box>
       )}
 
       <Box marginTop={1}>
-        <Text dimColor>Enter: Open image | Esc: Back</Text>
+        <Text dimColor>enter open esc back</Text>
       </Box>
     </Box>
   );

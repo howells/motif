@@ -143,7 +143,7 @@ function historyProblem(value: unknown): string | undefined {
     return '"generations" must be an array';
   }
   if (!value.generations.every(isRecord)) {
-    return '"generations" must hold only objects';
+    return '"generations" must contain only objects';
   }
   const lastSessionDate = requiredFieldProblem(
     value,

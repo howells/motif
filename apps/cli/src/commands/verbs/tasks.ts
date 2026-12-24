@@ -230,9 +230,9 @@ export const COMMAND_TASKS: readonly CommandTask[] = [
   {
     command: "studio",
     usage: "motif studio",
-    summary: "the interactive terminal Studio",
+    summary: "interactive terminal studio",
     whenToUse:
-      "Browse, generate and review images interactively in a terminal, as a person rather than a script.",
+      "Browse, generate and review images interactively in a terminal.",
     notFor:
       "Agents and scripts, which call the commands directly with --format json.",
     tasks: ["gui", "interactive", "tui", "ui"],

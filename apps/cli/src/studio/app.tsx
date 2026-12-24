@@ -188,9 +188,7 @@ export function App({
         <Text dimColor>
           {" "}
           │{" "}
-          {screen === "home"
-            ? "↑↓ navigate  enter select  q quit"
-            : "esc back  q quit"}
+          {screen === "home" ? "↑↓ navigate  enter select  q quit" : "esc back"}
         </Text>
       </Box>
 

@@ -99,7 +99,7 @@ const GENERATION_KEYS: Readonly<
 };
 
 /**
- * Keys owned by the caller's fields, whatever value they hold: a caller who
+ * Keys owned by the caller's fields, regardless of value: a caller who
  * passed `count: 1` has set `num_images`, even though 1 is also the default.
  * Source, mask and reference fields are URL keys, refused by `mergeParams`.
  */

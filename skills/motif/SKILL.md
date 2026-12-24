@@ -35,7 +35,7 @@ motif --describe <task> --format json
 - Extend the canvas: `reframe`; enlarge: `upscale`; fix noise, blur or colour: `restore`
 - Lighting: `relight`; a reference's style: `restyle`
 - Caption, read, count or ask about an image: `ask`
-- Transparent layers: `layers`, with `--layer <text>` 3 to 6 times, background first, to say what each holds; SVG: `vectorize`; depth, edge, normal or pose: `map`
+- Transparent layers: `layers`, with `--layer <text>` 3 to 6 times, background first, to describe each layer; SVG: `vectorize`; depth, edge, normal or pose: `map`
 - PBR maps: `material`; seamless texture: `tile`; 3D mesh: `mesh`
 - Garment on a person: `try-on`; still to video: `animate`
 - A consistent set from a theme: `series run`; a reusable style with references: `series`
@@ -53,13 +53,13 @@ motif series run "brutalist architecture" --count 6 --dry-run --format json
 ```
 
 - Use `--format json` and pick fields with `--fields`; don't parse human output.
-- Save outputs inside the repository's Git root (or the current directory outside one), at a new path so the source survives. For a Task verb (not `generate`, `vary` or `series`), an output ending in `/` saves every returned file and any other path saves the primary file. `layers` keeps every file by default, in `<source>-layers/`; look at each, since only `background.png` is named for what it holds. `material` returns several maps, so give it a directory. `generate` and `vary` write files, not directories: with several images `-o a.png` names them `a-1.png`, `a-2.png`. Nothing opens in a viewer unless you pass `--open`.
+- Save outputs inside the repository's Git root (or the current directory outside one), at a new path so the source survives. For a Task verb (not `generate`, `vary` or `series`), an output ending in `/` saves every returned file and any other path saves the primary file. `layers` keeps every file by default, in `<source>-layers/`; look at each, since only `background.png` is named for its contents. `material` returns several maps, so give it a directory. `generate` and `vary` write files, not directories: with several images `-o a.png` names them `a-1.png`, `a-2.png`. Nothing opens in a viewer unless you pass `--open`.
 - Generation and variation return `images[].path`. Other tasks return `path` for the primary file and `files[].path` for every file written; `ask` returns data and no file. A dry run reports `output`, where the file would go, not a file that exists.
 
 Errors are JSON on stderr. Exit codes: `2` bad input, `3` authentication, `4` not found, `5` provider failure.
 
 ## Series, Looks, Shots, Lenses and Moods
 
-A Series holds related scenes that share a style and references; read `motif series --help` and the subcommand's help before planning one. A Look (`--look`) is Motif's house register, a Shot (`--shot`) places the camera, a Lens (`--lens`) sets how it sees, and a Mood (`--mood`) sets the light; list IDs in the schema. A Look can choose its own Model, overriding the Tier. Flat looks (`object`, `surface`, `abstract`, `illustration`) refuse shots, lenses and moods. A user's own reusable visual identity belongs in a Series, not a Look.
+A Series groups related scenes that share a style and references; read `motif series --help` and the subcommand's help before planning one. A Look (`--look`) is Motif's house register, a Shot (`--shot`) places the camera, a Lens (`--lens`) sets how it sees, and a Mood (`--mood`) sets the light; list IDs in the schema. A Look can choose its own Model, overriding the Tier. Flat looks (`object`, `surface`, `abstract`, `illustration`) refuse shots, lenses and moods. A user's own reusable visual identity belongs in a Series, not a Look.
 
 For longer Series workflows, read the [Series guide](https://github.com/howells/motif/blob/main/apps/cli/docs/series.md). For Node integration, use the [SDK README](https://github.com/howells/motif/blob/main/packages/motif-sdk/README.md).

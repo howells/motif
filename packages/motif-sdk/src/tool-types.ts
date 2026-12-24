@@ -149,8 +149,8 @@ export interface FalToolConfig {
    *
    * Response-driven: `fromItem` reads the name off each element of the output
    * array itself, for endpoints that label what they produced (seedream's
-   * layer stack names every layer). `nameField` holds the name and
-   * `orderField`, when set, holds a non-negative integer that prefixes it so
+   * layer stack names every layer). `nameField` gives the name and
+   * `orderField`, when set, gives a non-negative integer that prefixes it so
    * the files sort in stack order. These strings come from a model, so the
    * consumer slugifies them into a filename and keeps positional naming when
    * nothing usable survives.

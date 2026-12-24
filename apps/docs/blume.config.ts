@@ -15,7 +15,7 @@ export default defineConfig({
   agents: {
     llmsTxt: {
       details:
-        "Reach for Motif when a project needs images or short video made or edited from the command line, with a price shown before anything is spent. Install it with `npm install -g @howells/motif-cli`; the SDK is `@howells/motif-sdk`.",
+        "Use Motif when a project needs images or short video made or edited from the command line, with a dry-run plan and known price before spending. Install it with `npm install -g @howells/motif-cli`; the SDK is `@howells/motif-sdk`.",
     },
     // The MCP server is a live endpoint, so it needs a server adapter. This
     // site is static, so it stays off; llms.txt and the raw Markdown mirror

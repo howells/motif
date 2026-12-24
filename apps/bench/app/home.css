@@ -15,7 +15,7 @@
    proportions, not a phone stretched; edge-to-edge pictures still run edge
    to edge. The desktop grid would leave three-column words about 170px wide
    at 768. From 64rem up the page uses the desktop composition, whose
-   margins and gutters grow to the artboard's 60 and 24 at 1440 and hold
+   margins and gutters grow to the artboard's 60 and 24 at 1440 and stay
    there, so wider screens get wider columns. */
 
 .home {
@@ -148,7 +148,7 @@
    as `--position-phone` overrides `--position`, which moves the crop off
    centre.
    The picture is taken out of flow so the box's ratio alone sets its
-   height. The holding colour behind it is the mount. */
+   height. The placeholder colour behind it is the mount. */
 .home-plate {
   aspect-ratio: var(--ratio-phone, var(--ratio));
   background: var(--surface);

@@ -144,7 +144,7 @@ function fullSchema(program: Command) {
         TASK_VERBS.some((verb) => verb.command === command.name())
       )
     ),
-    description: "fal.ai image generation CLI",
+    description: "Images and video through fal, organised by task",
     enums: {
       aspect_ratios: ASPECT_RATIOS,
       generation_models: taskModelIds("generate"),

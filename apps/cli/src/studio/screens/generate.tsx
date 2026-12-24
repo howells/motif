@@ -47,10 +47,10 @@ const PRESETS = [
   { description: "1:1", key: "square", label: "Square" },
   { description: "16:9", key: "landscape", label: "Landscape" },
   { description: "2:3", key: "portrait", label: "Portrait" },
-  { description: "9:16 vertical", key: "story", label: "Story/Reel" },
+  { description: "9:16 vertical", key: "story", label: "Story or reel" },
   { description: "21:9 ultra-wide", key: "wide", label: "Cinematic" },
-  { description: "2:3 @ 2K", key: "cover", label: "Book Cover" },
-  { description: "16:9 OG image", key: "og", label: "Social Share" },
+  { description: "2:3, 2K", key: "cover", label: "Book cover" },
+  { description: "16:9 social share", key: "og", label: "Social share" },
 ].map((entry) => {
   const preset = findPreset(entry.key);
   if (preset === undefined) {
@@ -64,7 +64,7 @@ type PostAction = "edit" | "regenerate" | "new" | "home";
 const POST_ACTIONS: { key: PostAction; label: string; description: string }[] =
   [
     {
-      description: "Change it, vary it, upscale it or cut it out",
+      description: "Edit, vary, upscale or remove background",
       key: "edit",
       label: "Edit",
     },
@@ -73,8 +73,8 @@ const POST_ACTIONS: { key: PostAction; label: string; description: string }[] =
       key: "regenerate",
       label: "Regenerate",
     },
-    { description: "Start fresh", key: "new", label: "New Prompt" },
-    { description: "Back to home", key: "home", label: "Done" },
+    { description: "Start fresh", key: "new", label: "New prompt" },
+    { description: "Back to menu", key: "home", label: "Home" },
   ];
 
 function tierNote(tier: Tier): string {
@@ -411,8 +411,8 @@ export function GenerateScreen({
 
   const renderConfirmStep = () => (
     <Box flexDirection="column">
-      <Text bold>Ready to generate:</Text>
-      {confirmField && <Text dimColor>esc cancel</Text>}
+      <Text bold>Review</Text>
+      {confirmField && <Text dimColor>esc back</Text>}
       <Box flexDirection="column" marginLeft={2} marginTop={1}>
         <Text>
           {"  "}Prompt:{" "}
@@ -426,7 +426,7 @@ export function GenerateScreen({
         ))}
         {"cost" in planned ? (
           <Text>
-            {"  "}Est. cost: <Text color="yellow">{planned.cost}</Text>
+            {"  "}Estimated cost: <Text color="yellow">{planned.cost}</Text>
           </Text>
         ) : (
           <Text color="red">
@@ -436,14 +436,13 @@ export function GenerateScreen({
       </Box>
       {!confirmField && (
         <Box flexDirection="column" marginTop={1}>
-          <Text dimColor>↑↓ select, enter to edit</Text>
+          <Text dimColor>↑↓ select · enter edit</Text>
           <Box>
-            <Text>Generate? </Text>
             <Text bold color="green">
-              [Y]es
+              [y] Generate
             </Text>
-            <Text> / </Text>
-            <Text color="red">[N]o</Text>
+            <Text>{"  "}</Text>
+            <Text color="red">[n] Cancel</Text>
           </Box>
         </Box>
       )}
@@ -453,7 +452,7 @@ export function GenerateScreen({
   const renderDoneStep = () => (
     <Box flexDirection="column">
       <Text bold color="green">
-        ◆ Image ready
+        ◆ Image saved
       </Text>
       <Box flexDirection="column" marginLeft={2} marginTop={1}>
         <Text>
@@ -470,7 +469,7 @@ export function GenerateScreen({
       </Box>
 
       <Box flexDirection="column" marginTop={1}>
-        <Text bold>Continue</Text>
+        <Text bold>Next</Text>
         <Box flexDirection="column" marginLeft={1}>
           <Select
             items={POST_ACTIONS.map((action) => ({
@@ -489,8 +488,8 @@ export function GenerateScreen({
 
   const renderAspectStep = () => (
     <Box flexDirection="column">
-      <Text bold>Select aspect ratio:</Text>
-      <Text dimColor>↑↓←→ to navigate</Text>
+      <Text bold>Aspect ratio</Text>
+      <Text dimColor>↑↓←→ navigate · enter select</Text>
       <Box flexDirection="column" marginTop={1}>
         {[0, 1].map((row) => (
           <Box flexDirection="row" key={row}>
@@ -518,7 +517,7 @@ export function GenerateScreen({
     <Box flexDirection="column">
       {step === "prompt" && (
         <Box flexDirection="column">
-          <Text bold>Enter your prompt:</Text>
+          <Text bold>Describe the image</Text>
           <Box marginTop={1}>
             <Text color="magenta">◆ </Text>
             <TextInput
@@ -533,8 +532,8 @@ export function GenerateScreen({
 
       {step === "preset" && (
         <Box flexDirection="column">
-          <Text bold>Quick presets</Text>
-          <Text dimColor>↑↓ select, enter apply, tab for manual</Text>
+          <Text bold>Format</Text>
+          <Text dimColor>↑↓ select · enter choose · tab custom</Text>
           <Box flexDirection="column" marginLeft={1} marginTop={1}>
             <Select
               items={PRESETS.map((preset) => ({
@@ -559,7 +558,7 @@ export function GenerateScreen({
 
       {step === "tier" && (
         <Box flexDirection="column">
-          <Text bold>Speed or quality:</Text>
+          <Text bold>Speed or quality</Text>
           <Box flexDirection="column" marginLeft={1} marginTop={1}>
             <Select
               items={TIER_OPTIONS.map((option) => ({
@@ -581,7 +580,7 @@ export function GenerateScreen({
 
       {step === "resolution" && (
         <Box flexDirection="column">
-          <Text bold>Select resolution:</Text>
+          <Text bold>Resolution</Text>
           <Box flexDirection="column" marginTop={1}>
             <Select
               items={RESOLUTIONS.map((option) => ({ label: option }))}

@@ -86,7 +86,7 @@ function steppedPrice(
   return measured === 0 ? null : usd;
 }
 
-/** How many of something a body key holds: an array's length, a number, else 1. */
+/** Item count for a body key: an array's length, a number, else 1. */
 function countOf(value: unknown): number {
   if (Array.isArray(value)) {
     return value.length;
@@ -385,8 +385,8 @@ export function formatCost(usd: number | null): string {
  * Sum costs that are known, and count the ones that are not.
  *
  * A running total that silently drops unknown runs reads as complete. Callers
- * are expected to show both halves: "$1.23 plus 4 metered runs" is honest where
- * "$1.23" is not.
+ * are expected to show both halves: "$1.23 plus 4 metered runs" is accurate
+ * where "$1.23" is not.
  */
 export function sumCosts(costs: readonly (number | null)[]): {
   known: number;

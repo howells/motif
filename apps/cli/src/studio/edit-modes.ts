@@ -34,9 +34,9 @@ export const OPERATIONS: { key: Mode; label: string; description: string }[] = [
   },
   { description: "Make it larger", key: "upscale", label: "Upscale" },
   {
-    description: "Transparent PNG output",
+    description: "Cut out the subject",
     key: "rmbg",
-    label: "Remove Background",
+    label: "Remove background",
   },
 ];
 

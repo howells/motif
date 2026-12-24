@@ -1,6 +1,6 @@
 ---
 title: For agents
-description: JSON output, a price before every run, and a schema for every command.
+description: JSON output, dry-run plans and a schema for every command.
 sidebar:
   label: For agents
 ---
@@ -13,9 +13,9 @@ Pass `--format json` for one object on stdout. Errors arrive as one object on st
 motif "amber bottles and a brass dish on a walnut shelf" --format json
 ```
 
-## Price a run first
+## Check the plan first
 
-`--dry-run` reports the cost before anything is spent. A cost of null means the total is unknown, not free.
+`--dry-run` reports the resolved model, output path and projected cost without spending anything. A `cost` of `null` means the price is metered and unknown in advance, not free.
 
 ```sh
 motif erase "the parked car" street.jpg --dry-run --fields cost,costBasis,output
@@ -23,7 +23,7 @@ motif erase "the parked car" street.jpg --dry-run --fields cost,costBasis,output
 
 ## Sizes
 
-Resolution names (`0.5K`, `1K`, `2K`, `4K`, `8K`) are tiers, not exact pixels, and what they mean depends on the Model (only Nano Banana 3 takes `8K`). `--dry-run` reports `size` (`{ width, height }`) when Motif asks for an exact size and `null` when the Model decides; `motif --describe generate` lists each Model's `sizing`.
+Resolution names (`0.5K`, `1K`, `2K`, `4K`, `8K`) are tiers, not exact pixels, and what they mean depends on the model (only Nano Banana 3 takes `8K`). `--dry-run` reports `size` (`{ width, height }`) when Motif asks for an exact size and `null` when the model decides; `motif --describe generate` lists each model's `sizing`.
 
 ## Image format
 
@@ -37,7 +37,7 @@ The exit code and the error object always agree, so branch on the code.
 | ---- | ---------------------- | -------------------- |
 | 0    | Success                |                      |
 | 2    | Invalid input or usage | `INVALID_OPTION`     |
-| 2    | No Model can do it     | `NO_MODEL_AVAILABLE` |
+| 2    | No model can do it     | `NO_MODEL_AVAILABLE` |
 | 3    | Key missing or refused | `MISSING_API_KEY`    |
 | 4    | Not found              | `NO_PREVIOUS`        |
 | 5    | The provider failed    | `TASK_FAILED`        |
@@ -52,6 +52,4 @@ motif --describe erase --format json
 
 ## Docs for agents
 
-|                       |                                   |
-| --------------------- | --------------------------------- |
-| [llms.txt](/llms.txt) | A plain-text index of every page. |
+Read [llms.txt](/llms.txt) for a plain-text index of every page.

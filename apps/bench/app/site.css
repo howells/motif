@@ -4,9 +4,9 @@
    are in home.css. */
 
 :root {
-  /* Paper, and the holding tone behind a photograph while it loads. The
+  /* Paper, and the placeholder tone behind a photograph while it loads. The
      ground carries the only warmth on the page and it is barely there: at
-     this lightness the cast reads as stock rather than as a colour. */
+     this lightness the cast reads as paper stock, not a colour. */
   --ground: #faf9f7;
   --surface: #efedea;
 

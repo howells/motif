@@ -1,6 +1,6 @@
 ---
 title: Setup and keys
-description: Install the CLI, add a fal key, and know whose money a run spends.
+description: Install the CLI, add your fal key and see how runs are billed.
 sidebar:
   label: Setup and keys
 ---
@@ -15,7 +15,7 @@ This gives you the `motif` command. Run `motif` on its own for help, and `motif 
 
 ## Add your fal key
 
-Motif runs its Models on [fal](https://fal.ai). Get a key at [fal.ai/dashboard/keys](https://fal.ai/dashboard/keys), then set it in your environment.
+Motif runs its models on [fal](https://fal.ai). Get a key at [fal.ai/dashboard/keys](https://fal.ai/dashboard/keys), then set it in your environment.
 
 ```sh
 export FAL_KEY=…
@@ -23,12 +23,10 @@ export FAL_KEY=…
 
 Motif reads the key from your environment and never sends it anywhere but fal. You can also store it as `apiKey` in `~/.motif/config.json`.
 
-A dry run needs no key. `--dry-run` chooses the Model and prices the call without contacting fal, so you can try any command before you have an account.
+A dry run needs no key. `--dry-run` chooses the model and shows the plan and any fixed price without contacting fal, so you can try any command before you have an account.
 
-## Environment variables
+## When `FAL_KEY` is needed
 
-| Variable | Needed for |
-| --- | --- |
-| `FAL_KEY` | Every run on fal, which is most of them. Not needed for `--dry-run`. |
+Every command that calls fal needs `FAL_KEY`. Local commands (`sheet`, `--history`, `--last`, `--describe`) and `--dry-run` do not.
 
-If a key is missing, the command stops with `MISSING_API_KEY` and exit code 3, and names the variable to set.
+If `FAL_KEY` is missing, the command stops with `MISSING_API_KEY` and exit code 3, and names the variable to set.

@@ -95,7 +95,7 @@ function takesPositionalPrompt(definition: VerbDefinition): boolean {
   );
 }
 
-/** The usage token that holds the prompt, e.g. `[light]`. */
+/** The usage token for the prompt, e.g. `[light]`. */
 function promptToken(definition: VerbDefinition): string | undefined {
   if (!takesPositionalPrompt(definition)) {
     return undefined;

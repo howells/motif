@@ -63,7 +63,7 @@
   }
 
   /* Table headers and `kbd` are bold and monospaced by the UA; neither is a
-     weight or a family the case holds. */
+     weight or a family the case uses. */
   th {
     font-weight: inherit;
   }

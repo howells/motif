@@ -3,7 +3,7 @@
  *
  * Every option and argument the command declares becomes an input property
  * through one mapping, so the schema cannot list a flag the command does not
- * take, or omit one it does. `notes.ts` and `outputs.ts` hold only what
+ * take, or omit one it does. `notes.ts` and `outputs.ts` contain only what
  * commander does not know.
  */
 
