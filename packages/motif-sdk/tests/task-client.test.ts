@@ -669,35 +669,30 @@ describe("createMotif plan", () => {
     expect(plan.mode).toBe("colour");
   });
 
-  it("relights to a mood on IC-Light, joined after the prompt", () => {
+  it("relights on an editing Model, changing only the light, with the mood after the prompt", () => {
     const plan = planned("relight", {
       image: IMAGE,
       mood: "lamplit",
-      prompt: "a kitchen table.",
+      prompt: "a warm lamp on the left.",
     });
 
-    expect(plan.model).toBe("iclight-v2");
-    expect(plan.endpoint).toBe("fal-ai/iclight-v2");
-    expect(plan.prompt).toMatch(/^A kitchen table\. \S/);
-    expect(plan.body).toStrictEqual({
-      image_url: IMAGE,
+    expect(plan.model).toBe("mai-image-2.7");
+    expect(plan.prompt).toMatch(
+      /^Relight this photograph .* candles or fires\. a warm lamp on the left\. \S/i
+    );
+    expect(plan.body).toMatchObject({
+      image_urls: [IMAGE],
       output_format: "png",
       prompt: plan.prompt,
     });
   });
 
-  it("relights to a mood alone, and takes a mask to IC-Light", () => {
+  it("relights to a mood alone, and sends a mask to a Model that takes one", () => {
     const mask = "https://example.com/mask.png";
     const plan = planned("relight", { image: IMAGE, mask, mood: "dawn" });
 
-    expect(plan.model).toBe("iclight-v2");
-    expect(plan.endpoint).toBe("fal-ai/iclight-v2");
-    expect(plan.body).toStrictEqual({
-      image_url: IMAGE,
-      mask_image_url: mask,
-      output_format: "png",
-      prompt: plan.prompt,
-    });
+    expect(plan.model).toBe("banana3");
+    expect(plan.body).toMatchObject({ image_urls: [IMAGE], mask_url: mask });
   });
 
   it("restyles the source first and the style reference second", () => {
@@ -1050,17 +1045,17 @@ describe("createMotif plan", () => {
     expect(edit.body).toMatchObject({ image_urls: [IMAGE] });
   });
 
-  it("projects IC-Light's megapixel price from a data URL source", () => {
+  it("projects a megapixel price from a data URL source", () => {
     const plan = planned("relight", {
       image: pngDataUrl(2000, 1000),
-      mood: "dawn",
+      mode: "even",
     });
 
-    expect(plan.model).toBe("iclight-v2");
+    expect(plan.model).toBe("lighting-restoration");
     expect(plan.cost.basis).toBe("projected");
-    expect(plan.cost.usd).toBeCloseTo(0.1 * 2);
+    expect(plan.cost.usd).toBeCloseTo(0.035 * 2);
     expect(
-      planned("relight", { image: IMAGE, mood: "dawn" }).cost
+      planned("relight", { image: IMAGE, mode: "even" }).cost
     ).toStrictEqual({ basis: "unknown", usd: null });
   });
 

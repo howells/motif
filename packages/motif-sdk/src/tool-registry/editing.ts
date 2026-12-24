@@ -81,21 +81,6 @@ export const EDITING_TOOLS = {
     sourceUrl: "https://fal.ai/models/fal-ai/flux-2-pro/outpaint",
     task: "image outpainting",
   },
-  "iclight-v2": {
-    category: "relight",
-    description:
-      "Relight a subject from a prompt, harmonising it with a new light direction.",
-    endpoint: "fal-ai/iclight-v2",
-    inputField: "image_url",
-    inputKind: "image",
-    maskField: "mask_image_url",
-    name: "IC-Light v2",
-    outputKeys: ["images"],
-    price: { kind: "megapixel", usd: 0.1 },
-    pricing: "$0.10/megapixel",
-    sourceUrl: "https://fal.ai/models/fal-ai/iclight-v2",
-    task: "prompted relighting",
-  },
   "ideogram-reframe": {
     category: "reframe",
     description: "Reframe an image to a new aspect ratio, generating the fill.",

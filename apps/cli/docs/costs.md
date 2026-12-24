@@ -113,11 +113,13 @@ Topaz bills per 24 output megapixels, so a 4x upscale of a 2MP source (32MP out)
 
 ## relight
 
-| Model                  | Mode             | Price     |
-| ---------------------- | ---------------- | --------- |
-| `iclight-v2`           | (none), `--mood` | $0.10/MP  |
-| `lighting-restoration` | `--even`         | $0.035/MP |
-| `remove-lighting`      | `--flat`         | $0.035/MP |
+| Model                  | Mode             | Price                         |
+| ---------------------- | ---------------- | ----------------------------- |
+| `mai-image-2.7`        | (none), `--mood` | Metered: ~$0.045 at 1024x1024 |
+| `banana3`              | with `--mask`    | Metered                       |
+| `muse-image-2`         | `--tier fast`    | $0.01                         |
+| `lighting-restoration` | `--even`         | $0.035/MP                     |
+| `remove-lighting`      | `--flat`         | $0.035/MP                     |
 
 ## restyle and try-on
 

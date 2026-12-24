@@ -464,7 +464,9 @@ function generationPlan(
   }
   if (definition.generationModels !== true) {
     allowed.delete("look");
-    allowed.delete("mood");
+    if (definition.takesMood !== true) {
+      allowed.delete("mood");
+    }
   }
   const refused = refuseOthers(input, allowed, model, task);
   if (refused !== undefined) {

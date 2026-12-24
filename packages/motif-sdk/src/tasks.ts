@@ -103,8 +103,8 @@ export interface TaskDefinition {
   /** Makes a new image, so there is no Source to ask for. */
   readonly sourceless?: true;
   /**
-   * A Mood is joined to the prompt on its tool Models, and the plain job needs
-   * a prompt or a Mood to say what light to make.
+   * Takes a Mood though it takes no Look, and the plain job needs a prompt or a
+   * Mood to say what light to make.
    */
   readonly takesMood?: true;
 }
@@ -429,7 +429,9 @@ export const TASKS = {
   },
   relight: {
     basis:
-      "Hand-ranked. IC-Light relights to a described light or a mood, with or without a mask; the two lighting Models even out or strip baked-in light.",
+      "Hand-ranked from one room relit to dusk on four editing Models, 2026-12-24. All four kept every object in place. MAI Image 2.7 lit it most convincingly, at the photo's own size. Nano Banana 3 left daylight outside the windows, but takes the mask MAI does not and changed nothing outside it. Muse Image 2 is good for $0.01. Flare is close, but blacks out the masked area, so it is left out. The two lighting Models even out or strip baked-in light.",
+    instruction:
+      "Relight this photograph to the light described here. Change only the light: keep every object, the framing, the geometry, the materials and their colours exactly as they are, and add nothing. The only light sources are the windows and lamps already in the photograph: no new lamps, candles or fires.",
     modes: [
       { id: "even", summary: "Restore natural, even lighting." },
       {
@@ -438,12 +440,14 @@ export const TASKS = {
       },
     ],
     models: [
-      { model: "iclight-v2", tier: "balanced" },
+      { model: "mai-image-2.7", tier: "balanced" },
+      { model: "banana3", tier: "balanced" },
+      { model: "muse-image-2", tier: "fast" },
       { mode: "even", model: "lighting-restoration", tier: "balanced" },
       { mode: "flat", model: "remove-lighting", tier: "balanced" },
     ],
     notFor: "Regenerating the scene in a new light (generate with a mood).",
-    rankedAt: HAND_RANKED_AT,
+    rankedAt: "2026-12-24",
     rankedFrom: "hand",
     summary: "Change the light in a photo without regenerating it.",
     takesMood: true,

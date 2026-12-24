@@ -13,7 +13,6 @@ import {
   DEFAULT_OUTPUT_FORMAT,
   OPAQUE_OUTPUT_FORMATS,
 } from "./capabilities";
-import { enrichPrompt } from "./creative";
 import type { MotifError } from "./errors";
 import { enumValues, EXACT_TOOL_RESOLUTIONS } from "./model-sizing";
 import type { TaskInput } from "./task-client";
@@ -30,8 +29,7 @@ import {
   scaleRefusal,
 } from "./task-plan-shared";
 import type { CarriedField, PlanBody } from "./task-plan-shared";
-import { TASKS } from "./tasks";
-import type { TaskDefinition, TaskId } from "./tasks";
+import type { TaskId } from "./tasks";
 import { projectedToolCost } from "./tool-cost";
 import { FAL_TOOL_PARAMETERS } from "./tool-parameters.generated";
 import type { FalToolParameter } from "./tool-parameters.generated";
@@ -218,14 +216,6 @@ function sourceSizeOptions(
   return ok({ image_size: size });
 }
 
-/** A Mood names a light, so relight joins its clause after the prompt. */
-function moodPrompt(input: TaskInput): string {
-  return enrichPrompt({
-    creative: { mood: input.mood },
-    prompt: input.prompt ?? "",
-  }).prompt;
-}
-
 /** The fal body keys for each TaskInput field a tool can take. */
 function toolOptions(
   task: TaskId,
@@ -307,14 +297,6 @@ function toolOptions(
       return err(format.error);
     }
     options.output_format = format.value;
-  }
-
-  if (isPresent(input, "mood")) {
-    const definition: TaskDefinition = TASKS[task];
-    if (definition.takesMood !== true || !parameters.has("prompt")) {
-      return err(cannotCarry("mood", model, task));
-    }
-    options.prompt = moodPrompt(input);
   }
 
   if (referenceField !== undefined && isPresent(input, "references")) {
@@ -410,7 +392,6 @@ function toolOptions(
     "layers",
     "margin",
     "mask",
-    "mood",
     "negativePrompt",
     "outputFormat",
     "prompt",
