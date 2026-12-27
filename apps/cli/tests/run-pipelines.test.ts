@@ -340,7 +340,7 @@ describe("series gen", () => {
     expect(run.stdout).not.toContain("Session:");
   });
 
-  it("sends an explicit --resolution 2K", async () => {
+  it("sends an explicit --resolution 1K", async () => {
     const dir = project();
     await motif(dir, ["series", "create", "Wax", "--format", "json"], {});
     const sent = await requestsFor(dir, [
@@ -349,10 +349,12 @@ describe("series gen", () => {
       "wax",
       "a candle",
       "-r",
-      "2K",
+      "1K",
     ]);
 
-    expect(sent.some((body) => "resolution" in body)).toBe(true);
+    expect(sent).toContainEqual(
+      expect.objectContaining({ image_size: { height: 1536, width: 1536 } })
+    );
   });
 });
 
@@ -380,7 +382,7 @@ describe("series run", () => {
     expect(history(dir)).toHaveLength(2);
   });
 
-  it("sends an explicit --resolution 2K", async () => {
+  it("sends an explicit --resolution 1K", async () => {
     const dir = project();
     const sent = await requestsFor(dir, [
       "series",
@@ -389,10 +391,12 @@ describe("series run", () => {
       "-c",
       "1",
       "-r",
-      "2K",
+      "1K",
     ]);
 
-    expect(sent.some((body) => "resolution" in body)).toBe(true);
+    expect(sent).toContainEqual(
+      expect.objectContaining({ image_size: { height: 1536, width: 1536 } })
+    );
   });
 });
 

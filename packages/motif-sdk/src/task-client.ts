@@ -380,7 +380,7 @@ function outputDimensions(
 }
 
 function falOutput(plan: TaskPlan, result: FalRequestResult): TaskOutput {
-  const { data, requestId } = result;
+  const { billableUnits, data, requestId } = result;
   const keys = outputKeysFor(plan.model, plan.body);
   const urls = collectUrls(data, keys);
   const declared = isFalToolId(plan.model) ? FAL_TOOLS[plan.model] : undefined;
@@ -411,6 +411,9 @@ function falOutput(plan: TaskPlan, result: FalRequestResult): TaskOutput {
   // dropping to unknown.
   const cost =
     reportedCost(data) ??
+    (billableUnits !== undefined && MODELS[plan.model]?.billedInDollars === true
+      ? { basis: "measured" as const, usd: billableUnits }
+      : undefined) ??
     (measured === undefined || measured.usd === null ? plan.cost : measured);
 
   return {
@@ -629,7 +632,7 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     if (fetched.isErr()) {
       return err(fetched.error);
     }
-    return ok(falOutput(stored, { data: fetched.value, requestId }));
+    return ok(falOutput(stored, fetched.value));
   }
 
   async function resumePlan(

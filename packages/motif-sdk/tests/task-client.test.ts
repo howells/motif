@@ -807,7 +807,7 @@ describe("createMotif plan", () => {
     expect(edit.body).not.toHaveProperty("image_size");
   });
 
-  it("resolves a transparent generate to Nano Banana 3 with background: transparent", () => {
+  it("resolves a transparent generate to GPT Image 2.6 Sunburst with background: transparent", () => {
     const motif = createMotif({
       falKey: "test",
       fetch: noNetwork.fetch,
@@ -816,16 +816,15 @@ describe("createMotif plan", () => {
       .plan("generate", { prompt: "a red chair", transparent: true })
       ._unsafeUnwrap();
 
-    expect(plan.model).toBe("banana3");
+    expect(plan.model).toBe("sunburst");
     expect(plan.provider).toBe("fal");
-    expect(plan.endpoint).toBe("google/nano-banana-3");
+    expect(plan.endpoint).toBe("openai/gpt-image-2.6/sunburst/text-to-image");
     expect(plan.body).toMatchObject({
-      aspect_ratio: "1:1",
       background: "transparent",
       num_images: 1,
       output_format: "png",
       prompt: "a red chair",
-      resolution: "2K",
+      quality: "high",
     });
     expect(plan.cost.basis).toBe("unknown");
   });

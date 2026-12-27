@@ -71,9 +71,9 @@ function pngDataUrl(width: number, height: number): string {
 }
 
 describe("aspect ratios fal's enum takes", () => {
-  it("ranks a transparent 21:9 generate to Nano Banana 3", () => {
+  it("ranks a transparent 8:1 generate past Sunburst to Nano Banana 3", () => {
     const plan = planned("generate", {
-      aspect: "21:9",
+      aspect: "8:1",
       prompt: "a red chair",
       transparent: true,
     });
@@ -81,7 +81,7 @@ describe("aspect ratios fal's enum takes", () => {
     expect(plan.model).toBe("banana3");
     expect(
       planned("generate", { prompt: "a red chair", transparent: true }).model
-    ).toBe("banana3");
+    ).toBe("sunburst");
   });
 
   it("refuses a ratio outside the enum on a named Model", () => {
@@ -352,12 +352,12 @@ describe("images per request fal's schema allows", () => {
     );
   });
 
-  it("ranks past a Model that cannot make the count", () => {
+  it("makes up to ten images on every tier's first choice", () => {
     const at = (count: number, tier: "balanced" | "fast" | "quality") =>
       planned("generate", { count, prompt: "a chair", tier }).model;
-    expect(at(4, "balanced")).toBe("banana3");
-    expect(at(5, "balanced")).not.toBe("banana3");
-    expect(at(5, "fast")).toBe("muse-image-2");
+    expect(at(10, "quality")).toBe("sunburst2.5");
+    expect(at(10, "balanced")).toBe("sunburst");
+    expect(at(10, "fast")).toBe("muse-image-2");
     expect(refused("generate", { count: 11, prompt: "a chair" }).code).toBe(
       "NO_MODEL_AVAILABLE"
     );

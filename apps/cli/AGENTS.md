@@ -355,6 +355,7 @@ If an older script now fails, or a result changed, check this list first.
 - Only five image Models remain: `sunburst`, `sunburst2.5`, `banana3`, `mai-image-2.7` and `muse-image-2`. Every other id (`banana`, `banana2`, `banana21`, `banana2-lite`, `flare`, and the Seedream, FLUX.2, Ideogram, Grok, Recraft, Krea, Qwen and first Muse ones) is gone. Drop the `-m`, or name one of the five.
 - `--negative` is gone from `generate`: no Model takes it. Say what you do want in the prompt. `animate` keeps it.
 - Only `banana3` takes a seed.
+- With no `-m`, `generate` and `vary` run on GPT Image 2.6 Sunburst (`sunburst`) instead of Nano Banana 3, and both Sunbursts run at `quality=high` instead of `max`. Expect 35 to 60 seconds. `-m banana3` is quicker.
 - `-a auto` is refused by a Model whose sizes are exact or limited to a list (MAI Image 2.7, Muse Image 2). Leave `-a` out of an edit to keep the source's shape.
 - A format, a scale, a count or a `--param` key outside what the Model takes is refused with what it does take (`details.accepts`, `details.limit`). `--param num_images` is refused in favour of `-n`.
 - A ranked request (no `-m`) falls through to the next Model that can do it, so asking for an upscale factor of 10 picks a Model whose range covers it instead of failing; a pinned `-m` fails instead.

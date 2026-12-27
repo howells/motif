@@ -27,7 +27,7 @@ export interface ImageModelBenchmark extends ArenaScore {
 type ArenaScoreTable = Readonly<Partial<Record<string, ArenaScore>>>;
 
 const MEASURED_AT_MEDIUM =
-  "Measured at medium quality. Motif runs max, which Arena has not scored.";
+  "Measured at medium quality. Motif runs high, which Arena has not scored.";
 
 const TEXT_TO_IMAGE = {
   "sunburst2.5": {

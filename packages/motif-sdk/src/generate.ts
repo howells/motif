@@ -365,7 +365,7 @@ export function buildGenerateBody(options: GenerateOptions): {
   }
 
   if (config.supportsQuality === true) {
-    body.quality = quality ?? config.defaultQuality ?? "high";
+    body.quality = quality ?? "high";
   }
 
   if (config.supportsBackground === true && background) {

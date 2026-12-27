@@ -9,7 +9,7 @@ function fakeFetch(
     headers: Record<string, string>;
     method: string;
     url: string;
-  }) => { data?: unknown; status?: number }
+  }) => { data?: unknown; headers?: Record<string, string>; status?: number }
 ) {
   const calls: {
     body?: string;
@@ -40,7 +40,7 @@ function fakeFetch(
       new Response(
         response.data === undefined ? "" : JSON.stringify(response.data),
         {
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...response.headers },
           status: response.status ?? 200,
         }
       )
@@ -203,6 +203,33 @@ describe("createMotif.status and collect", () => {
       { key: "images", url: "https://fal.media/out.png" },
     ]);
     expect(output.model).toBe("banana3");
+  });
+
+  it("records what fal billed as the cost, for a Model billed in dollars", async () => {
+    const { fetch } = fakeFetch(() => ({
+      data: { images: [{ url: "https://fal.media/out.png" }] },
+      headers: { "x-fal-billable-units": "0.1165" },
+    }));
+
+    const motif = createMotif({ falKey: "test-key", fetch });
+
+    const costOf = async (model: string) => {
+      const plan = motif
+        .plan("generate", { model, prompt: "a teapot" }, { dryRun: true })
+        ._unsafeUnwrap();
+      const collected = await motif.collect(plan, "req-done-2");
+      return collected._unsafeUnwrap().cost;
+    };
+
+    await expect(costOf("sunburst")).resolves.toStrictEqual({
+      basis: "measured",
+      usd: 0.1165,
+    });
+    // Billed per image, so its units are images.
+    await expect(costOf("muse-image-2")).resolves.toStrictEqual({
+      basis: "projected",
+      usd: 0.01,
+    });
   });
 
   it("ramps poll intervals from 500ms up to 3000ms on queued runs", async () => {

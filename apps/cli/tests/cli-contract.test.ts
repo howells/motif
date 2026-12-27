@@ -1363,7 +1363,7 @@ describe("CLI contract", () => {
     expect(dryRun).toMatchObject({ model: "sunburst", provider: "fal" });
     expect(asRecord(dryRun.request)).toMatchObject({
       background: "transparent",
-      quality: "max",
+      quality: "high",
     });
   });
 

@@ -35,7 +35,7 @@ motif vary hero.png --prompt "the same room at night" --dry-run
 
 ## Tiers
 
-`--tier fast|balanced|quality` moves Motif's choice along the generation or editing ranking. The default is `balanced`. `fast` picks Muse Image 2, at $0.01 with no resolution setting; `quality` picks the GPT Image Sunbursts, which cost more and are often much slower. Nano Banana 3 leads `balanced`: it makes up to 8K, takes 14 references and is the only one with a seed.
+`--tier fast|balanced|quality` moves Motif's choice along the generation or editing ranking. The default is `balanced`. `fast` picks Muse Image 2, at $0.01 with no resolution setting; `quality` picks GPT Image 2.5 Sunburst, the highest scorer on Arena. GPT Image 2.6 Sunburst leads `balanced` and takes 35 to 60 seconds. Nano Banana 3 takes over for a seed or 8K.
 
 A look carries its own Model, so `--tier` has no effect when `--look` is set. The order is `-m`, then the look's Model, then a pinned Model in config (`tasks.generate.model`), then the ranking at the chosen Tier.
 
@@ -43,13 +43,13 @@ A look carries its own Model, so `--tier` has no effect when `--look` is set. Th
 
 `-m <id>` runs that Model instead of the ranked choice. The list is the ranking, first choice first within each Tier. All five generate and edit.
 
-| Tier     | Models                                                    |
-| -------- | --------------------------------------------------------- |
-| quality  | `sunburst` (GPT Image 2.6), `sunburst2.5` (GPT Image 2.5) |
-| balanced | `banana3` (the default), `mai-image-2.7`                  |
-| fast     | `muse-image-2`                                            |
+| Tier | Models |
+| --- | --- |
+| quality | `sunburst2.5` (GPT Image 2.5) |
+| balanced | `sunburst` (GPT Image 2.6, the default), `banana3`, `mai-image-2.7` |
+| fast | `muse-image-2` |
 
-These are the Models on [Formguide's price and quality frontier](https://formguide.dev/image-editing), where no cheaper Model scores higher on Arena, read 27 December 2026. Editing and `-e` use the same order. Both Sunbursts default to `quality: "max"`; lower settings remain available through `--param quality=high`. Arena scored 2.6 at `medium`, not `max`.
+These are the Models on [Formguide's price and quality frontier](https://formguide.dev/image-editing), where no cheaper Model scores higher on Arena, read 27 December 2026. Editing and `-e` use the same order. Both Sunbursts run at `quality: "high"`; `--param quality=max` costs about four times as much for a new image, with little to see for it. Arena scored 2.6 at `medium`.
 
 Prices are in the [cost reference](costs.md#generate-and-vary). Read the live list from `motif --describe generate --format json`. Each `ranking` entry gives the Model's `name`, such as `GPT Image 2.6 Sunburst`; `benchmark.evaluatedModel` is what Arena measured, and `benchmark.note` says when that was an earlier version.
 

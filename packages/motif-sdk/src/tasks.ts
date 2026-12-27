@@ -112,7 +112,7 @@ const HAND_RANKED_AT = "2026-09-16";
 const IMAGE_RANKED_AT = "2026-12-27";
 
 const IMAGE_BASIS =
-  "Only Models on Formguide's frontier, where no cheaper Model scores higher on Arena (https://formguide.dev/image-editing and /image-generation, read 2026-12-27), so there is one order for generating and editing. Sunburst 2.6 leads quality ahead of the higher-scored 2.5 because it also makes GIF and SVG and takes markup, and because Arena scored it at medium where Motif runs max. Nano Banana 3 leads balanced ahead of MAI Image 2.7, which scores a little higher, because it makes up to 8K, takes 14 references and is the only one with a seed; that is also why it stays for generating, where it sits just off the frontier. Left out though on the generation frontier: Recraft V4.1 Flash V2 and Krea 2 Turbo, which save under a cent and score about 250 points less than Muse Image 2.";
+  "Only Models on Formguide's frontier, where no cheaper Model scores higher on Arena (https://formguide.dev/image-editing and /image-generation, read 2026-12-27), so there is one order for generating and editing. Sunburst 2.5 scores highest, so it is the quality choice. Sunburst 2.6 leads balanced: at high quality it beat Nano Banana 3 on three edits, 2026-12-27, for $0.05 to $0.12 an image against $0.07 to $0.08, and it also makes GIF and SVG and takes markup. Both run at high, which looked the same as max for a quarter of the price of a new image. Nano Banana 3 comes ahead of MAI Image 2.7, which scores a little higher, because it makes up to 8K, takes 14 references and is the only one with a seed; that is also why it stays for generating, where it sits just off the frontier. Left out though on the generation frontier: Recraft V4.1 Flash V2 and Krea 2 Turbo, which save under a cent and score about 250 points less than Muse Image 2.";
 
 function withImageBenchmarks(
   models: readonly RankedModel[],
@@ -125,8 +125,8 @@ function withImageBenchmarks(
 }
 
 const IMAGE_MODELS: readonly RankedModel[] = [
-  { model: "sunburst", tier: "quality" },
   { model: "sunburst2.5", tier: "quality" },
+  { model: "sunburst", tier: "balanced" },
   { model: "banana3", tier: "balanced" },
   { model: "mai-image-2.7", tier: "balanced" },
   { model: "muse-image-2", tier: "fast" },

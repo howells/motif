@@ -40,10 +40,18 @@ export interface PreparedFalRequest {
   headers?: Record<string, string>;
 }
 
-/** A finished fal response and the request id it carried. */
+/** A finished fal response, the request id it carried and what fal billed. */
 export interface FalRequestResult {
+  /** fal's `x-fal-billable-units` header, in the endpoint's own unit. */
+  billableUnits?: number;
   data: Record<string, unknown>;
   requestId?: string;
+}
+
+function billableUnitsOf(headers: Headers): number | undefined {
+  const header = headers.get("x-fal-billable-units");
+  const units = header === null || header === "" ? Number.NaN : Number(header);
+  return Number.isFinite(units) ? units : undefined;
 }
 
 /** A billable POST: attempted once, because a repeat could bill twice. */
@@ -101,7 +109,11 @@ export async function runRequest(
   const requestId =
     response.value.headers.get("x-fal-request-id") ??
     asString(record.request_id);
-  return ok({ data: record, requestId: requestId ?? undefined });
+  return ok({
+    billableUnits: billableUnitsOf(response.value.headers),
+    data: record,
+    requestId: requestId ?? undefined,
+  });
 }
 
 /** Submit a prepared request to the fal queue. */
@@ -144,7 +156,7 @@ export async function submitRequest(
 export async function getJobResult(
   connection: FalConnection,
   job: QueuedJob
-): Promise<Result<Record<string, unknown>, MotifError>> {
+): Promise<Result<FalRequestResult, MotifError>> {
   const url = `${FAL_QUEUE_URL}/${job.endpoint}/requests/${encodeURIComponent(job.requestId)}`;
   const response = await request(connection, url, { safeToRetry: true });
   if (response.isErr()) {
@@ -155,7 +167,11 @@ export async function getJobResult(
   if (parsed.isErr()) {
     return err(parsed.error);
   }
-  return ok(isRecord(parsed.value) ? parsed.value : {});
+  return ok({
+    billableUnits: billableUnitsOf(response.value.headers),
+    data: isRecord(parsed.value) ? parsed.value : {},
+    requestId: job.requestId,
+  });
 }
 
 /** Poll a submitted job to completion and fetch its result. Submits nothing. */
@@ -186,7 +202,7 @@ export async function awaitQueuedRequest(
       if (result.isErr()) {
         return err(acceptedJobError(result.error, job));
       }
-      return ok({ data: result.value, requestId: job.requestId });
+      return result;
     }
 
     if (status.value.status === "failed") {

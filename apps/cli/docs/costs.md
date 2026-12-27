@@ -16,13 +16,13 @@ An agent that sums `cost ?? 0` across a plan will under-budget. Video costs 5 to
 
 | Model | Tier | Price | Notes |
 | --- | --- | --- | --- |
-| `sunburst` | quality | Metered | GPT Image 2.6. Default quality is `max`; 16 references, masks, transparency, GIF, SVG, markup |
-| `sunburst2.5` | quality | Metered | GPT Image 2.5. Default quality is `max`; 16 references, masks, transparency |
-| `banana3` | balanced | Metered | The default. 14 references, 1K/2K/4K/8K, queued. Google rates ~$0.034/$0.050/$0.113/$0.340 before fal partner markup and input/thinking/search usage |
+| `sunburst2.5` | quality | Metered | GPT Image 2.5. Runs at `high`; 16 references, masks, transparency |
+| `sunburst` | balanced | Metered | The default. GPT Image 2.6 at `high`: ~$0.055 for a new image at the default 2K, $0.08 to $0.12 for an edit; `max` came to $0.22 and $0.33. 16 references, masks, transparency, GIF, SVG, markup |
+| `banana3` | balanced | Metered | $0.065 to $0.08 at the default size. 14 references, 1K/2K/4K/8K, queued. Google rates ~$0.034/$0.050/$0.113/$0.340 before fal partner markup and input/thinking/search usage |
 | `mai-image-2.7` | balanced | Metered | 5 references, 1K/2K, transparency. ~$0.08 (1K) or ~$0.14 (2K) square; an edit keeps the source's size, ~$0.045 at 1024x1024 |
 | `muse-image-2` | fast | $0.01 | 10 references. Any aspect from 1:4 to 4:1 at about 2.4 MP |
 
-All five generate and edit. `null` for a metered Model means the total bill is unknown before the call; Formguide puts `banana3` and `mai-image-2.7` at about $0.04 and the Sunbursts at $0.04 to $0.06, with 2.6 at medium. Bigger sizes and `max` cost more: `banana3` at 2K came to about $0.07.
+All five generate and edit. `null` for a metered Model means the total bill is unknown before the call; the finished run records what fal charged. Bigger sizes, more references and `quality=max` cost more.
 
 ## animate
 

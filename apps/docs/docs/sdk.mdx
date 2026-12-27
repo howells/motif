@@ -59,17 +59,17 @@ if (plan.isOk()) {
 
 With no `outputFormat`, every model that takes a format returns PNG; pass `outputFormat` for another, or convert afterwards.
 
-Token-billed models return `cost: { usd: null, basis: "unknown" }` in plans; a representative price is not an exact total. When fal reports the charge in its response, the output sets `basis: "measured"`.
+Token-billed models return `cost: { usd: null, basis: "unknown" }` in plans; a representative price is not an exact total. When fal reports the charge, as it does for all of the image models, the output sets `basis: "measured"`.
 
 ## Tiers
 
 Each task ranks its models by tier. `balanced` is the default. `TASKS.generate` and `TASKS.vary` expose the current choices, and explicit models, looks and pins take precedence over the ranking.
 
-| Tier       | Models, first choice first                     |
-| ---------- | ---------------------------------------------- |
-| `quality`  | GPT Image 2.6 Sunburst, GPT Image 2.5 Sunburst |
-| `balanced` | Nano Banana 3, MAI Image 2.7                   |
-| `fast`     | Muse Image 2                                   |
+| Tier       | Models, first choice first                           |
+| ---------- | ---------------------------------------------------- |
+| `quality`  | GPT Image 2.5 Sunburst                               |
+| `balanced` | GPT Image 2.6 Sunburst, Nano Banana 3, MAI Image 2.7 |
+| `fast`     | Muse Image 2                                         |
 
 Generating and editing share this order.
 

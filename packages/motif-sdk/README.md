@@ -40,15 +40,15 @@ Motif uses five image Models: the ones on [Formguide's price and quality frontie
 
 | Tier | Models, first choice first |
 | --- | --- |
-| `quality` | GPT Image 2.6 Sunburst (`sunburst`), GPT Image 2.5 Sunburst (`sunburst2.5`), both at `max` |
-| `balanced` (default) | Nano Banana 3 (`banana3`), MAI Image 2.7 (`mai-image-2.7`) |
+| `quality` | GPT Image 2.5 Sunburst (`sunburst2.5`) |
+| `balanced` (default) | GPT Image 2.6 Sunburst (`sunburst`), Nano Banana 3 (`banana3`), MAI Image 2.7 (`mai-image-2.7`) |
 | `fast` | Muse Image 2 (`muse-image-2`), $0.01 |
 
 Generating and editing share this order. A request the first choice can't do goes to the next Model that can. Explicit Models, Looks and pins take precedence.
 
-Nano Banana 3 takes up to 14 References, makes 1K, 2K, 4K and 8K (the only Model with 8K), takes a `seed` (the only one that does), and always runs through fal's queue. It leads `balanced` for those reasons, though MAI Image 2.7 scores slightly higher.
+Nano Banana 3 takes up to 14 References, makes 1K, 2K, 4K and 8K (the only Model with 8K), takes a `seed` (the only one that does), and always runs through fal's queue. It comes ahead of MAI Image 2.7 for those reasons, though MAI scores slightly higher.
 
-Both Sunbursts take up to 16 References, make 0.5K to 4K, and default to `quality: "max"`; `params: { quality: "high" }` with an explicit `model` overrides it. Arena scored 2.6 at medium, not `max`, and its benchmark carries a `note` saying so. Sunburst 2.6 also returns an animated GIF (`outputFormat: "gif"`, with `params.frame_count` and `params.frame_duration_ms`) or, from text, an SVG (`outputFormat: "svg"`), and takes `markup`: a transparent PNG of arrows, circles and notes the size of the image being edited, which guides a vary or an edit with References.
+Both Sunbursts take up to 16 References, make 0.5K to 4K, and run at `quality: "high"`; `params: { quality: "max" }` with an explicit `model` overrides it, for about four times the price of a new image. Arena scored 2.6 at medium, not `high`, and its benchmark carries a `note` saying so. Sunburst 2.6 also returns an animated GIF (`outputFormat: "gif"`, with `params.frame_count` and `params.frame_duration_ms`) or, from text, an SVG (`outputFormat: "svg"`), and takes `markup`: a transparent PNG of arrows, circles and notes the size of the image being edited, which guides a vary or an edit with References.
 
 A plan carries `size`, the exact `{ width, height }` requested (null when the Model decides the pixels), and `modelProfile(id).sizing` says what each resolution tier means for that Model: tiers are not pixel counts. With no `outputFormat`, every Model that takes a format returns PNG (in the spelling its endpoint uses); a Model with no format setting is left alone, and `params.output_format` replaces the default. Asking for a format or markup limits the choice to Models that support it. The direct provider image layer described below has its own adapter capabilities and chooses no Model.
 

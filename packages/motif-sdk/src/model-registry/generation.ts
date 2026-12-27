@@ -25,9 +25,9 @@ export const GENERATION_MODEL_CONFIGS = {
         },
       },
       useCase:
-        "Frontier generation and editing at max reasoning effort; Arena has scored 2.6 at medium",
+        "Frontier generation and editing; Arena scored it at medium, #2 generation, 2026-12-16",
     },
-    defaultQuality: "max",
+    billedInDollars: true,
     customImageSize: {
       maxEdge: 3840,
       maxPixels: 8_294_400,
@@ -74,7 +74,7 @@ export const GENERATION_MODEL_CONFIGS = {
       useCase:
         "The highest score on both of Arena's boards; Arena #1 generation / #1 editing, 2026-12-16",
     },
-    defaultQuality: "max",
+    billedInDollars: true,
     customImageSize: {
       maxEdge: 3840,
       maxPixels: 8_294_400,
@@ -114,6 +114,7 @@ export const GENERATION_MODEL_CONFIGS = {
       useCase:
         "Google's latest generation and reference-editing model (up to 8K, 14 references, native alpha transparency, hard masking); Arena #8 generation / #5 editing, 2026-12-16",
     },
+    billedInDollars: true,
     editEndpoint: "google/nano-banana-3/edit",
     endpoint: "google/nano-banana-3",
     // Google Gemini API docs, 2026-12-08: up to 14 reference images.
@@ -172,6 +173,8 @@ export const GENERATION_MODEL_CONFIGS = {
     autoEditSize: null,
     // fal: at least 768 per side, 4,194,304 pixels, multiples of 16.
     customImageSize: { maxPixels: 4_194_304, minEdge: 768, multipleOf: 16 },
+    // fal pricing API, 2026-12-27: "units" at $1, as for the other token-billed Models.
+    billedInDollars: true,
     editEndpoint: "microsoft/mai-image-2.7/edit",
     endpoint: "microsoft/mai-image-2.7/text-to-image",
     // fal's edit schema: "The URLs of the images to edit or reference (up to 5)."

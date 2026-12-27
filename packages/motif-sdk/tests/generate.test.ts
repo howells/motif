@@ -61,11 +61,11 @@ describe(buildGenerateBody, () => {
   });
 
   it.each(["sunburst", "sunburst2.5"])(
-    "defaults %s to max quality, with an explicit override",
+    "runs %s at high quality, with an explicit override",
     (model) => {
       expect(
         buildGenerateBody({ model, prompt: "A poster" }).body
-      ).toMatchObject({ quality: "max" });
+      ).toMatchObject({ quality: "high" });
       const low = buildGenerateBody({
         model,
         prompt: "A poster",
@@ -204,7 +204,7 @@ describe(buildGenerateBody, () => {
       image_size: { height: 2048, width: 2048 },
       output_format: "png",
       prompt: "minimal square app icon",
-      quality: "max",
+      quality: "high",
     });
   });
 

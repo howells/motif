@@ -1,5 +1,19 @@
 # @howells/motif-sdk
 
+## 9.1.0
+
+Released alongside `@howells/motif-cli` 5.11.0.
+
+### Minor Changes
+
+- GPT Image 2.6 Sunburst (`sunburst`) is the default for `generate` and `vary`, in place of Nano Banana 3. The `quality` tier is GPT Image 2.5 Sunburst (`sunburst2.5`). A new image costs about $0.055 and an edit $0.08 to $0.12, more with each reference; expect 35 to 60 seconds, against 20 to 30 before. A request with a `seed`, or for 8K, still goes to Nano Banana 3. Looks keep their Models.
+- Both Sunbursts run at `quality: "high"` instead of `max`: the same picture to the eye, for about a quarter of the price of a new image. Pass `params: { quality: "max" }` with an explicit `model` for the old setting. `ModelConfig.defaultQuality` is gone.
+- Report what fal charged for the Sunbursts and MAI Image 2.7, as `cost: { usd, basis: "measured" }`. It was unknown before.
+
+### CLI 5.11.0
+
+- Pick up `@howells/motif-sdk` 9.1.0, so the finished cost of a Sunburst or MAI Image 2.7 run is recorded.
+
 ## 9.0.0
 
 Released alongside `@howells/motif-cli` 5.10.0.

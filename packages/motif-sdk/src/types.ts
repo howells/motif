@@ -92,6 +92,8 @@ export interface ModelConfig {
   editEndpoint?: string;
   endpoint: string;
   falPricing?: FalPricing;
+  /** fal bills this Model in units of $1, so the units it reports are the charge. */
+  billedInDollars?: true;
   maxReferenceImages?: number;
   name: string;
   pricing: string;
@@ -150,8 +152,6 @@ export interface ModelConfig {
   /** Formats an edit returns, where they differ from `supportedOutputFormats`. */
   supportedEditOutputFormats?: readonly ImageOutputFormat[];
   supportsQuality?: boolean;
-  /** Default matching the quality variant used in this Model's ranking. */
-  defaultQuality?: ImageQuality;
   supportedQualities?: readonly ImageQuality[];
   supportsResolution: boolean;
   supportsSafetyTolerance?: boolean;
