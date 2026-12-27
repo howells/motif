@@ -519,12 +519,8 @@ function resolveRanked(
   const qualifying = new Map<Tier, string>();
   let firstBlock: Extract<Check, { ok: false }> | undefined;
   let keyBlock: string | undefined;
-  const definition: TaskDefinition = TASKS[task];
-  const ranking =
-    (request.references ?? 0) > 0
-      ? (definition.referenceModels ?? definition.models)
-      : definition.models;
-  for (const entry of ranking) {
+  const { models }: TaskDefinition = TASKS[task];
+  for (const entry of models) {
     if (entry.mode !== request.mode) {
       continue;
     }

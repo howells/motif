@@ -1,6 +1,6 @@
 // What fal's schemas and prices bound: the aspect ratios and resolutions an
-// endpoint's enum takes, Topaz's per-started-24MP billing, edit surcharges and
-// Kling's duration range. A value outside an enum is a request fal rejects, so
+// endpoint's enum takes, Topaz's per-started-24MP billing and Kling's
+// duration range. A value outside an enum is a request fal rejects, so
 // each is refused or ranked past before anything is sent.
 
 import { describe, expect, it } from "vitest";
@@ -14,7 +14,6 @@ import type { FalFetch, TaskInput } from "../src/task-client";
 import type { TaskId } from "../src/tasks";
 
 const IMAGE = "https://example.com/source.png";
-const REFERENCE = "https://example.com/reference.png";
 const fal: TaskEnvironment = { keys: ["FAL_KEY"] };
 
 const noNetwork: FalFetch = () => {
@@ -72,7 +71,7 @@ function pngDataUrl(width: number, height: number): string {
 }
 
 describe("aspect ratios fal's enum takes", () => {
-  it("ranks a transparent 21:9 generate to Nano Banana 3 (never Ideogram V3 Transparent)", () => {
+  it("ranks a transparent 21:9 generate to Nano Banana 3", () => {
     const plan = planned("generate", {
       aspect: "21:9",
       prompt: "a red chair",
@@ -87,11 +86,7 @@ describe("aspect ratios fal's enum takes", () => {
 
   it("refuses a ratio outside the enum on a named Model", () => {
     expect(
-      resolveTask(
-        "generate",
-        { aspect: "21:9", model: "ideogram3-transparent", transparent: true },
-        fal
-      )
+      resolveTask("generate", { aspect: "8:1", model: "muse-image-2" }, fal)
     ).toMatchObject({ blockedBy: "aspect", ok: false });
     expect(() =>
       buildGenerateBody({
@@ -104,13 +99,13 @@ describe("aspect ratios fal's enum takes", () => {
 });
 
 describe("resolutions fal's enum takes", () => {
-  it("refuses 4K on Grok Imagine Image 2.0", () => {
+  it("refuses 4K on MAI Image 2.7", () => {
     expect(
-      resolveTask("generate", { model: "grok-image-2", resolution: "4K" }, fal)
+      resolveTask("generate", { model: "mai-image-2.7", resolution: "4K" }, fal)
     ).toMatchObject({ blockedBy: "resolution", ok: false });
     expect(() =>
       buildGenerateBody({
-        model: "grok-image",
+        model: "banana3",
         prompt: "a red chair",
         resolution: "0.5K",
       })
@@ -124,7 +119,7 @@ describe("resolutions fal's enum takes", () => {
           .model
       ).toBe("banana3");
     }
-    for (const model of ["sunburst", "flare", "banana2", "banana21"]) {
+    for (const model of ["sunburst", "sunburst2.5", "mai-image-2.7"]) {
       expect(
         resolveTask("generate", { model, resolution: "8K" }, fal)
       ).toMatchObject({ blockedBy: "resolution", ok: false });
@@ -137,7 +132,7 @@ describe("resolutions fal's enum takes", () => {
       resolution: "0.5K",
     });
 
-    expect(plan.model).toBe("banana2");
+    expect(["sunburst", "sunburst2.5"]).toContain(plan.model);
   });
 });
 
@@ -167,27 +162,6 @@ describe("Topaz billing per started 24MP", () => {
     expect(plan.model).toBe("topaz-transparent");
     // 8000x8000 is 64MP: three started 24MP steps.
     expect(plan.cost.usd).toBeCloseTo(0.24);
-  });
-});
-
-describe("edit prices", () => {
-  it("adds $0.01 per input image to a Grok Imagine Image 2.0 edit", () => {
-    const plan = planned("vary", {
-      image: IMAGE,
-      model: "grok-image-2",
-      references: [REFERENCE],
-    });
-
-    expect(plan.cost.usd).toBeCloseTo(0.08 + 0.02);
-  });
-
-  it("keeps token-billed Nano Banana 2 Lite's total cost unknown", () => {
-    const plan = planned("generate", {
-      model: "banana2-lite",
-      prompt: "a red chair",
-    });
-
-    expect(plan.cost).toStrictEqual({ basis: "unknown", usd: null });
   });
 });
 
@@ -305,25 +279,10 @@ describe("upscale factors fal's schema takes", () => {
 
 describe("images per request fal's schema allows", () => {
   const COUNTS = {
-    banana: 4,
-    banana2: 4,
-    "banana2-lite": 4,
-    banana21: 4,
     banana3: 4,
-    flare: 10,
-    "flux2-turbo": 4,
-    "grok-image": 4,
-    "grok-image-2": 10,
-    "grok-image-quality": 4,
-    "ideogram3-transparent": 8,
-    ideogram4: 4,
-    "muse-image": 10,
     "muse-image-2": 10,
-    qwen3: 6,
-    seedream5: 6,
-    "seedream5.5": 6,
-    "seedream5-lite": 6,
     sunburst: 10,
+    "sunburst2.5": 10,
   } as const;
 
   it("states a maximum exactly where a Model takes a count", () => {
@@ -341,7 +300,6 @@ describe("images per request fal's schema allows", () => {
       const input: TaskInput = {
         model,
         prompt: "a chair",
-        transparent: model === "ideogram3-transparent" ? true : undefined,
       };
       expect(
         planned("generate", { ...input, count: max }).body.num_images
@@ -355,7 +313,7 @@ describe("images per request fal's schema allows", () => {
     "refuses params.num_images=%i and points at count",
     (num) => {
       const error = refused("generate", {
-        model: "banana",
+        model: "banana3",
         params: { num_images: num },
         prompt: "a chair",
       });
@@ -368,25 +326,23 @@ describe("images per request fal's schema allows", () => {
     }
   );
 
-  it.each(["flux2-pro", "flux2-flex", "recraft41", "krea3"])(
-    "%s takes no count at all",
-    (model) => {
-      expect(
-        refused("generate", { count: 2, model, prompt: "a chair" }).code
-      ).toBe("NO_MODEL_AVAILABLE");
-      expect(
-        refused("generate", {
-          model,
-          params: { num_images: 2 },
-          prompt: "a chair",
-        }).code
-      ).toBe("INVALID_OPTION");
-    }
-  );
+  it("takes no count at all on MAI Image 2.7", () => {
+    const model = "mai-image-2.7";
+    expect(
+      refused("generate", { count: 2, model, prompt: "a chair" }).code
+    ).toBe("NO_MODEL_AVAILABLE");
+    expect(
+      refused("generate", {
+        model,
+        params: { num_images: 2 },
+        prompt: "a chair",
+      }).code
+    ).toBe("INVALID_OPTION");
+  });
 
-  it.each(["sunburst", "flare"])("makes one image of SVG on %s", (model) => {
+  it("makes one image of SVG on GPT Image 2.6 Sunburst", () => {
     const text = {
-      model,
+      model: "sunburst",
       outputFormat: "svg",
       prompt: "a chair",
     } as const;
@@ -399,10 +355,9 @@ describe("images per request fal's schema allows", () => {
   it("ranks past a Model that cannot make the count", () => {
     const at = (count: number, tier: "balanced" | "fast" | "quality") =>
       planned("generate", { count, prompt: "a chair", tier }).model;
-    expect(at(4, "balanced")).not.toBe("");
-    expect(at(5, "fast")).toBe("seedream5-lite");
-    expect(at(5, "balanced")).toBe("muse-image-2");
-    expect(at(7, "fast")).toBe("muse-image-2");
+    expect(at(4, "balanced")).toBe("banana3");
+    expect(at(5, "balanced")).not.toBe("banana3");
+    expect(at(5, "fast")).toBe("muse-image-2");
     expect(refused("generate", { count: 11, prompt: "a chair" }).code).toBe(
       "NO_MODEL_AVAILABLE"
     );

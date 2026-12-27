@@ -45,7 +45,7 @@ export interface ModelProfile {
 
 function generationProfile(id: string, config: ModelConfig): ModelProfile {
   const capabilities = new Set<Capability>(["image"]);
-  if (config.supportsBackground === true || config.transparentOutput === true) {
+  if (config.supportsBackground === true) {
     capabilities.add("transparency");
   }
   if (config.supportsEdit) {
@@ -69,13 +69,7 @@ function generationProfile(id: string, config: ModelConfig): ModelProfile {
   if (config.supportsSeed === true) {
     capabilities.add("seed");
   }
-  if (config.supportsNegativePrompt === true) {
-    capabilities.add("negativePrompt");
-  }
-  if (
-    config.supportsOutputFormat === true ||
-    config.fixedOutputFormat !== undefined
-  ) {
+  if (config.supportsOutputFormat === true) {
     capabilities.add("outputFormat");
   }
   return {

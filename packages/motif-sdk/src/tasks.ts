@@ -98,8 +98,6 @@ export interface TaskDefinition {
   readonly needsPrompt?: true;
   /** Takes its Source and exactly one Reference. */
   readonly oneReference?: true;
-  /** The ranking used when the request carries References, in place of `models`. */
-  readonly referenceModels?: readonly RankedModel[];
   /** Makes a new image, so there is no Source to ask for. */
   readonly sourceless?: true;
   /**
@@ -111,10 +109,10 @@ export interface TaskDefinition {
 
 const HAND_RANKED_AT = "2026-09-16";
 
-// The order of both image rankings follows Arena's boards of 2026-12-16.
-// The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded
-// benchmark data on each Model.
-const IMAGE_RANKED_AT = "2026-12-23";
+const IMAGE_RANKED_AT = "2026-12-27";
+
+const IMAGE_BASIS =
+  "Only Models on Formguide's frontier, where no cheaper Model scores higher on Arena (https://formguide.dev/image-editing and /image-generation, read 2026-12-27), so there is one order for generating and editing. Sunburst 2.6 leads quality ahead of the higher-scored 2.5 because it also makes GIF and SVG and takes markup, and because Arena scored it at medium where Motif runs max. Nano Banana 3 leads balanced ahead of MAI Image 2.7, which scores a little higher, because it makes up to 8K, takes 14 references and is the only one with a seed; that is also why it stays for generating, where it sits just off the frontier. Left out though on the generation frontier: Recraft V4.1 Flash V2 and Krea 2 Turbo, which save under a cent and score about 250 points less than Muse Image 2.";
 
 function withImageBenchmarks(
   models: readonly RankedModel[],
@@ -126,63 +124,21 @@ function withImageBenchmarks(
   }));
 }
 
-const GENERATION_MODELS_RANKED: readonly RankedModel[] = withImageBenchmarks(
-  [
-    { model: "sunburst", tier: "quality" },
-    { model: "flare", tier: "quality" },
-    { model: "seedream5.5", tier: "quality" },
-    { model: "seedream5", tier: "quality" },
-    { model: "banana3", tier: "balanced" },
-    { model: "mai-image-2.7", tier: "balanced" },
-    { model: "muse-image-2", tier: "balanced" },
-    { model: "grok-image-2", tier: "balanced" },
-    { model: "banana21", tier: "balanced" },
-    { model: "muse-image", tier: "balanced" },
-    { model: "banana2", tier: "balanced" },
-    { model: "qwen3", tier: "balanced" },
-    { model: "banana", tier: "balanced" },
-    { model: "ideogram4", tier: "balanced" },
-    { model: "flux2-flex", tier: "balanced" },
-    { model: "flux2-pro", tier: "balanced" },
-    { model: "recraft41", tier: "balanced" },
-    { model: "krea3", tier: "balanced" },
-    { model: "grok-image-quality", tier: "balanced" },
-    {
-      model: "ideogram3-transparent",
-      requires: ["transparency"],
-      tier: "balanced",
-    },
-    { model: "banana2-lite", tier: "fast" },
-    { model: "grok-image", tier: "fast" },
-    { model: "seedream5-lite", tier: "fast" },
-    { model: "flux2-turbo", tier: "fast" },
-  ],
+const IMAGE_MODELS: readonly RankedModel[] = [
+  { model: "sunburst", tier: "quality" },
+  { model: "sunburst2.5", tier: "quality" },
+  { model: "banana3", tier: "balanced" },
+  { model: "mai-image-2.7", tier: "balanced" },
+  { model: "muse-image-2", tier: "fast" },
+];
+
+const GENERATION_MODELS_RANKED = withImageBenchmarks(
+  IMAGE_MODELS,
   "text-to-image"
 );
 
-const EDITING_MODELS_RANKED: readonly RankedModel[] = withImageBenchmarks(
-  [
-    { model: "sunburst", tier: "quality" },
-    { model: "flare", tier: "quality" },
-    { model: "seedream5.5", tier: "quality" },
-    { model: "seedream5", tier: "quality" },
-    { model: "banana3", tier: "balanced" },
-    { model: "mai-image-2.7", tier: "balanced" },
-    { model: "muse-image-2", tier: "balanced" },
-    { model: "grok-image-2", tier: "balanced" },
-    { model: "banana21", tier: "balanced" },
-    { model: "muse-image", tier: "balanced" },
-    { model: "grok-image-quality", tier: "balanced" },
-    { model: "banana", tier: "balanced" },
-    { model: "banana2", tier: "balanced" },
-    { model: "krea3", tier: "balanced" },
-    { model: "qwen3", tier: "balanced" },
-    { model: "flux2-pro", tier: "balanced" },
-    { model: "flux2-flex", tier: "balanced" },
-    { model: "grok-image", tier: "fast" },
-    { model: "banana2-lite", tier: "fast" },
-    { model: "seedream5-lite", tier: "fast" },
-  ],
+const EDITING_MODELS_RANKED = withImageBenchmarks(
+  IMAGE_MODELS,
   "image-edit-single-image"
 );
 
@@ -290,8 +246,7 @@ export const TASKS = {
       "Remove an object, person, text or clutter from an image and fill the gap.",
   },
   generate: {
-    basis:
-      "Order follows Arena text-to-image (https://arena.ai/leaderboard/image/text-to-image), published 2026-12-16. Sunburst and Flare lead quality at max, which Arena has not scored; it scored both at medium. Nano Banana 3 leads balanced ahead of the higher-scored MAI Image 2.7 and Muse Image 2 because it makes up to 8K and takes 14 references. Models not on the board follow the ranked ones in their Tier, in their previous order. The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded benchmark data. Design, transparency and tuned Look routes are capability exceptions. Generation with References uses the separate editing ranking. Older routes are explicit/pin/Look-only.",
+    basis: IMAGE_BASIS,
     generationModels: true,
     models: GENERATION_MODELS_RANKED,
     needsPrompt: true,
@@ -299,7 +254,6 @@ export const TASKS = {
       "Variations of an image you already have (vary), or a consistent set of images (series run).",
     rankedAt: IMAGE_RANKED_AT,
     rankedFrom: "hand",
-    referenceModels: EDITING_MODELS_RANKED,
     sourceless: true,
     summary:
       "Make an image from a prompt, or change an image you pass as a reference.",
@@ -591,8 +545,7 @@ export const TASKS = {
     summary: "Trace a raster image to a clean SVG.",
   },
   vary: {
-    basis:
-      "Order follows Arena image edit, single image (https://arena.ai/leaderboard/image/image-edit/single-image), published 2026-12-16, except that Nano Banana 3 leads balanced ahead of MAI Image 2.7, which scores four points higher, because it makes up to 8K and takes 14 references. Arena scores Krea 3 only at its Ultra setting, which costs $0.27 to $0.35 an edit and ignores the requested size, so krea3, which runs fal's default setting, is ranked as unscored. Models not on the board follow the ranked ones in their Tier, in their previous order. The Artificial Analysis v2 snapshot of 2026-10-07 stays as recorded benchmark data. Sunburst and Flare use max quality. vary reuses a previously chosen Model when explicitly supplied, including retained legacy routes.",
+    basis: IMAGE_BASIS,
     generationModels: true,
     models: EDITING_MODELS_RANKED,
     notFor:

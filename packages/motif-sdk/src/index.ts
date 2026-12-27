@@ -113,9 +113,6 @@ export {
   type TaskOutput,
   type TaskPlan,
   type TaskStatus,
-  type TaskStream,
-  type TaskStreamEvent,
-  type TaskStreamOptions,
 } from "./task-client";
 
 // ─── Types ───────────────────────────────────────────────────────

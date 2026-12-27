@@ -45,8 +45,6 @@ import type { OutputLabels } from "./task-output";
 import { planTask } from "./task-plan";
 import type { PlanContext } from "./task-plan";
 import { INVALID_OPTION } from "./task-plan-shared";
-import { streamTask } from "./task-stream";
-import type { TaskStream, TaskStreamOptions } from "./task-stream";
 import type { TaskId, Tier } from "./tasks";
 import { measuredToolCost, reportedCost } from "./tool-cost";
 import type { OutputDimensions, ResolvedCost, SourceVideo } from "./tool-cost";
@@ -59,12 +57,6 @@ import type {
   JobStatus,
   Resolution,
 } from "./types";
-
-export type {
-  TaskStream,
-  TaskStreamOptions,
-  TaskStreamEvent,
-} from "./task-stream";
 
 export type { FalFetch } from "./types";
 
@@ -273,11 +265,6 @@ export interface MotifClient {
     plan: TaskPlan,
     requestId: string
   ) => Promise<Result<TaskOutput, MotifError>>;
-  stream: (
-    task: TaskId,
-    input: TaskInput,
-    options?: TaskStreamOptions
-  ) => Promise<Result<TaskStream, MotifError>>;
   animate: TaskFunction;
   ask: TaskFunction;
   cutout: TaskFunction;
@@ -440,34 +427,6 @@ function falOutput(plan: TaskPlan, result: FalRequestResult): TaskOutput {
     ...((requestId ?? "") !== "" && { requestId }),
     task: plan.task,
     tier: plan.tier,
-  };
-}
-
-function taskStreamer(
-  config: MotifClientConfig,
-  plan: MotifClient["plan"],
-  context: () => PlanContext
-): MotifClient["stream"] {
-  return async (task, input, options = {}) => {
-    const apiKey = context().falKey;
-    if (apiKey === undefined) {
-      return err(
-        new MotifError("FAL_KEY is not set.", 0, MISSING_API_KEY, undefined, {
-          envVar: "FAL_KEY",
-        })
-      );
-    }
-    const planned = plan(task, input);
-    if (planned.isErr()) {
-      return err(planned.error);
-    }
-    return await streamTask(
-      planned.value,
-      apiKey,
-      config.fetch ?? (async (url, init) => await globalThis.fetch(url, init)),
-      input.ephemeral === true,
-      { ...options, timeout: options.timeout ?? config.timeout }
-    );
   };
 }
 
@@ -738,7 +697,6 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     resumePlan,
     run,
     status,
-    stream: taskStreamer(config, plan, context),
     submit,
     async upload(bytes, contentType, fileName) {
       const fal = connection();

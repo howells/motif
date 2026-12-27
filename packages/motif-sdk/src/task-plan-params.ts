@@ -177,12 +177,9 @@ export function generationParamsRefusal(
         `${model} is sized by image_size; use the resolution option, or params.image_size.`
       );
     }
-    const value = params.resolution;
     const bad = listed(
       "resolution",
-      config.lowercaseResolution === true && typeof value === "string"
-        ? value.toUpperCase()
-        : value,
+      params.resolution,
       config.supportedResolutions
     );
     if (bad !== undefined) {
@@ -215,10 +212,7 @@ export function generationParamsRefusal(
       );
     }
   }
-  if (
-    params.negative_prompt !== undefined &&
-    config.supportsNegativePrompt !== true
-  ) {
+  if (params.negative_prompt !== undefined) {
     return unsupported("negative_prompt", "a negative prompt");
   }
   return size === undefined || config.sizeMode !== "image_size_enum"

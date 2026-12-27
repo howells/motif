@@ -82,11 +82,11 @@ describe("config layers", () => {
           upscale: { model: "crystal" },
         },
       },
-      { tasks: { generate: { model: "flare" } } }
+      { tasks: { generate: { model: "sunburst" } } }
     );
     expect(merged.tasks).toStrictEqual({
       cutout: { model: "bria-rmbg" },
-      generate: { model: "flare" },
+      generate: { model: "sunburst" },
       upscale: { model: "crystal" },
     });
   });
@@ -99,7 +99,7 @@ describe("series create (spawned CLI)", () => {
       "create",
       "New Series",
       "-m",
-      "banana",
+      "banana3",
       "--format",
       "json",
     ]);
@@ -171,7 +171,7 @@ describe("vary Model choice (spawned CLI)", () => {
 
   it("reuses the last Model when vary still ranks it", async () => {
     const home = tempHome();
-    seedLastGeneration(home, "banana");
+    seedLastGeneration(home, "banana3");
 
     const result = await runMotifIn(home, [
       "vary",
@@ -183,7 +183,7 @@ describe("vary Model choice (spawned CLI)", () => {
     expect(result.stderr).toBe("");
     expect(result.code).toBe(0);
     expect(parseJson(result.stdout)).toMatchObject({
-      model: "banana",
+      model: "banana3",
       numImages: 1,
       varyModel: "reused",
     });

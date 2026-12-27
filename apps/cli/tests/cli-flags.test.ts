@@ -98,23 +98,18 @@ afterEach(() => {
 });
 
 describe("advanced generation flags reach the request body", () => {
-  it("--seed lands as body.seed (banana)", async () => {
-    const body = await dryRunBody("banana", ["--seed", "42"]);
+  it("--seed lands as body.seed (banana3)", async () => {
+    const body = await dryRunBody("banana3", ["--seed", "42"]);
     expect(body.seed).toBe(42);
   });
 
-  it("--negative lands as body.negative_prompt (qwen3)", async () => {
-    const body = await dryRunBody("qwen3", ["--negative", "blurry, low-res"]);
-    expect(body.negative_prompt).toBe("blurry, low-res");
-  });
-
-  it("--output-format lands as body.output_format (qwen3)", async () => {
-    const body = await dryRunBody("qwen3", ["--output-format", "png"]);
+  it("--output-format lands as body.output_format (muse-image-2)", async () => {
+    const body = await dryRunBody("muse-image-2", ["--output-format", "png"]);
     expect(body.output_format).toBe("png");
   });
 
-  it("--param lands as the named body field with -m (recraft41)", async () => {
-    const body = await dryRunBody("recraft41", [
+  it("--param lands as the named body field with -m (sunburst)", async () => {
+    const body = await dryRunBody("sunburst", [
       "--param",
       "style=realistic_image",
       "--param",
@@ -124,8 +119,8 @@ describe("advanced generation flags reach the request body", () => {
     expect(body.enable_safety_checker).toBe(false);
   });
 
-  it("-o with an image extension asks for that format where the Model takes one (qwen3)", async () => {
-    const body = await dryRunBody("qwen3", ["-o", "out.png"]);
+  it("-o with an image extension asks for that format where the Model takes one (muse-image-2)", async () => {
+    const body = await dryRunBody("muse-image-2", ["-o", "out.png"]);
     expect(body.output_format).toBe("png");
   });
 });

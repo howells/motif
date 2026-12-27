@@ -20,13 +20,12 @@ import type { CustomImageSize, ModelConfig, Resolution } from "./types";
 /**
  * How a Model is sized:
  * - `exact`: Motif asks for an exact width and height from the ratio and tier.
- * - `preset`: a fal named size (about 1024 px on the long edge); no tier.
  * - `model`: Motif sends the ratio and tier and the Model decides the pixels.
  * - `source`: the output keeps the source's size, scaled by the tier where the
  *   endpoint takes one.
  * - `none`: the Model takes no size.
  */
-export type SizingKind = "exact" | "preset" | "model" | "source" | "none";
+export type SizingKind = "exact" | "model" | "source" | "none";
 
 export interface ModelSizing {
   readonly kind: SizingKind;
@@ -36,8 +35,6 @@ export interface ModelSizing {
   readonly defaultResolution?: Resolution;
   /** At ratio 1:1, the size each tier asks for (`exact` Models). */
   readonly tierSizes?: Readonly<Partial<Record<Resolution, CustomImageSize>>>;
-  /** At ratio 1:1, the size asked for with no tier (`preset`). */
-  readonly size?: CustomImageSize;
 }
 
 const AUTO_TIER_PREFIX = "auto_";
@@ -55,7 +52,7 @@ export function generationSizing(id: string, config: ModelConfig): ModelSizing {
     ? DEFAULT_GENERATION_RESOLUTION
     : undefined;
   const mode = config.sizeMode ?? "aspect_ratio";
-  const sizeAt = (resolution?: Resolution): CustomImageSize | null => {
+  const sizeAt = (resolution: Resolution): CustomImageSize | null => {
     try {
       const { body } = buildGenerateBody({
         aspect: "1:1",
@@ -77,10 +74,6 @@ export function generationSizing(id: string, config: ModelConfig): ModelSizing {
       resolutions,
       ...(defaultResolution !== undefined && { defaultResolution }),
     };
-  }
-  if (!config.supportsResolution) {
-    const size = sizeAt();
-    return { kind: "preset", resolutions, ...(size !== null && { size }) };
   }
   const tierSizes: Partial<Record<Resolution, CustomImageSize>> = {};
   for (const resolution of resolutions) {

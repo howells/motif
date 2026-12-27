@@ -3,57 +3,14 @@
  * read the body as sent, `params` included, because fal bills that body.
  */
 
-import { FAL_PRESET_SIZES, RESOLUTIONS } from "./aspects";
 import { estimateCost } from "./cost";
 import type { TaskInput } from "./task-client";
-import { isCustomSize, isPresent, projected } from "./task-plan-shared";
+import { isPresent, projected } from "./task-plan-shared";
 import type { CarriedField } from "./task-plan-shared";
 import type { ResolvedCost } from "./tool-cost";
-import type { ModelConfig, Resolution } from "./types";
+import type { ModelConfig } from "./types";
 
-/** Megapixels a Model's fal price is metered in, when it is. */
-function megapixelRate(config: ModelConfig): number | undefined {
-  const pricing = config.falPricing;
-  return pricing !== undefined && pricing.unit.includes("megapixel")
-    ? pricing.unitPrice
-    : undefined;
-}
-
-/** Pixels of an `image_size` value: exact, or a named preset's. */
-function imageSizePixels(value: unknown): number | undefined {
-  if (isCustomSize(value)) {
-    return value.width * value.height;
-  }
-  const preset =
-    typeof value === "string" ? FAL_PRESET_SIZES[value] : undefined;
-  return preset === undefined ? undefined : preset.width * preset.height;
-}
-
-function resolutionOf(value: unknown): Resolution | undefined {
-  const upper = typeof value === "string" ? value.toUpperCase() : undefined;
-  return RESOLUTIONS.find((resolution) => resolution === upper);
-}
-
-/** The price tier fal puts an exact size in, for a Model it bills by pixels. */
-function tierOfPixels(model: string, pixels: number): Resolution | undefined {
-  if (model === "seedream5") {
-    return pixels > 1536 * 1536 ? "2K" : undefined;
-  }
-  if (model === "seedream5.5") {
-    // fal's model page: $0.03 up to 2,601,123 pixels, $0.0525 up to 4,624,220.
-    if (pixels <= 2_601_123) {
-      return "1K";
-    }
-    return pixels <= 4_624_220 ? "2K" : "4K";
-  }
-  return undefined;
-}
-
-/**
- * Projected cost from the body as sent, `params` included: the image count,
- * resolution and size fal bills are whatever the body says. A megapixel-priced
- * Model is priced from the exact or preset pixels.
- */
+/** Projected cost from the image count in the body as sent, `params` included. */
 export function generationCost(
   model: string,
   config: ModelConfig,
@@ -63,21 +20,7 @@ export function generationCost(
     config.supportsNumImages && typeof body.num_images === "number"
       ? body.num_images
       : 1;
-  const rate = megapixelRate(config);
-  const pixels = imageSizePixels(body.image_size);
-  if (rate !== undefined && pixels !== undefined) {
-    return projected((rate * pixels * count) / 1_000_000);
-  }
-  const resolution =
-    pixels === undefined
-      ? resolutionOf(body.resolution)
-      : (tierOfPixels(model, pixels) ?? resolutionOf(body.resolution));
-  return projected(estimateCost(model, resolution, count, editImages(body)));
-}
-
-/** Input images an edit body carries. */
-function editImages(body: Record<string, unknown>): number {
-  return Array.isArray(body.image_urls) ? body.image_urls.length : 0;
+  return projected(estimateCost(model, count));
 }
 
 /** Body keys each TaskInput field sets, so `params` can't replace them. */
@@ -89,7 +32,6 @@ const GENERATION_KEYS: Readonly<
   lens: ["prompt"],
   look: ["prompt"],
   mood: ["prompt"],
-  negativePrompt: ["negative_prompt"],
   outputFormat: ["output_format"],
   prompt: ["prompt"],
   resolution: ["resolution", "image_size"],

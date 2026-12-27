@@ -36,21 +36,25 @@ Failures stay in the Result, including an invalid JSON response from fal (`INVAL
 
 ## Curated Models and Tiers
 
-The Task client curates 24 generation Models, with separate rankings for generation and editing. Both follow Arena, published 16 December 2026, except that Nano Banana 3 leads `balanced` in each because it makes up to 8K and takes 14 References. `TASKS.generate` and `TASKS.vary` expose the current choices, Tiers and evidence in `basis` and `rankedAt`. Sunburst and Flare run GPT Image 2.6; Arena scored both at medium quality, not `max`, and each benchmark carries a `note` saying so. A generation with `references` uses the editing ranking.
+Motif uses five image Models: the ones on [Formguide's price and quality frontier](https://formguide.dev/image-editing), where no cheaper Model scores higher on Arena. The list was read on 27 December 2026 and changes only with a release. `TASKS.generate` and `TASKS.vary` expose the current choices, Tiers and evidence in `basis` and `rankedAt`.
 
-| Tier                 | Generation default | Editing default   |
-| -------------------- | ------------------ | ----------------- |
-| `quality`            | Sunburst at `max`  | Sunburst at `max` |
-| `balanced` (default) | Nano Banana 3      | Nano Banana 3     |
-| `fast`               | Nano Banana 2 Lite | Grok              |
+| Tier | Models, first choice first |
+| --- | --- |
+| `quality` | GPT Image 2.6 Sunburst (`sunburst`), GPT Image 2.5 Sunburst (`sunburst2.5`), both at `max` |
+| `balanced` (default) | Nano Banana 3 (`banana3`), MAI Image 2.7 (`mai-image-2.7`) |
+| `fast` | Muse Image 2 (`muse-image-2`), $0.01 |
 
-These are the first choices when the request's capabilities and available keys permit them. Explicit Models, Looks and pins take precedence. Selected specialists remain for typography, transparency, control and inexpensive drafts.
+Generating and editing share this order. A request the first choice can't do goes to the next Model that can. Explicit Models, Looks and pins take precedence.
 
-Nano Banana 3 (`banana3`) supports up to 14 References and 1K/2K/4K/8K output (the only Model with 8K), with no 0.5K output, and always runs through fal's queue. Nano Banana 2.1 (`banana21`) supports up to 14 References and 1K/2K/4K output, with no 0.5K output. Sunburst and Flare run GPT Image 2.6 on fal and default to `quality: "max"`; `params: { quality: "high" }` with an explicit `model` overrides it. Both also return an animated GIF (`outputFormat: "gif"`, with `params.frame_count` and `params.frame_duration_ms`) or, from text, an SVG (`outputFormat: "svg"`), and take `markup`: a transparent PNG of arrows, circles and notes the size of the image being edited, which guides a vary or an edit with References. A plan carries `size`, the exact `{ width, height }` requested (null when the Model decides the pixels), and `modelProfile(id).sizing` says what each resolution tier means for that Model: tiers are not pixel counts. With no `outputFormat`, every Model that takes a format returns PNG (in the spelling its endpoint uses); a Model with no format setting is left alone, and `params.output_format` replaces the default. Asking for a format or markup limits the choice to Models that support it. The direct provider image layer described below has its own adapter capabilities and chooses no Model.
+Nano Banana 3 takes up to 14 References, makes 1K, 2K, 4K and 8K (the only Model with 8K), takes a `seed` (the only one that does), and always runs through fal's queue. It leads `balanced` for those reasons, though MAI Image 2.7 scores slightly higher.
 
-Token-billed Task plans, including Sunburst, Flare, Nano Banana 3, Nano Banana 2.1, Banana Lite and MAI Image 2.7, report `cost: { usd: null, basis: "unknown" }`; a published representative price is not an exact total.
+Both Sunbursts take up to 16 References, make 0.5K to 4K, and default to `quality: "max"`; `params: { quality: "high" }` with an explicit `model` overrides it. Arena scored 2.6 at medium, not `max`, and its benchmark carries a `note` saying so. Sunburst 2.6 also returns an animated GIF (`outputFormat: "gif"`, with `params.frame_count` and `params.frame_duration_ms`) or, from text, an SVG (`outputFormat: "svg"`), and takes `markup`: a transparent PNG of arrows, circles and notes the size of the image being edited, which guides a vary or an edit with References.
 
-Pass `onProgress(status, queuePosition)` to hear fal's queue state while a run waits: `"queued"` with its place in line, then `"processing"`, then `"completed"` (or `"failed"`). Passing it sends a generation through fal's queue, since only the queue reports state; a tool that runs synchronously reports nothing. Models without streaming report state, not a percentage.
+A plan carries `size`, the exact `{ width, height }` requested (null when the Model decides the pixels), and `modelProfile(id).sizing` says what each resolution tier means for that Model: tiers are not pixel counts. With no `outputFormat`, every Model that takes a format returns PNG (in the spelling its endpoint uses); a Model with no format setting is left alone, and `params.output_format` replaces the default. Asking for a format or markup limits the choice to Models that support it. The direct provider image layer described below has its own adapter capabilities and chooses no Model.
+
+Every image Model but Muse Image 2 is token-billed, so its plan reports `cost: { usd: null, basis: "unknown" }`; a published representative price is not an exact total. When fal reports the charge, the output carries it as `measured`.
+
+Pass `onProgress(status, queuePosition)` to hear fal's queue state while a run waits: `"queued"` with its place in line, then `"processing"`, then `"completed"` (or `"failed"`). Passing it sends a generation through fal's queue, since only the queue reports state; a tool that runs synchronously reports nothing. The queue reports state, not a percentage.
 
 Pass `onSubmitted(requestId)` to hear the request id the moment fal's queue accepts the run, before any wait. Keep it: after a restart, `motif.resume(task, input, requestId)` waits for that same job and returns its output, submitting nothing and so paying nothing twice. Passing `onSubmitted` also queues the run; `runsQueued(plan, input)` says whether a run will queue, and only a queued run has an id to resume.
 
@@ -75,39 +79,9 @@ if (plan.isOk()) {
 }
 ```
 
-## Stream a Task
-
-`stream(task, input, options?)` opens a direct inference stream on the resolved route. Ideogram V4 (`ideogram4`) is the one Model that streams; no Model streams an edit. Other routes return `STREAMING_UNSUPPORTED` before any provider request; Motif never substitutes another model or retries a stream.
-
-```ts
-const controller = new AbortController();
-const opened = await motif.stream(
-  "generate",
-  {
-    model: "ideogram4",
-    prompt: "editorial product photo",
-  },
-  { signal: controller.signal, timeout: 300_000 }
-);
-
-if (opened.isErr()) throw opened.error;
-for await (const result of opened.value.events) {
-  if (result.isErr()) throw result.error;
-  const event = result.value;
-  if (event.type === "images") render(event.files);
-  if (event.type === "progress") showProgress(event.progress, event.message);
-}
-```
-
-Events use `images`, `progress` or `provider` types. Images carry the same `TaskFile` URL shape as ordinary Task outputs, including data URIs. Progress fractions are normalised only when explicitly between zero and one. The raw provider payload remains available as `raw` or `data`, and SSE event/id metadata is preserved. Preview images depend on the model; an images event is not labelled preview or final, and transport EOF does not prove generation success.
-
-The handle exposes `plan`, optional `requestId` and `abort()`. Consume its events once. Abort, iterator exit and the overall deadline close local consumption; this does not guarantee cancellation of provider work or a refund. There is no queue submission, reconnection or retry. `plan()` remains a normal execution plan, so its `queued` flag, which says whether the Model always uses fal's queue, describes `run()`, not `stream()`.
-
-For a local checkout, `node packages/motif-sdk/examples/stream.mjs` prints the resolved request without a provider call. Adding `--run` spends provider credits; it requires `FAL_KEY` and a built SDK. The runner is a repository example, not a packaged public API.
-
 ## Main exports
 
-- `createMotif` - the Task client: one function per Task plus `run`, `stream`, `plan`, `upload` and `deletePayloads`.
+- `createMotif` - the Task client: one function per Task plus `run`, `plan`, `upload` and `deletePayloads`.
 - `TASKS`, `TASK_IDS`, `TIERS`, `resolveTask`, `modelProfile`, `tierChangesChoice` - the Task registry and Model resolution.
 - `createMotifImage` (`@howells/motif-sdk/image`) - provider-agnostic generate/edit/best-of-N across openrouter, openai, replicate, and fal.
 - `ASPECT_RATIOS`, `RESOLUTIONS`, `FORMAT_PRESETS` - shared sizing metadata.
@@ -118,7 +92,7 @@ For a local checkout, `node packages/motif-sdk/examples/stream.mjs` prints the r
 
 ## Common types
 
-- `MotifClient`, `MotifClientConfig`, `TaskInput`, `TaskOutput`, `TaskPlan`, `TaskFile`, `TaskStream`, `TaskStreamEvent`, `TaskStreamOptions`
+- `MotifClient`, `MotifClientConfig`, `TaskInput`, `TaskOutput`, `TaskPlan`, `TaskFile`
 - `TaskId`, `Tier`, `TaskDefinition`, `RankedModel`, `TaskRequest`, `TaskResolution`, `ModelProfile`
 - `AspectRatio`, `Resolution`, `CustomImageSize`, `ImageSizeBounds`, `MotifError`
 
@@ -185,7 +159,7 @@ const refined = await image.edit({
 });
 ```
 
-These models use token-based billing. Motif has no static per-image estimate for them, so `cost` is `{ usd: 0, source: "unknown" }` unless the provider supplies a cost; this does not mean generation is free. See the official [Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) and [Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst) model pages. Set quality (`auto`, `low`, `medium`, `high`, `xhigh` or `max`) and `background: "transparent"` through `providerOptions.openai`. The Task client and the CLI run the same models on fal as `flare` and `sunburst`, with up to 16 edit references, masks and transparent backgrounds. Fal generation estimates are `null` (metered).
+These models use token-based billing. Motif has no static per-image estimate for them, so `cost` is `{ usd: 0, source: "unknown" }` unless the provider supplies a cost; this does not mean generation is free. See the official [Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) and [Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst) model pages. Set quality (`auto`, `low`, `medium`, `high`, `xhigh` or `max`) and `background: "transparent"` through `providerOptions.openai`. The Task client and the CLI run Sunburst on fal as `sunburst`, with up to 16 edit references, masks and transparent backgrounds. Fal generation estimates are `null` (metered).
 
 ### Best-of-N with an injectable judge
 

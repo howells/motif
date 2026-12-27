@@ -236,7 +236,7 @@ describe("series run full generate flow (mocked fal)", () => {
       "--format",
       "json",
       "--model",
-      "banana",
+      "muse-image-2",
     ]);
 
     expect(requests).toHaveLength(2);
@@ -315,7 +315,7 @@ describe("series run when a later scene fails", () => {
         "--format",
         "json",
         "--model",
-        "banana",
+        "muse-image-2",
       ])
     ).rejects.toThrow("process.exit");
 

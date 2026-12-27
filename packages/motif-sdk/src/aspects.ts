@@ -26,59 +26,6 @@ export const ASPECT_RATIOS: AspectRatio[] = [
 
 export const RESOLUTIONS: Resolution[] = ["0.5K", "1K", "2K", "4K", "8K"];
 
-/**
- * Map aspect ratio to fal.ai image_size enum.
- * Used by FLUX Schnell, Recraft, Ideogram, and other models that accept
- * named size presets rather than aspect ratio strings.
- */
-export function aspectToFalImageSize(aspect: AspectRatio): string {
-  switch (aspect) {
-    case "auto": {
-      return "auto";
-    }
-    case "16:9":
-    case "21:9":
-    case "4:1":
-    case "8:1": {
-      return "landscape_16_9";
-    }
-    case "3:2":
-    case "5:4": {
-      return "landscape_4_3";
-    }
-    case "4:3": {
-      return "landscape_4_3";
-    }
-    case "9:16":
-    case "1:4":
-    case "1:8": {
-      return "portrait_16_9";
-    }
-    case "2:3":
-    case "4:5": {
-      return "portrait_4_3";
-    }
-    case "3:4": {
-      return "portrait_4_3";
-    }
-    case "1:1": {
-      return "square_hd";
-    }
-    default: {
-      return "square_hd";
-    }
-  }
-}
-
-/** Aspect ratios fal's named `image_size` presets match exactly. */
-export const FAL_PRESET_ASPECTS: readonly AspectRatio[] = [
-  "1:1",
-  "4:3",
-  "3:4",
-  "16:9",
-  "9:16",
-];
-
 /** Every ratio but `auto`, for a Model whose `image_size` has no `auto`. */
 export const CONCRETE_ASPECTS: readonly AspectRatio[] = ASPECT_RATIOS.filter(
   (aspect) => aspect !== "auto"
@@ -98,12 +45,6 @@ export const RESOLUTION_LONG_EDGE: Record<Resolution, number> = {
   "4K": 4096,
   "8K": 8192,
 };
-
-/**
- * Long edge of fal's named `image_size` presets (`landscape_4_3` is 1024x768),
- * the size a Model without a resolution setting produces.
- */
-export const FAL_PRESET_LONG_EDGE = 1024;
 
 /** Pixel sizes of fal's named `image_size` presets. `auto` has none. */
 export const FAL_PRESET_SIZES: Readonly<Record<string, CustomImageSize>> = {
@@ -190,9 +131,8 @@ function roundDownTo(value: number, unit: number): number {
  * Exact pixel dimensions for an aspect ratio at a resolution tier, or null for
  * `"auto"`.
  *
- * `aspectToFalImageSize` buckets a ratio into one of fal's named presets, which
- * turns 2:3 into 3:4 and 21:9 into 16:9. Endpoints whose `image_size` also
- * takes `{ width, height }` get the real ratio instead. Both edges are whole
+ * fal's named presets hold only five ratios, so an endpoint whose `image_size`
+ * also takes `{ width, height }` is sent this instead. Both edges are whole
  * multiples of the ratio's terms, so the ratio is exact, and multiples of 16.
  * The long edge never exceeds the tier's.
  */
@@ -279,8 +219,8 @@ export function boundedImageSize(
 }
 
 /**
- * Thrown by `buildGenerateBody` when a ratio no fal preset supports has no exact
- * size inside the Model's limits.
+ * Thrown by `buildGenerateBody` when a ratio has no exact size
+ * inside the Model's limits.
  */
 export class ImageSizeBoundsError extends Error {
   readonly code = "INVALID_OPTION";

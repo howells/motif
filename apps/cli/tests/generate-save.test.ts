@@ -74,7 +74,7 @@ const config: MotifConfig = {
   apiKey: "test-key",
   defaultAspect: "1:1",
   defaultResolution: "2K",
-  tasks: { generate: { model: "banana" } },
+  tasks: { generate: { model: "banana3" } },
 };
 
 describe("generateImage save flow", () => {

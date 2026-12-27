@@ -65,15 +65,17 @@ Token-billed models return `cost: { usd: null, basis: "unknown" }` in plans; a r
 
 Each task ranks its models by tier. `balanced` is the default. `TASKS.generate` and `TASKS.vary` expose the current choices, and explicit models, looks and pins take precedence over the ranking.
 
-| Tier | Generation default | Editing default |
-| --- | --- | --- |
-| `quality` | Sunburst (GPT Image 2.6) at `max` | Sunburst (GPT Image 2.6) at `max` |
-| `balanced` | Nano Banana 3 | Nano Banana 3 |
-| `fast` | Nano Banana 2 Lite | Grok |
+| Tier       | Models, first choice first                     |
+| ---------- | ---------------------------------------------- |
+| `quality`  | GPT Image 2.6 Sunburst, GPT Image 2.5 Sunburst |
+| `balanced` | Nano Banana 3, MAI Image 2.7                   |
+| `fast`     | Muse Image 2                                   |
+
+Generating and editing share this order.
 
 ## Main exports
 
-- `createMotif`: the task client, with one function per task plus `run`, `stream`, `plan`, `upload` and `deletePayloads`.
+- `createMotif`: the task client, with one function per task plus `run`, `plan`, `upload` and `deletePayloads`.
 - `TASKS`, `TASK_IDS`, `TIERS`, `resolveTask`, `modelProfile`, `tierChangesChoice`: the task registry and model resolution.
 - `createMotifImage` from `@howells/motif-sdk/image`: generate, edit and best-of-N across OpenRouter, OpenAI, Replicate and fal.
 - `ASPECT_RATIOS`, `RESOLUTIONS`, `FORMAT_PRESETS`: shared sizing metadata.
@@ -92,4 +94,4 @@ Each task ranks its models by tier. `balanced` is the default. `TASKS.generate` 
 | `replicate`  | `REPLICATE_API_TOKEN` |
 | `fal`        | `FAL_KEY`             |
 
-The full reference, including streaming and best-of-N, is in the [package README](https://github.com/howells/motif/blob/main/packages/motif-sdk/README.md).
+The full reference, including best-of-N, is in the [package README](https://github.com/howells/motif/blob/main/packages/motif-sdk/README.md).

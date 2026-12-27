@@ -55,24 +55,24 @@ describe("createMotif.submit", () => {
       data: {
         request_id: "req-submit-1",
         response_url:
-          "https://queue.fal.run/fal-ai/nano-banana-2/requests/req-submit-1",
+          "https://queue.fal.run/google/nano-banana-3/requests/req-submit-1",
       },
     }));
 
     const motif = createMotif({ falKey: "test-key", fetch });
     const submitted = await motif.submit("generate", {
       ephemeral: true,
-      model: "banana2",
+      model: "banana3",
       prompt: "a ceramic pitcher",
     });
 
     const value = submitted._unsafeUnwrap();
     expect(calls).toHaveLength(1);
     expect(calls[0]?.method).toBe("POST");
-    expect(calls[0]?.url).toBe("https://queue.fal.run/fal-ai/nano-banana-2");
+    expect(calls[0]?.url).toBe("https://queue.fal.run/google/nano-banana-3");
     expect(calls[0]?.headers["X-Fal-Store-IO"]).toBe("0");
     expect(value.requestId).toBe("req-submit-1");
-    expect(value.plan.model).toBe("banana2");
+    expect(value.plan.model).toBe("banana3");
   });
 
   it("attaches fal_webhook when webhookUrl is valid HTTPS and rejects non-HTTPS URLs before any request", async () => {
@@ -187,7 +187,7 @@ describe("createMotif.status and collect", () => {
     const plan = motif
       .plan(
         "generate",
-        { model: "banana2", prompt: "a teapot" },
+        { model: "banana3", prompt: "a teapot" },
         { dryRun: true }
       )
       ._unsafeUnwrap();
@@ -196,13 +196,13 @@ describe("createMotif.status and collect", () => {
     const output = collected._unsafeUnwrap();
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe(
-      "https://queue.fal.run/fal-ai/nano-banana-2/requests/req-done-1"
+      "https://queue.fal.run/google/nano-banana-3/requests/req-done-1"
     );
     expect(output.requestId).toBe("req-done-1");
     expect(output.files).toStrictEqual([
       { key: "images", url: "https://fal.media/out.png" },
     ]);
-    expect(output.model).toBe("banana2");
+    expect(output.model).toBe("banana3");
   });
 
   it("ramps poll intervals from 500ms up to 3000ms on queued runs", async () => {

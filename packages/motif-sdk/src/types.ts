@@ -57,15 +57,6 @@ export type ImageSize = GptImageSize | FalImageSizePreset | CustomImageSize;
 /** How the model accepts image dimensions */
 export type SizeMode = "aspect_ratio" | "image_size_enum" | "none";
 
-export type QualityTier = "good" | "better" | "best" | "frontier";
-export type SpeedTier = "fast" | "balanced" | "slow" | "very_slow" | "unknown";
-export type PriceTier =
-  | "budget"
-  | "standard"
-  | "premium"
-  | "ultra"
-  | "variable";
-
 export interface FalPricing {
   checkedAt: string;
   currency: "USD";
@@ -79,7 +70,6 @@ export interface FalPricing {
 export interface LeaderboardMetric {
   elo: number;
   rank: number;
-  winRate?: number;
 }
 
 export interface ModelBenchmark {
@@ -89,16 +79,6 @@ export interface ModelBenchmark {
     snapshotDate: string;
     textToImage?: LeaderboardMetric;
   };
-  speed?: {
-    medianSeconds?: number;
-    p95Seconds?: number;
-    source: "artificial-analysis-models";
-  };
-  tiers?: {
-    price: PriceTier;
-    quality: QualityTier;
-    speed: SpeedTier;
-  };
   useCase?: string;
 }
 
@@ -106,12 +86,9 @@ export interface ModelConfig {
   benchmark?: ModelBenchmark;
   /**
    * The fal endpoint's `image_size` also takes an exact `{ width, height }`,
-   * within these limits read from fal's OpenAPI schema. Absent means only the
-   * named presets are sent. Only meaningful with `sizeMode: "image_size_enum"`.
+   * within these limits read from fal's OpenAPI schema. Only meaningful with `sizeMode: "image_size_enum"`.
    */
   customImageSize?: ImageSizeBounds;
-  /** The text-to-image endpoint also streams, at `<endpoint>/stream`. */
-  streaming?: true;
   editEndpoint?: string;
   endpoint: string;
   falPricing?: FalPricing;
@@ -148,9 +125,6 @@ export interface ModelConfig {
   supportedResolutions?: readonly Resolution[];
   supportsBackground?: boolean;
   supportsEdit: boolean;
-  supportsExpandPrompt?: boolean;
-  supportsGuidanceScale?: boolean;
-  supportsInferenceSteps?: boolean;
   supportsLimitGenerations?: boolean;
   supportsMaskImage?: boolean;
   maskImageField?: "mask_image_url" | "mask_url";
@@ -164,20 +138,13 @@ export interface ModelConfig {
    * keeps the edited image's shape. Null sends none, for an endpoint that
    * follows the source by default. Absent on a Model that can do neither.
    */
-  autoEditSize?: "auto" | "auto_2K" | null;
-  supportsNegativePrompt?: boolean;
+  autoEditSize?: "auto" | null;
   /** Most images one request makes, from the endpoint's `num_images` schema. Set wherever `supportsNumImages` is. */
   maxCount?: number;
   /** Output formats that make one image whatever `num_images` says. */
   singleImageFormats?: readonly ImageOutputFormat[];
   supportsNumImages: boolean;
   supportsOutputFormat?: boolean;
-  /**
-   * The one format an endpoint with no `output_format` parameter always
-   * returns (Ideogram V3 Transparent: png). Asking for it is accepted, and
-   * nothing is sent.
-   */
-  fixedOutputFormat?: ImageOutputFormat;
   /** Formats the Model returns. Absent means jpeg, png and webp. */
   supportedOutputFormats?: readonly ImageOutputFormat[];
   /** Formats an edit returns, where they differ from `supportedOutputFormats`. */
@@ -186,21 +153,12 @@ export interface ModelConfig {
   /** Default matching the quality variant used in this Model's ranking. */
   defaultQuality?: ImageQuality;
   supportedQualities?: readonly ImageQuality[];
-  supportsRenderingSpeed?: boolean;
   supportsResolution: boolean;
   supportsSafetyTolerance?: boolean;
-  supportsSafetyChecker?: boolean;
   supportsSeed?: boolean;
   supportsSyncMode?: boolean;
   supportsThinkingLevel?: boolean;
   supportsWebSearch?: boolean;
-  /**
-   * The endpoint only makes transparent images and takes no `background`
-   * parameter (Ideogram V3 Transparent). Every output has an alpha channel.
-   */
-  transparentOutput?: boolean;
-  /** fal's `resolution` enum is lower case ("1k"), not Motif's "1K". */
-  lowercaseResolution?: true;
   type: ModelType;
   /** Use fal queue submit/status/result even for generate() calls. */
   useQueue?: boolean;
@@ -222,35 +180,23 @@ export interface GenerateOptions {
   editImageUrls?: string[];
   /** Ask fal not to store IO payloads, and expose request ids for deletion. */
   ephemeral?: boolean;
-  /** fal safety checker toggle where supported */
-  enableSafetyChecker?: boolean;
   /** Enable web search for generative context where supported */
   enableWebSearch?: boolean;
-  /** Enable MagicPrompt expansion (ideogram only) */
-  expandPrompt?: boolean;
-  /** CFG guidance scale where supported */
-  guidanceScale?: number;
   /** Direct fal image_size override, including custom {width,height} where supported */
   imageSize?: ImageSize;
-  /** Nano Banana 2 generation limiting toggle */
+  /** Nano Banana 3 generation limiting toggle */
   limitGenerations?: boolean;
   /** Mask image URL for inpainting/editing where supported */
   maskImageUrl?: string;
   /** Markup image URL guiding an edit of the first edit image, where supported */
   markupImageUrl?: string;
   model: string;
-  /** What NOT to include in the image (ideogram only) */
-  negativePrompt?: string;
   numImages?: number;
-  /** Number of diffusion inference steps where supported */
-  numInferenceSteps?: number;
   /** Output image format (default: model-dependent) */
   outputFormat?: ImageOutputFormat;
   prompt: string;
   /** GPT/OpenAI quality where supported */
   quality?: ImageQuality;
-  /** Speed vs. quality trade-off (ideogram only) */
-  renderingSpeed?: "TURBO" | "BALANCED" | "QUALITY";
   resolution?: Resolution;
   /** Safety tolerance level "1"–"6", where "1" is strictest */
   safetyTolerance?: string;
@@ -258,7 +204,7 @@ export interface GenerateOptions {
   seed?: number;
   /** Return media as data URI where supported */
   syncMode?: boolean;
-  /** Nano Banana 2 thinking mode */
+  /** Nano Banana 3 thinking mode */
   thinkingLevel?: ThinkingLevel;
   transparent?: boolean;
 }

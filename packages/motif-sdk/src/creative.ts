@@ -61,7 +61,7 @@ export interface LookOption extends CreativeOption {
    * change more than the others.
    */
   experimental?: boolean;
-  /** Default generation Model id, e.g. `"flux2-pro"`. */
+  /** Default generation Model id, e.g. `"banana3"`. */
   model: string;
   /**
    * Whether camera and light options (`shot`, `lens`, `mood`) may be combined
@@ -141,7 +141,7 @@ export const CREATIVE_TAXONOMY = {
       exclusions: "No text, no logos, no people",
       id: "editorial",
       label: "Quiet editorial",
-      model: "flux2-pro",
+      model: "banana3",
       photographic: true,
     },
     {
@@ -153,7 +153,7 @@ export const CREATIVE_TAXONOMY = {
       exclusions: "No text, no logos, no people",
       id: "still-life",
       label: "Editorial still life",
-      model: "flux2-pro",
+      model: "muse-image-2",
       photographic: true,
     },
     {
@@ -180,7 +180,7 @@ export const CREATIVE_TAXONOMY = {
       exclusions: "No text, no logos, no people",
       id: "architectural",
       label: "Architectural exterior",
-      model: "banana",
+      model: "banana3",
       photographic: true,
     },
     {
@@ -193,7 +193,7 @@ export const CREATIVE_TAXONOMY = {
       exclusions: "No text",
       id: "portrait",
       label: "Documentary portrait",
-      model: "seedream5",
+      model: "muse-image-2",
       photographic: true,
     },
     {
@@ -205,7 +205,7 @@ export const CREATIVE_TAXONOMY = {
       exclusions: "No text, no logos, no people",
       id: "object",
       label: "Studio object",
-      model: "flux2-pro",
+      model: "banana3",
       photographic: false,
     },
     {
@@ -217,7 +217,7 @@ export const CREATIVE_TAXONOMY = {
       exclusions: "No text, no logos",
       id: "surface",
       label: "Flat surface",
-      model: "flux2-pro",
+      model: "muse-image-2",
       photographic: false,
     },
     {
@@ -229,7 +229,7 @@ export const CREATIVE_TAXONOMY = {
       exclusions: "No text",
       id: "abstract",
       label: "Painted abstract",
-      model: "banana",
+      model: "muse-image-2",
       photographic: false,
     },
     {
@@ -242,7 +242,7 @@ export const CREATIVE_TAXONOMY = {
       experimental: true,
       id: "illustration",
       label: "Editorial illustration",
-      model: "flare",
+      model: "muse-image-2",
       photographic: false,
     },
   ],

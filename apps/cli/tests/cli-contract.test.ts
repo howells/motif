@@ -219,8 +219,8 @@ describe("CLI contract", () => {
       );
     const generate = await limits("generate");
     expect(generate.get("sunburst")).toMatchObject({ maxCount: 10 });
-    expect(generate.get("banana")).toMatchObject({ maxCount: 4 });
-    expect(generate.get("flux2-pro")).toMatchObject({ maxCount: 1 });
+    expect(generate.get("banana3")).toMatchObject({ maxCount: 4 });
+    expect(generate.get("mai-image-2.7")).toMatchObject({ maxCount: 1 });
     const upscale = await limits("upscale");
     expect(upscale.get("topaz-precision")).toMatchObject({
       scaleRange: { max: 4, min: 1 },
@@ -252,12 +252,8 @@ describe("CLI contract", () => {
         "4K": { height: 2880, width: 2880 },
       },
     });
-    expect(sizing.get("seedream5")).toMatchObject({
-      kind: "preset",
-      size: { height: 1024, width: 1024 },
-    });
-    expect(sizing.get("banana21")).toMatchObject({ kind: "model" });
-    expect(sizing.get("banana21")).not.toHaveProperty("tierSizes");
+    expect(sizing.get("banana3")).toMatchObject({ kind: "model" });
+    expect(sizing.get("banana3")).not.toHaveProperty("tierSizes");
 
     const exact = await runMotif([
       "a cat",
@@ -278,7 +274,7 @@ describe("CLI contract", () => {
     const own = await runMotif([
       "a cat",
       "-m",
-      "banana2",
+      "banana3",
       "-r",
       "1K",
       "--dry-run",
@@ -364,7 +360,7 @@ describe("CLI contract", () => {
       "--format",
       "json",
       "--model",
-      "banana",
+      "banana3",
     ]);
 
     expect(result.code).toBe(0);
@@ -375,7 +371,7 @@ describe("CLI contract", () => {
       command: "series-run",
       count: 6,
       dryRun: true,
-      model: "banana",
+      model: "banana3",
       theme: "brutalist architecture",
       valid: true,
     });
@@ -395,7 +391,7 @@ describe("CLI contract", () => {
       "--format",
       "json",
       "--model",
-      "banana",
+      "banana3",
       "--style",
       "quiet brand language",
       "--look",
@@ -426,7 +422,7 @@ describe("CLI contract", () => {
         },
       },
       // Series never applies look defaults: the explicit model stands.
-      model: "banana",
+      model: "banana3",
     });
     const firstScene = asRecord(asArray(payload.scenes)[0]);
     expect(firstScene.enrichedScenePrompt).toBe(
@@ -785,7 +781,7 @@ describe("CLI contract", () => {
       "--format",
       "json",
       "--model",
-      "banana",
+      "banana3",
     ]);
 
     expect(result.code).toBe(0);
@@ -795,7 +791,7 @@ describe("CLI contract", () => {
     expect(dryRun).toMatchObject({
       command: "generate",
       dryRun: true,
-      model: "banana",
+      model: "banana3",
       prompt: "a cat on a windowsill",
       valid: true,
     });
@@ -896,7 +892,7 @@ describe("CLI contract", () => {
     expect(result.stderr).toBe("");
     expect(parseJsonLine(result.stdout)).toMatchObject({
       aspect: "4:5",
-      model: "banana",
+      model: "banana3",
     });
   });
 
@@ -906,7 +902,7 @@ describe("CLI contract", () => {
       "--look",
       "object",
       "-m",
-      "flare",
+      "sunburst",
       "-a",
       "16:9",
       "--dry-run",
@@ -920,7 +916,7 @@ describe("CLI contract", () => {
     );
     expect(parseJsonLine(result.stdout)).toMatchObject({
       aspect: "16:9",
-      model: "flare",
+      model: "sunburst",
       prompt: `A lamp. ${clause("look", "object")}. ${objectLook?.exclusions}.`,
     });
   });
@@ -939,7 +935,7 @@ describe("CLI contract", () => {
     expect(result.code).toBe(0);
     expect(parseJsonLine(result.stdout)).toMatchObject({
       aspect: "16:9",
-      model: "banana",
+      model: "banana3",
     });
   });
 
@@ -973,7 +969,7 @@ describe("CLI contract", () => {
           mood: "dawn",
         },
       },
-      model: "seedream5",
+      model: "muse-image-2",
       prompt: `An abstract study. ${clause("look", "portrait")}. ${cap(portrait?.defaultShot ?? "")}. ${cap(clause("mood", "dawn"))}. ${portrait?.exclusions}.`,
     });
   });
@@ -986,7 +982,7 @@ describe("CLI contract", () => {
         command: "generate",
         creative: { look: "abstract" },
         dryRun: true,
-        model: "flare",
+        model: "sunburst",
         prompt: "two confident gestures in oatmeal and charcoal",
       })
     );
@@ -994,7 +990,7 @@ describe("CLI contract", () => {
     expect(result.code).toBe(0);
     expect(parseJsonLine(result.stdout)).toMatchObject({
       aspect: "1:1",
-      model: "flare",
+      model: "sunburst",
     });
   });
 
@@ -1008,7 +1004,7 @@ describe("CLI contract", () => {
           mood: "missing",
         },
         dryRun: true,
-        model: "banana",
+        model: "banana3",
         prompt: "a reading corner",
       })
     );
@@ -1203,7 +1199,7 @@ describe("CLI contract", () => {
     expect(result.code).toBe(0);
     expect(parseJsonLine(result.stdout)).toMatchObject({
       creative: { selected: { look: "editorial", mood: "lamplit" } },
-      model: "flux2-pro",
+      model: "banana3",
     });
   });
 
@@ -1304,7 +1300,7 @@ describe("CLI contract", () => {
       second,
       "a cat on a windowsill",
       "--model",
-      "banana",
+      "banana3",
       "--dry-run",
       "--format",
       "json",
@@ -1334,7 +1330,7 @@ describe("CLI contract", () => {
     const result = await runMotif([
       "a lighthouse",
       "-m",
-      "seedream5",
+      "mai-image-2.7",
       "-r",
       "4K",
       "--dry-run",
@@ -1373,7 +1369,7 @@ describe("CLI contract", () => {
 
   it("allows reserved-word prompts via the stdin JSON escape hatch", async () => {
     const result = await runMotif(
-      ["--dry-run", "--format", "json", "--model", "banana"],
+      ["--dry-run", "--format", "json", "--model", "banana3"],
       JSON.stringify({ prompt: "history" })
     );
 
@@ -1396,7 +1392,7 @@ describe("CLI contract", () => {
       "--format",
       "json",
       "--model",
-      "banana",
+      "banana3",
     ]);
 
     expect(result.code).toBe(0);
@@ -1408,7 +1404,7 @@ describe("CLI contract", () => {
       dryRun: true,
       ephemeral: true,
       historyRecorded: false,
-      model: "banana",
+      model: "banana3",
       storeIo: false,
       valid: true,
     });
@@ -1447,18 +1443,18 @@ describe("CLI contract", () => {
     });
   });
 
-  it("normalizes Banana 2 current API fields in dry-run output", async () => {
+  it("normalizes Nano Banana 3 current API fields in dry-run output", async () => {
     const result = await runMotif([
       "current launch poster",
       "--dry-run",
       "--format",
       "json",
       "--model",
-      "banana2",
+      "banana3",
       "--aspect",
       "auto",
       "--resolution",
-      "0.5K",
+      "1K",
       "--param",
       "enable_web_search=true",
       "--param",
@@ -1474,14 +1470,14 @@ describe("CLI contract", () => {
     expect(dryRun).toMatchObject({
       command: "generate",
       dryRun: true,
-      model: "banana2",
+      model: "banana3",
       valid: true,
     });
     expect(dryRun.request).toMatchObject({
       aspect_ratio: "auto",
       enable_web_search: true,
       limit_generations: true,
-      resolution: "0.5K",
+      resolution: "1K",
       thinking_level: "minimal",
     });
   });
@@ -1492,7 +1488,7 @@ describe("CLI contract", () => {
       JSON.stringify({
         command: "generate",
         dryRun: true,
-        model: "banana",
+        model: "banana3",
         prompt: "stdin cat",
       })
     );
@@ -1502,7 +1498,7 @@ describe("CLI contract", () => {
     expect(dryRun).toMatchObject({
       command: "generate",
       dryRun: true,
-      model: "banana",
+      model: "banana3",
       prompt: "stdin cat",
       valid: true,
     });
@@ -1545,11 +1541,11 @@ describe("CLI contract", () => {
     );
     expect(result.code).toBe(0);
     const plan = parseJsonLine(result.stdout);
-    expect(["sunburst", "flare"]).toContain(plan.model);
+    expect(plan.model).toBe("sunburst");
     expect(asRecord(plan.request).markup_image_url).toMatch(/^<data url/u);
 
     const refused = await runMotif(
-      ["vary", source, "--markup", markup, "-m", "banana", "--dry-run"],
+      ["vary", source, "--markup", markup, "-m", "banana3", "--dry-run"],
       "",
       home
     );
@@ -1565,7 +1561,7 @@ describe("CLI contract", () => {
       "--param",
       "frame_count=12",
       "-m",
-      "flare",
+      "sunburst",
       "--dry-run",
       "--format",
       "json",

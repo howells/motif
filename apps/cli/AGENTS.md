@@ -150,7 +150,7 @@ Structured errors include an `instance` field (an `urn:fal:request:<id>` URN) wh
 
 `RESERVED_PROMPT` (status `400`, exit `2`) fires when the positional prompt is exactly a motif command word (e.g. `motif history` instead of `motif --history`). This protects agents from spending credits on a mistyped command. The error's `details.didYouMean` field carries the corrected invocation. To generate from such a one-word prompt, pass it via stdin JSON: `echo '{"prompt":"history"}' | motif`.
 
-A request no Model can honour fails with `NO_MODEL_AVAILABLE` (exit `2`): `-m seedream5 -r 4K` reads "seedream5 (model) takes no resolution setting, so its size is fixed; drop the resolution.", with `details.blockedBy` naming what stopped it and `details.unblockedBy` what would fix it. A refusal says what the Model does take: `details.accepts` lists the aspects, resolutions or output formats it takes, and `details.limit` the most images it makes.
+A request no Model can honour fails with `NO_MODEL_AVAILABLE` (exit `2`): `-m muse-image-2 -r 4K` reads "muse-image-2 (model) takes no resolution setting, so its size is fixed; drop the resolution.", with `details.blockedBy` naming what stopped it and `details.unblockedBy` what would fix it. A refusal says what the Model does take: `details.accepts` lists the aspects, resolutions or output formats it takes, and `details.limit` the most images it makes.
 
 What a code means, whether a retry can help and how to recover: `motif --describe errors --format json`.
 
@@ -200,19 +200,19 @@ Four looks are flat and take no shot, lens or mood: `object`, `surface`, `abstra
 
 The `illustration` look is experimental (`experimental: true` in `--describe`): it works, but its text and defaults may change. Look defaults outrank `tasks.generate.model` and `defaultAspect` in `~/.motif/config.json`; explicit flags and stdin outrank both.
 
-No look renders lettering. For type in the picture, override the Model: `-m ideogram4`.
+No look renders lettering. For type in the picture, override the Model: `-m sunburst`.
 
 | Look | What it's for | Aspect | Model |
 | --- | --- | --- | --- |
-| `editorial` | Quiet, materially rich editorial photography | 1:1 | `flux2-pro` |
-| `still-life` | Objects and products on a plaster ground | 1:1 | `flux2-pro` |
+| `editorial` | Quiet, materially rich editorial photography | 1:1 | `banana3` |
+| `still-life` | Objects and products on a plaster ground | 1:1 | `muse-image-2` |
 | `interior` | Calm, tailored rooms in marble, dark oak and linen | 3:2 | `banana3` |
-| `architectural` | Buildings and their settings from outside | 4:5 | `banana` |
-| `portrait` | Natural, unposed documentary portraits; pair with a mood for the light | 1:1 | `seedream5` |
-| `object` | One object in one colour on a clean ground | 1:1 | `flux2-pro` |
-| `surface` | Flat, edge-to-edge surface photographs for textures and swatches | 1:1 | `flux2-pro` |
-| `abstract` | Painted abstraction edge to edge, for wall art and backgrounds | 3:2 | `banana` |
-| `illustration` | Line and gouache illustration of any subject (experimental) | 1:1 | `flare` |
+| `architectural` | Buildings and their settings from outside | 4:5 | `banana3` |
+| `portrait` | Natural, unposed documentary portraits; pair with a mood for the light | 1:1 | `muse-image-2` |
+| `object` | One object in one colour on a clean ground | 1:1 | `banana3` |
+| `surface` | Flat, edge-to-edge surface photographs for textures and swatches | 1:1 | `muse-image-2` |
+| `abstract` | Painted abstraction edge to edge, for wall art and backgrounds | 3:2 | `muse-image-2` |
+| `illustration` | Line and gouache illustration of any subject (experimental) | 1:1 | `muse-image-2` |
 
 ### Shots and lenses
 
@@ -253,7 +253,7 @@ Photographers' terms, each one sentence. Pass them on `generate`, `series gen` a
 motif "a green kitchen" --look interior --mood overcast --dry-run --format json
 
 # Explicit flags beat the look's defaults
-motif "a lamp" --look object -m flux2-pro -a 16:9 --dry-run --format json
+motif "a lamp" --look object -m sunburst -a 16:9 --dry-run --format json
 
 # Stdin JSON
 echo '{"prompt":"a green kitchen","creative":{"look":"interior","mood":"overcast"},"dryRun":true}' | motif --format json
@@ -263,7 +263,7 @@ Each flag overrides the matching key in the stdin `creative` object. Only the fi
 
 An unknown id fails before any fal request with a structured `INVALID_OPTION` error (exit `2`) whose details include the field and the available ids for that field. `--describe generate` lists every id with its label, sentence, and for looks the `defaultAspect` and `defaultModel`.
 
-`generate`, `vary`, `series create`, `series gen` and `series run` all accept `--look` and `--mood`. `generate` applies a look's model and aspect per call. vary reuses the Model that made its image while that Model can still edit; otherwise it chooses from the separate editing ranking. Generation with `-e` also uses the editing ranking. A Series can pin a look and mood when it's created (see [Series](docs/series.md)). A Series' free-text `--style <prompt>` is separate from looks. A Model's own style setting is an override like any other: `-m ideogram4 --param rendering_speed=QUALITY`.
+`generate`, `vary`, `series create`, `series gen` and `series run` all accept `--look` and `--mood`. `generate` applies a look's model and aspect per call. vary reuses the Model that made its image while that Model can still edit; otherwise it chooses from the ranking. A Series can pin a look and mood when it's created (see [Series](docs/series.md)). A Series' free-text `--style <prompt>` is separate from looks. A Model's own style setting is an override like any other: `-m sunburst --param quality=high`.
 
 ## Task verbs
 
@@ -340,11 +340,11 @@ The schema includes:
 
 ## Sizes
 
-A resolution name (`0.5K`, `1K`, `2K`, `4K`, `8K`) is a tier, not a pixel count, and the pixels depend on the Model. Sunburst, Flare, Seedream 5.5, MAI Image 2.7 and every Task Model with an exact size turn the ratio and tier into a width and height (`1K` is a 1536 px long edge, a square `4K` is 2880 px; none takes `8K`); Nano Banana and Grok take the tier and decide the pixels themselves (only Nano Banana 3 takes `8K`); Muse Image takes no tier and makes about 2.4 MP; Seedream 5, Qwen, Ideogram 4, FLUX.2, Krea and Recraft take no tier and make about 1024 px. `--dry-run` reports `size: {width, height}` when Motif asks for an exact size, and `size: null` when the size is the Model's (or the source's) to decide. `motif --describe <task>` lists each Model's `sizing`: its kind, accepted tiers, default tier, and the pixels each tier asks for where known. For an exact need, run `--dry-run` first and check `size`.
+A resolution name (`0.5K`, `1K`, `2K`, `4K`, `8K`) is a tier, not a pixel count, and the pixels depend on the Model. Both Sunbursts, MAI Image 2.7 and every Task Model with an exact size turn the ratio and tier into a width and height (`1K` is a 1536 px long edge, a square `4K` is 2880 px; none takes `8K`); Nano Banana 3 takes the tier, `8K` included, and decides the pixels itself; Muse Image 2 takes no tier and makes about 2.4 MP. `--dry-run` reports `size: {width, height}` when Motif asks for an exact size, and `size: null` when the size is the Model's (or the source's) to decide. `motif --describe <task>` lists each Model's `sizing`: its kind, accepted tiers, default tier, and the pixels each tier asks for where known. For an exact need, run `--dry-run` first and check `size`.
 
 ## Limits
 
-`-n` is 1-4 and is one request. Every Model makes at least 4 images except FLUX.2 Pro and Flex, Recraft and Krea (one), so a Model that cannot make the count is skipped; `--describe generate` lists each Model's `maxCount`. `--scale` ranges by Model (Topaz and Clarity 1-4, SeedVR 1-10, Crystal 1-200), and a factor past one Model's range moves to one that takes it; `--describe upscale` lists each Model's `scaleRange`. Crystal bills per output megapixel, so check `--dry-run` before a large factor.
+`-n` is 1-4 and is one request. Every Model makes at least 4 images except MAI Image 2.7 (one), so a Model that cannot make the count is skipped; `--describe generate` lists each Model's `maxCount`. `--scale` ranges by Model (Topaz and Clarity 1-4, SeedVR 1-10, Crystal 1-200), and a factor past one Model's range moves to one that takes it; `--describe upscale` lists each Model's `scaleRange`. Crystal bills per output megapixel, so check `--dry-run` before a large factor.
 
 ## What changed in refusals
 
@@ -352,8 +352,10 @@ If an older script now fails, or a result changed, check this list first.
 
 - An explicit `-r 2K` (or any resolution) is honoured or refused; it is never quietly dropped. A Model with no resolution setting says so and names the fix.
 - `gpt`, `mai-image-2.5`, `mai-image-2.5-pro`, `telestyle-v2`, `got-ocr`, `control-light` and `meshy-v7` are gone: fal withdrew them. Drop the `-m`, or name a Model from `--describe <task>`.
-- `seedream5` and `seedream5-lite` take no seed, and `flux2-pro` makes no webp: fal dropped both.
-- `-a auto` is refused by a Model whose sizes are exact or named (Seedream, Qwen, Ideogram 4, FLUX.2, Recraft, MAI). Leave `-a` out of an edit to keep the source's shape.
+- Only five image Models remain: `sunburst`, `sunburst2.5`, `banana3`, `mai-image-2.7` and `muse-image-2`. Every other id (`banana`, `banana2`, `banana21`, `banana2-lite`, `flare`, and the Seedream, FLUX.2, Ideogram, Grok, Recraft, Krea, Qwen and first Muse ones) is gone. Drop the `-m`, or name one of the five.
+- `--negative` is gone from `generate`: no Model takes it. Say what you do want in the prompt. `animate` keeps it.
+- Only `banana3` takes a seed.
+- `-a auto` is refused by a Model whose sizes are exact or limited to a list (MAI Image 2.7, Muse Image 2). Leave `-a` out of an edit to keep the source's shape.
 - A format, a scale, a count or a `--param` key outside what the Model takes is refused with what it does take (`details.accepts`, `details.limit`). `--param num_images` is refused in favour of `-n`.
 - A ranked request (no `-m`) falls through to the next Model that can do it, so asking for an upscale factor of 10 picks a Model whose range covers it instead of failing; a pinned `-m` fails instead.
 - PNG is the default format wherever a Model takes one. `-o x.jpg` asks for JPEG, and is refused where the Model cannot make it.

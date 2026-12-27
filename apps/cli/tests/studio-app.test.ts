@@ -205,7 +205,7 @@ describe("Studio settings", () => {
             aspect: "1:1",
             cost: null,
             id: "g1",
-            model: "banana",
+            model: "banana3",
             output: missing,
             prompt: "a cat",
             resolution: "1K",

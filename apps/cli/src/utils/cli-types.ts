@@ -27,7 +27,6 @@ export interface CliOptions {
   model?: string;
   /** A mood id, or `false` from `--no-mood`. */
   mood?: string | false;
-  negative?: string;
   num?: string;
   open?: boolean;
   offset?: string;
@@ -57,7 +56,6 @@ export interface StdinPayload {
   markupImageUrl?: string;
   maskImageUrl?: string;
   model?: string;
-  negativePrompt?: string;
   numImages?: number;
   offset?: number;
   open?: boolean;

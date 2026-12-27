@@ -45,7 +45,7 @@ function generation(output: string, extra: Partial<Generation>): Generation {
     aspect: "1:1",
     cost: 0.04,
     id: "g1",
-    model: "banana",
+    model: "banana3",
     output,
     prompt: "a cat",
     resolution: "1K",
@@ -94,7 +94,7 @@ describe(captionFor, () => {
   it("captions from the newest matching history entry", () => {
     const path = join(fixtures, "match.png");
     const caption = captionFor(path, [
-      generation(path, { model: "flux2-pro" }),
+      generation(path, { model: "muse-image-2" }),
       generation(path, {
         cost: 0.211,
         lens: "35mm",

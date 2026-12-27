@@ -52,9 +52,9 @@ describe(sanitizePrompt, () => {
 
 describe(validateResourceId, () => {
   it("passes valid model names", () => {
-    expect(validateResourceId("gpt", "model")).toBe("gpt");
-    expect(validateResourceId("banana", "model")).toBe("banana");
-    expect(validateResourceId("flare", "model")).toBe("flare");
+    expect(validateResourceId("sunburst", "model")).toBe("sunburst");
+    expect(validateResourceId("banana3", "model")).toBe("banana3");
+    expect(validateResourceId("sunburst", "model")).toBe("sunburst");
   });
 
   it("rejects path traversal with ..", () => {

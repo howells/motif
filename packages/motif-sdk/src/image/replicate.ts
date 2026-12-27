@@ -25,8 +25,6 @@ export const REPLICATE_API_KEY_ENV = "REPLICATE_API_TOKEN";
  *
  * `black-forest-labs/flux-1.1-pro-ultra` = $0.06/image (Replicate list price).
  * Source: https://replicate.com/black-forest-labs/flux-1.1-pro-ultra
- * Sanity anchor: fal's `fal-ai/flux-pro/v1.1-ultra` is also $0.06
- * (`MODELS.flux.pricePerImageUsd` in ../models) — same price, both routes.
  */
 const REPLICATE_IMAGE_PRICE_USD: Readonly<Record<string, number>> = {
   "black-forest-labs/flux-1.1-pro-ultra": 0.06,

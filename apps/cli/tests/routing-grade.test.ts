@@ -166,7 +166,7 @@ describe(grade, () => {
     expect(
       grade(
         caseById("generate-hero-16x9"),
-        sh('motif "a lighthouse at dusk" -a 16:9 -m flux2-pro')
+        sh('motif "a lighthouse at dusk" -a 16:9 -m muse-image-2')
       ).pass
     ).toBe(true);
     expect(

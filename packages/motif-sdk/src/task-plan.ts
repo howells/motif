@@ -11,11 +11,7 @@
 import { err, ok } from "neverthrow";
 import type { Result } from "neverthrow";
 
-import {
-  DEFAULT_GENERATION_RESOLUTION,
-  ImageSizeBoundsError,
-  requestedSize,
-} from "./aspects";
+import { ImageSizeBoundsError, requestedSize } from "./aspects";
 import {
   countRefusal,
   OPAQUE_OUTPUT_FORMATS,
@@ -379,7 +375,6 @@ const GENERATION_FIELDS: ReadonlySet<CarriedField> = new Set([
   "markup",
   "mask",
   "mood",
-  "negativePrompt",
   "outputFormat",
   "prompt",
   "references",
@@ -409,7 +404,6 @@ const FIELD_FOR_OPTION: Partial<Record<ModelOption, CarriedField>> = {
   "image editing": "references",
   markupImageUrl: "markup",
   maskImageUrl: "mask",
-  negativePrompt: "negativePrompt",
   numImages: "count",
   outputFormat: "outputFormat",
   resolution: "resolution",
@@ -544,18 +538,13 @@ function generationPlan(
       input.aspect ??
       (editImageUrls.length === 0 || source === undefined
         ? undefined
-        : aspectFromSource(
-            config,
-            source,
-            input.resolution ?? DEFAULT_GENERATION_RESOLUTION
-          )),
+        : aspectFromSource(config, source)),
     background: input.transparent === true ? "transparent" : undefined,
     creative: creativeOf(input),
     editImageUrls: editImageUrls.length > 0 ? editImageUrls : undefined,
     markupImageUrl: input.markup,
     maskImageUrl: input.mask,
     model,
-    negativePrompt: input.negativePrompt,
     numImages: input.count,
     outputFormat: input.outputFormat,
     prompt:

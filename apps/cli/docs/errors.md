@@ -38,7 +38,7 @@ In JSON mode, errors are written to stderr as one object:
 ```json
 {
   "code": "NO_MODEL_AVAILABLE",
-  "message": "flare (model) cannot do seed.",
+  "message": "sunburst (model) cannot do seed.",
   "details": {
     "blockedBy": "seed",
     "task": "generate",

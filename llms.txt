@@ -38,7 +38,7 @@ Rules for agents: `--dry-run` first, `--fields` in a pipeline (nothing opens in 
 
 ## Current image curation
 
-Motif recommends 24 generation Models, ordered by Arena (published 16 December 2026), with Nano Banana 3 (`banana3`) leading `balanced` because it makes up to 8K and takes 14 References. Quality starts with Sunburst at `max`, and fast generation with Nano Banana 2 Lite. Editing has its own order; balanced editing also starts with Nano Banana 3 (`banana3`), and fast editing with Grok. Generation with `-e` uses that editing order. Explicit Models, existing Looks and pins keep their choices.
+Motif uses five image Models, the ones on Formguide's price and quality frontier (read 27 December 2026): GPT Image 2.6 Sunburst (`sunburst`) and GPT Image 2.5 Sunburst (`sunburst2.5`) at `quality`, Nano Banana 3 (`banana3`) and MAI Image 2.7 (`mai-image-2.7`) at `balanced`, and Muse Image 2 (`muse-image-2`, $0.01) at `fast`. Generating and editing share this order. Explicit Models, Looks and pins keep their choices.
 
 
 ## CLI reference

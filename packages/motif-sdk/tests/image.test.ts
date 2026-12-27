@@ -764,15 +764,17 @@ describe("createMotifImage — fal explicit-model pricing", () => {
     const result = await img.generate({
       prompt: "x",
       provider: "fal",
-      model: "fal-ai/flux-2-pro",
+      model: "meta/muse-image-2",
     });
 
     expect(result.isOk()).toBe(true);
     if (result.isOk()) {
-      expect(result.value.model).toBe("fal-ai/flux-2-pro");
+      expect(result.value.model).toBe("meta/muse-image-2");
       expect(result.value.cost.source).toBe("table");
-      // FLUX.2 Pro price comes from MODELS["flux2-pro"], not 0/"unknown".
-      expect(result.value.cost.usd).toBe(MODELS["flux2-pro"]?.pricePerImageUsd);
+      // Muse Image 2's price comes from MODELS["muse-image-2"], not 0/"unknown".
+      expect(result.value.cost.usd).toBe(
+        MODELS["muse-image-2"]?.pricePerImageUsd
+      );
       expect(result.value.cost.usd).toBeGreaterThan(0);
     }
   });
@@ -1243,11 +1245,10 @@ describe("createMotifImage.bestOfN", () => {
     );
   });
 
-  it("prices fal edit endpoints, krea3, and full OpenRouter slugs, and rejects empty edit images", async () => {
+  it("prices fal edit endpoints and full OpenRouter slugs, and rejects empty edit images", async () => {
     expect(
-      providerPricePerImageUsd("fal", "fal-ai/nano-banana-2/edit")
-    ).toBeCloseTo(0.08);
-    expect(providerPricePerImageUsd("fal", "krea/v3/edit")).toBeGreaterThan(0);
+      providerPricePerImageUsd("fal", "meta/muse-image-2/edit")
+    ).toBeCloseTo(0.01);
     expect(
       providerPricePerImageUsd("openrouter", "google/gemini-3.1-flash-image")
     ).toBeCloseTo(0.067);
@@ -1256,7 +1257,7 @@ describe("createMotifImage.bestOfN", () => {
     const empty = await img.edit({
       images: [],
       instruction: "brighten",
-      model: "fal-ai/nano-banana-2/edit",
+      model: "meta/muse-image-2/edit",
       provider: "fal",
     });
     expect(empty.isErr()).toBe(true);

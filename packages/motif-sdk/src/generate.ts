@@ -1,10 +1,7 @@
 import {
-  ASPECT_RATIOS,
-  aspectToFalImageSize,
   boundedImageSize,
+  CONCRETE_ASPECTS,
   DEFAULT_GENERATION_RESOLUTION,
-  FAL_PRESET_ASPECTS,
-  FAL_PRESET_LONG_EDGE,
   ImageSizeBoundsError,
   RESOLUTION_LONG_EDGE,
 } from "./aspects";
@@ -61,45 +58,36 @@ function normalizeImageSize(
 }
 
 /**
- * `image_size` for an aspect: exact dimensions at the requested resolution
- * where the endpoint takes them and has a resolution setting; otherwise fal's
- * named preset where one matches the ratio exactly, else exact dimensions where
- * the endpoint takes them, else the nearest preset. A Model without a resolution setting is sized to the preset
- * long edge, so an exact size costs what a preset would. Out of the Model's
- * limits it throws rather than rounding to another ratio.
+ * The exact `image_size` for an aspect at the requested resolution, or `auto`
+ * for `auto`. Out of the Model's limits it throws rather than rounding to
+ * another ratio.
  */
 function falImageSizeFor(
   config: ModelConfig,
   aspect: AspectRatio,
   resolution: Resolution
-): CustomImageSize | string {
-  const bounds = config.customImageSize;
-  if (
-    bounds === undefined ||
-    (!config.supportsResolution && FAL_PRESET_ASPECTS.includes(aspect))
-  ) {
-    return aspectToFalImageSize(aspect);
-  }
-  const longEdge = config.supportsResolution
-    ? RESOLUTION_LONG_EDGE[resolution]
-    : FAL_PRESET_LONG_EDGE;
-  const size = boundedImageSize(aspect, longEdge, bounds);
+): CustomImageSize | "auto" {
+  const bounds = config.customImageSize ?? {};
+  const size = boundedImageSize(
+    aspect,
+    RESOLUTION_LONG_EDGE[resolution],
+    bounds
+  );
   if (size === undefined) {
     throw new ImageSizeBoundsError(config.name, aspect, bounds);
   }
-  return size ?? aspectToFalImageSize(aspect);
+  return size ?? "auto";
 }
 
 /**
  * The ratio an edit with none asked for takes from its source, where the
  * Model cannot send `auto`: the nearest ratio it can make, so the result keeps
  * the source's shape rather than becoming a square. Undefined when the Model
- * sizes an edit from its source itself, or no ratio fits its limits.
+ * sizes an edit from its source itself.
  */
 export function aspectFromSource(
   config: ModelConfig,
-  source: CustomImageSize,
-  resolution: Resolution
+  source: CustomImageSize
 ): AspectRatio | undefined {
   if (
     config.autoEditSize !== undefined ||
@@ -112,17 +100,8 @@ export function aspectFromSource(
     const [width, height] = aspect.split(":").map(Number);
     return Math.abs(Math.log((width ?? 1) / (height ?? 1)) - ratio);
   };
-  const longEdge = config.supportsResolution
-    ? RESOLUTION_LONG_EDGE[resolution]
-    : FAL_PRESET_LONG_EDGE;
-  return ASPECT_RATIOS.filter(
-    (aspect) =>
-      aspect !== "auto" &&
-      (config.supportedAspects?.includes(aspect) ?? true) &&
-      (config.sizeMode !== "image_size_enum" ||
-        config.customImageSize === undefined ||
-        boundedImageSize(aspect, longEdge, config.customImageSize) !==
-          undefined)
+  return CONCRETE_ASPECTS.filter(
+    (aspect) => config.supportedAspects?.includes(aspect) ?? true
   ).toSorted((a, b) => distance(a) - distance(b))[0];
 }
 
@@ -205,26 +184,14 @@ function validateGenerateOptions(
   if (tooMany !== undefined) {
     throw new Error(tooMany);
   }
-  // A transparent-only endpoint has no `background` parameter, but asking it
-  // for a transparent background is asking for what it always returns.
-  const transparentOnly =
-    config.transparentOutput === true && options.background === "transparent";
-  if (
-    options.background !== undefined &&
-    config.supportsBackground !== true &&
-    !transparentOnly
-  ) {
+  if (options.background !== undefined && config.supportsBackground !== true) {
     unsupported(config, "background");
   }
   // Transparency needs a `background` parameter. `supportsOutputFormat` only
   // buys a PNG container, which is opaque unless the model was asked for an
   // alpha channel — accepting it here returned an opaque image for a request
   // that said transparent, and charged for it.
-  if (
-    options.transparent === true &&
-    config.supportsBackground !== true &&
-    config.transparentOutput !== true
-  ) {
+  if (options.transparent === true && config.supportsBackground !== true) {
     unsupported(config, "transparent output");
   }
   if (options.imageSize !== undefined && sizeMode !== "image_size_enum") {
@@ -258,14 +225,7 @@ function validateGenerateOptions(
     options.outputFormat !== undefined &&
     config.supportsOutputFormat !== true
   ) {
-    if (config.fixedOutputFormat === undefined) {
-      unsupported(config, "outputFormat");
-    }
-    if (options.outputFormat !== config.fixedOutputFormat) {
-      throw new Error(
-        `${config.name} always returns ${config.fixedOutputFormat}, not ${options.outputFormat}`
-      );
-    }
+    unsupported(config, "outputFormat");
   }
   if (options.quality !== undefined && config.supportsQuality !== true) {
     unsupported(config, "quality");
@@ -283,32 +243,8 @@ function validateGenerateOptions(
       );
     }
   }
-  if (
-    options.negativePrompt !== undefined &&
-    config.supportsNegativePrompt !== true
-  ) {
-    unsupported(config, "negativePrompt");
-  }
   if (options.syncMode !== undefined && config.supportsSyncMode !== true) {
     unsupported(config, "syncMode");
-  }
-  if (
-    options.renderingSpeed !== undefined &&
-    config.supportsRenderingSpeed !== true
-  ) {
-    unsupported(config, "renderingSpeed");
-  }
-  if (
-    options.guidanceScale !== undefined &&
-    config.supportsGuidanceScale !== true
-  ) {
-    unsupported(config, "guidanceScale");
-  }
-  if (
-    options.numInferenceSteps !== undefined &&
-    config.supportsInferenceSteps !== true
-  ) {
-    unsupported(config, "numInferenceSteps");
   }
   if (
     options.safetyTolerance !== undefined &&
@@ -323,12 +259,6 @@ function validateGenerateOptions(
     unsupported(config, "enableWebSearch");
   }
   if (
-    options.enableSafetyChecker !== undefined &&
-    config.supportsSafetyChecker !== true
-  ) {
-    unsupported(config, "enableSafetyChecker");
-  }
-  if (
     options.limitGenerations !== undefined &&
     config.supportsLimitGenerations !== true
   ) {
@@ -340,12 +270,6 @@ function validateGenerateOptions(
   ) {
     unsupported(config, "thinkingLevel");
   }
-  if (
-    options.expandPrompt !== undefined &&
-    config.supportsExpandPrompt !== true
-  ) {
-    unsupported(config, "expandPrompt");
-  }
 }
 
 /**
@@ -353,8 +277,8 @@ function validateGenerateOptions(
  * Shared between sync generate() (CLI) and queue-based submit (web).
  *
  * Models use different sizing APIs:
- * - `aspect_ratio`: string like "16:9" (Gemini, Grok, FLUX Pro Ultra)
- * - `image_size_enum`: named presets like "landscape_4_3" (FLUX.2, Seedream, Recraft, Ideogram, GPT Image)
+ * - `aspect_ratio`: string like "16:9" (Nano Banana, Muse Image)
+ * - `image_size_enum`: exact dimensions (GPT Image, MAI Image)
  * - `none`: no size control (video models)
  */
 export function buildGenerateBody(options: GenerateOptions): {
@@ -370,7 +294,6 @@ export function buildGenerateBody(options: GenerateOptions): {
     numImages = 1,
     background,
     editImageUrls,
-    enableSafetyChecker,
     transparent,
     imageSize,
     limitGenerations,
@@ -379,15 +302,10 @@ export function buildGenerateBody(options: GenerateOptions): {
     seed,
     outputFormat,
     quality,
-    negativePrompt,
     syncMode,
     thinkingLevel,
-    renderingSpeed,
-    guidanceScale,
-    numInferenceSteps,
     safetyTolerance,
     enableWebSearch,
-    expandPrompt,
   } = options;
 
   const config = MODELS[model];
@@ -436,10 +354,7 @@ export function buildGenerateBody(options: GenerateOptions): {
             : aspect;
       }
       if (config.supportsResolution) {
-        body.resolution =
-          config.lowercaseResolution === true
-            ? resolution.toLowerCase()
-            : resolution;
+        body.resolution = resolution;
       }
       break;
     }
@@ -487,16 +402,6 @@ export function buildGenerateBody(options: GenerateOptions): {
     body.output_format = format;
   }
 
-  if (config.supportsGuidanceScale === true && guidanceScale !== undefined) {
-    body.guidance_scale = guidanceScale;
-  }
-  if (
-    config.supportsInferenceSteps === true &&
-    numInferenceSteps !== undefined
-  ) {
-    body.num_inference_steps = numInferenceSteps;
-  }
-
   // ── Shared safety / web-search controls ────────────────────────────
   if (config.supportsSafetyTolerance === true) {
     if (safetyTolerance !== undefined && safetyTolerance !== "") {
@@ -508,11 +413,6 @@ export function buildGenerateBody(options: GenerateOptions): {
       body.enable_web_search = enableWebSearch;
     }
   }
-  if (config.supportsSafetyChecker === true) {
-    if (enableSafetyChecker !== undefined) {
-      body.enable_safety_checker = enableSafetyChecker;
-    }
-  }
   if (config.supportsLimitGenerations === true) {
     if (limitGenerations !== undefined) {
       body.limit_generations = limitGenerations;
@@ -521,23 +421,6 @@ export function buildGenerateBody(options: GenerateOptions): {
   if (config.supportsThinkingLevel === true) {
     if (thinkingLevel) {
       body.thinking_level = thinkingLevel;
-    }
-  }
-
-  // ── Ideogram: negative_prompt, rendering_speed, enable_prompt_expansion
-  if (config.supportsNegativePrompt === true) {
-    if (negativePrompt !== undefined && negativePrompt !== "") {
-      body.negative_prompt = negativePrompt;
-    }
-  }
-  if (config.supportsRenderingSpeed === true) {
-    if (renderingSpeed) {
-      body.rendering_speed = renderingSpeed;
-    }
-  }
-  if (config.supportsExpandPrompt === true) {
-    if (expandPrompt !== undefined) {
-      body.enable_prompt_expansion = expandPrompt;
     }
   }
 

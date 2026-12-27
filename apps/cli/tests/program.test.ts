@@ -248,7 +248,7 @@ describe("--describe is derived from the program", () => {
 
   it("lists the flags generate's schema once omitted", () => {
     const { properties } = commandSchema(findCommand("generate")).input;
-    for (const key of ["negativePrompt", "outputFormat", "preset", "dryRun"]) {
+    for (const key of ["outputFormat", "preset", "dryRun"]) {
       expect(properties).toHaveProperty(key);
     }
   });

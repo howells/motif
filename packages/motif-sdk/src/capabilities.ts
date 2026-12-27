@@ -23,16 +23,13 @@ export const DEFAULT_OUTPUT_FORMAT = "png" satisfies ImageOutputFormat;
 export const OPAQUE_OUTPUT_FORMATS: readonly ImageOutputFormat[] = ["jpeg"];
 
 /** The output formats a Model returns, for an edit when `editing` is set.
- * A Model that takes no format returns none it can be asked for, except the
- * one it always returns. */
+ * A Model that takes no format returns none it can be asked for. */
 export function outputFormatsOf(
   config: ModelConfig,
   editing: boolean
 ): readonly ImageOutputFormat[] {
   if (config.supportsOutputFormat !== true) {
-    return config.fixedOutputFormat === undefined
-      ? []
-      : [config.fixedOutputFormat];
+    return [];
   }
   const formats = config.supportedOutputFormats ?? DEFAULT_OUTPUT_FORMATS;
   return editing ? (config.supportedEditOutputFormats ?? formats) : formats;
@@ -80,28 +77,21 @@ type Capability = (config: ModelConfig) => boolean;
 export const OPTION_CAPABILITIES = {
   aspect: (config) => (config.sizeMode ?? "aspect_ratio") !== "none",
   background: (config) => config.supportsBackground === true,
-  enableSafetyChecker: (config) => config.supportsSafetyChecker === true,
   enableWebSearch: (config) => config.supportsWebSearch === true,
-  expandPrompt: (config) => config.supportsExpandPrompt === true,
-  guidanceScale: (config) => config.supportsGuidanceScale === true,
   "image editing": (config) => config.supportsEdit,
   imageSize: (config) => config.sizeMode === "image_size_enum",
   limitGenerations: (config) => config.supportsLimitGenerations === true,
   markupImageUrl: (config) => config.supportsMarkupImage === true,
   maskImageUrl: (config) => config.supportsMaskImage === true,
-  negativePrompt: (config) => config.supportsNegativePrompt === true,
   numImages: (config) => config.supportsNumImages,
-  numInferenceSteps: (config) => config.supportsInferenceSteps === true,
   outputFormat: (config) => config.supportsOutputFormat === true,
   quality: (config) => config.supportsQuality === true,
-  renderingSpeed: (config) => config.supportsRenderingSpeed === true,
   resolution: (config) => config.supportsResolution,
   safetyTolerance: (config) => config.supportsSafetyTolerance === true,
   seed: (config) => config.supportsSeed === true,
   syncMode: (config) => config.supportsSyncMode === true,
   thinkingLevel: (config) => config.supportsThinkingLevel === true,
-  "transparent output": (config) =>
-    config.supportsBackground === true || config.transparentOutput === true,
+  "transparent output": (config) => config.supportsBackground === true,
 } as const satisfies Record<string, Capability>;
 
 /** An option name a model can refuse, e.g. `"resolution"`. */
@@ -134,7 +124,7 @@ export function modelsSupporting(option: ModelOption): string[] {
  */
 export class UnsupportedOptionError extends Error {
   readonly code = "INVALID_OPTION";
-  /** Display name of the model that refused, e.g. `"Seedream 5 Pro"`. */
+  /** Display name of the model that refused, e.g. `"Nano Banana 3"`. */
   readonly model: string;
   /** Generation model ids that accept `option`. */
   readonly modelsSupporting: string[];

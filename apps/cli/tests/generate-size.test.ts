@@ -10,7 +10,7 @@ import { runMotifIn } from "./cli-env";
  * Which aspect and resolution `generate` sends to a Model. An unchosen 2K
  * resolution and an unchosen 1:1 aspect are left to the Model; a caller's
  * flag, a preset, a Look, or a config default other than 1:1 / 2K is sent.
- * Sending a resolution is visible on a Model that has none: `flux2-pro` takes
+ * Sending a resolution is visible on a Model that has none: `muse-image-2` takes
  * only an image size, so a 1K request for it has no Model.
  */
 
@@ -51,18 +51,18 @@ async function dryRun(
 
 describe("what generate sends", () => {
   it.each([
-    [{}, ["-m", "flux2-pro"], undefined],
-    // An explicit 2K is a request like any other: flux2-pro cannot make it.
-    [{}, ["-m", "flux2-pro", "-r", "2K"], "NO_MODEL_AVAILABLE"],
-    [{}, ["-m", "flux2-pro", "-r", "1K"], "NO_MODEL_AVAILABLE"],
-    [{ defaultResolution: "1K" }, ["-m", "flux2-pro"], "NO_MODEL_AVAILABLE"],
-    [{ defaultResolution: "2K" }, ["-m", "flux2-pro"], undefined],
+    [{}, ["-m", "muse-image-2"], undefined],
+    // An explicit 2K is a request like any other: muse-image-2 cannot make it.
+    [{}, ["-m", "muse-image-2", "-r", "2K"], "NO_MODEL_AVAILABLE"],
+    [{}, ["-m", "muse-image-2", "-r", "1K"], "NO_MODEL_AVAILABLE"],
+    [{ defaultResolution: "1K" }, ["-m", "muse-image-2"], "NO_MODEL_AVAILABLE"],
+    [{ defaultResolution: "2K" }, ["-m", "muse-image-2"], undefined],
     // A preset's resolution replaces the flag's: the 2K of --cover is what is
-    // asked for, and flux2-pro cannot make it.
-    [{}, ["-m", "flux2-pro", "--cover", "-r", "1K"], "NO_MODEL_AVAILABLE"],
-    [{}, ["-m", "flux2-pro", "--cover"], undefined],
-    [{}, ["--look", "editorial"], undefined],
-    [{}, ["--look", "editorial", "-r", "1K"], "NO_MODEL_AVAILABLE"],
+    // asked for, and muse-image-2 cannot make it.
+    [{}, ["-m", "muse-image-2", "--cover", "-r", "1K"], "NO_MODEL_AVAILABLE"],
+    [{}, ["-m", "muse-image-2", "--cover"], undefined],
+    [{}, ["--look", "still-life"], undefined],
+    [{}, ["--look", "still-life", "-r", "1K"], "NO_MODEL_AVAILABLE"],
   ])("config %j, args %j -> error %s", async (config, args, code) => {
     const result = await dryRun(config, args);
     expect(result.code).toBe(code);

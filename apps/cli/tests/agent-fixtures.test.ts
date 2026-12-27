@@ -153,7 +153,7 @@ describe("agent fixtures: semantic exit codes", () => {
 
   it("maps a missing API key (non-dry-run) to exit 3", async () => {
     const result = await runMotif(
-      ["a cat on a windowsill", "--format", "json", "--model", "banana"],
+      ["a cat on a windowsill", "--format", "json", "--model", "banana3"],
       { falKey: "" }
     );
 

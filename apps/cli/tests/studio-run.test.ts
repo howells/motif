@@ -35,7 +35,7 @@ function output(url: string): TaskOutput {
     data: {},
     endpoint: "fal-ai/test",
     files: [{ key: "images", url }],
-    model: "banana",
+    model: "banana3",
     provider: "fal",
     raw: {},
     task: "generate",
@@ -59,7 +59,7 @@ describe("saveRun", () => {
     expect(existsSync(target)).toBe(true);
     const { generations } = await loadHistory();
     expect(generations).toMatchObject([
-      { cost: 0.04, model: "banana", output: target, prompt: "a cat" },
+      { cost: 0.04, model: "banana3", output: target, prompt: "a cat" },
     ]);
   });
 
@@ -97,11 +97,11 @@ async function pinned(model: string) {
 describe("acceptsResolution", () => {
   it("drops the resolution for a pinned Model that cannot take it, so Studio can still plan", async () => {
     await expect(pinned("muse-image-2")).resolves.toBe(false);
-    await expect(pinned("flux2-pro")).resolves.toBe(false);
+    await expect(pinned("muse-image-2")).resolves.toBe(false);
   });
 
   it("keeps the resolution for a pinned Model that takes it", async () => {
-    await expect(pinned("banana")).resolves.toBe(true);
+    await expect(pinned("banana3")).resolves.toBe(true);
   });
 });
 

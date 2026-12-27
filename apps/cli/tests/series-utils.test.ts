@@ -222,7 +222,7 @@ describe("recordOutput / buildSeriesPrompt", () => {
       aspect: "1:1",
       cost: 0.08,
       filename: "001-scene.png",
-      model: "banana",
+      model: "banana3",
       prompt: "a scene",
       refsUsed: ["character"],
       resolution: "2K",

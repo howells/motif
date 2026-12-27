@@ -6,60 +6,18 @@ import type { TaskInput } from "../src/index";
 import { GENERATION_MODELS, MODELS } from "../src/models";
 import { projectedToolCost, reportedCost } from "../src/tool-cost";
 
-function price(model: string): number {
-  const value = MODELS[model]?.pricePerImageUsd;
-  if (value === undefined) {
-    throw new Error(`missing configured price for ${model}`);
-  }
-  return value;
-}
-
 describe("estimateCost", () => {
-  it("charges banana2 at fal's published resolution tiers", () => {
-    const base = price("banana2");
-    expect(estimateCost("banana2", "0.5K")).toBeCloseTo(base * 0.75);
-    expect(estimateCost("banana2", "1K")).toBeCloseTo(base);
-    expect(estimateCost("banana2", "2K")).toBeCloseTo(base * 1.5);
-    expect(estimateCost("banana2", "4K")).toBeCloseTo(base * 2);
+  it("multiplies a flat price by the image count", () => {
+    const flat = MODELS["muse-image-2"]?.pricePerImageUsd;
+    expect(flat).toBe(0.01);
+    expect(estimateCost("muse-image-2")).toBeCloseTo(0.01);
+    expect(estimateCost("muse-image-2", 3)).toBeCloseTo(0.03);
   });
 
-  it("doubles banana at 4K only", () => {
-    const base = price("banana");
-    expect(estimateCost("banana", "1K")).toBeCloseTo(base);
-    expect(estimateCost("banana", "2K")).toBeCloseTo(base);
-    expect(estimateCost("banana", "4K")).toBeCloseTo(base * 2);
-  });
-
-  it("multiplies by image count", () => {
-    expect(estimateCost("banana2", "4K", 3)).toBeCloseTo(
-      price("banana2") * 2 * 3
-    );
-  });
-
-  it("ignores resolution for models without tiered pricing", () => {
-    expect(estimateCost("flux2-pro", "4K")).toBeCloseTo(price("flux2-pro"));
-  });
-
-  it("defaults grok-image-2 and grok-image-quality to 2K when resolution is omitted", () => {
-    expect(estimateCost("grok-image-2")).toBeCloseTo(0.08);
-    expect(estimateCost("grok-image-2", "1K")).toBeCloseTo(0.06);
-    expect(estimateCost("grok-image-quality")).toBeCloseTo(0.07);
-    expect(estimateCost("grok-image-quality", "1K")).toBeCloseTo(0.05);
-  });
-
-  it("prices seedream5 at the 2x tier when image_size exceeds 1536x1536", () => {
-    const plan = createMotif()
-      .plan(
-        "generate",
-        {
-          model: "seedream5",
-          params: { image_size: { height: 2048, width: 2048 } },
-          prompt: "a stoneware pitcher",
-        },
-        { dryRun: true }
-      )
-      ._unsafeUnwrap();
-    expect(plan.cost).toStrictEqual({ basis: "projected", usd: 0.135 });
+  it("is null for a token-metered Model", () => {
+    for (const id of ["sunburst", "sunburst2.5", "banana3", "mai-image-2.7"]) {
+      expect(estimateCost(id)).toBeNull();
+    }
   });
 });
 

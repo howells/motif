@@ -204,10 +204,6 @@ export const COMMAND_NOTES: Record<string, Notes> = {
       description:
         "Run this Model instead of the ranked choice. The SDK resolves every request, this one included",
     },
-    negativePrompt: {
-      description: "Negative prompt: what not to include",
-      type: "string",
-    },
     numImages: {
       default: 1,
       description: "Number of images to generate",
@@ -369,7 +365,6 @@ export const GENERATE_KEYS: Record<string, string> = {
   edit: "editImages",
   markup: "markupImageUrl",
   mask: "maskImageUrl",
-  negative: "negativePrompt",
   ...Object.fromEntries(
     Object.keys(FORMAT_PRESETS).map((id) => [id, "preset"])
   ),

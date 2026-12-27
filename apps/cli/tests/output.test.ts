@@ -220,14 +220,14 @@ describe("emitError", () => {
     emitError(
       {
         code: "UNKNOWN_MODEL",
-        details: { available: ["gpt", "banana"] },
+        details: { available: ["sunburst", "banana3"] },
         message: "bad model",
       },
       "json"
     );
 
     const parsed = parseOutput(writtenData.trim());
-    expect(parsed.details?.available).toEqual(["gpt", "banana"]);
+    expect(parsed.details?.available).toEqual(["sunburst", "banana3"]);
   });
 
   it("emits human-readable error in human mode", () => {

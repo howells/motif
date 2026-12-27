@@ -460,7 +460,6 @@ export async function generateImage(
       ? parseIntegerOption(options.seed ?? stdinData?.seed ?? 0, "seed")
       : undefined
   );
-  const negativePrompt = firstText(options.negative, stdinData?.negativePrompt);
   const outputFormat = validateOption(emitOpts.format, () =>
     hasText(options.outputFormat) || hasText(stdinData?.outputFormat)
       ? validateEnumOption(
@@ -503,7 +502,6 @@ export async function generateImage(
     ...request,
     ...(numImages > 1 && { count: numImages }),
     ...(seed !== undefined && { seed }),
-    ...(hasText(negativePrompt) && { negativePrompt }),
     ...(outputFormat !== undefined && { outputFormat }),
     ...(transparent && { transparent }),
     ...(references !== undefined && { references }),

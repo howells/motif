@@ -14,36 +14,15 @@ An agent that sums `cost ?? 0` across a plan will under-budget. Video costs 5 to
 
 ## generate and vary
 
-vary offers the Models marked edit.
-
 | Model | Tier | Price | Notes |
 | --- | --- | --- | --- |
-| `sunburst` | quality | Metered | Edit. Default quality is `max`, matching the benchmark variant; 16 references, masks, transparency |
-| `flare` | quality | Metered | Edit. Default quality is `max`; 16 references, masks, transparency |
-| `seedream5.5` | quality | $0.03 (1K) / $0.0525 (2K) / $0.1185 (4K) | Edit adds $0.012 per input image; 10 references, transparency |
-| `seedream5` | quality | $0.0675 / $0.135 | Edit. $0.135 above 1536² |
-| `banana3` | balanced | Metered | The default. Edit, 14 references, 1K/2K/4K/8K, queued. Google rates ~$0.034/$0.050/$0.113/$0.340 before fal partner markup and input/thinking/search usage |
-| `banana21` | balanced | Metered | Edit, 14 references, 1K/2K/4K. Representative generation ~$0.040/$0.059/$0.134; input/thinking/search usage varies |
-| `mai-image-2.7` | balanced | Metered | Edit, 5 references, 1K/2K, transparency. ~$0.08 (1K) or ~$0.14 (2K) square; an edit keeps the source's size, ~$0.045 at 1024x1024 |
-| `muse-image-2` | balanced | $0.01 | Edit, 10 references. Any aspect from 1:4 to 4:1 at about 2.4 MP |
-| `grok-image-2` | balanced | $0.06 (1K) / $0.08 (2K) | Edit adds $0.01 per input image |
-| `muse-image` | balanced | $0.01 | Edit. 10 references; any aspect from 1:16 to 16:1 at about 2.5 MP |
-| `banana2` | balanced | $0.06/$0.08/$0.12/$0.16 | Edit. 0.5K/1K/2K/4K; search +$0.015, high thinking +$0.002 |
-| `qwen3` | balanced | $0.04 (1K) / $0.075 (2K) | Edit, 3 references. Negative-prompt and seed controls |
-| `banana` | balanced | $0.15 / $0.30 (4K) | Edit. Pro; 14 references, search +$0.015 |
-| `ideogram4` | balanced | $0.0075/$0.015/$0.025 per MP | TURBO/BALANCED/QUALITY. Design/text specialist |
-| `flux2-flex` | balanced | $0.05/MP input and output | Edit. Guidance and step controls; rounded up to whole MP |
-| `recraft41` | balanced | $0.035 | Design generation |
-| `flux2-pro` | balanced | $0.03 first MP +$0.015 extra input/output MP | Edit. Retained for tuned Looks; rounded up to whole MP |
-| `krea3` | balanced | $0.025/MP | Edit. 8 references, each billed as megapixels; fal defaults (berry, medium reasoning); no `num_images`; `--param reasoning_level=high` adds $0.125, `ultra` (edit only) is a flat $0.27-$0.35 and ignores the size |
-| `grok-image-quality` | balanced | $0.05 (1K) / $0.07 (2K) | Edit adds $0.01 per input image; 3 references |
-| `ideogram3-transparent` | balanced | $0.06 | Always transparent; chosen only for `--transparent` |
-| `banana2-lite` | fast | Metered | Fixed 1K; image output ~$0.042 plus input/thinking. Edit, with weaker sequential-edit evidence |
-| `grok-image` | fast | $0.02 | Edit. Budget alternative |
-| `seedream5-lite` | fast | $0.035 | Edit. Budget alternative |
-| `flux2-turbo` | fast | $0.008/MP | Inexpensive draft generation |
+| `sunburst` | quality | Metered | GPT Image 2.6. Default quality is `max`; 16 references, masks, transparency, GIF, SVG, markup |
+| `sunburst2.5` | quality | Metered | GPT Image 2.5. Default quality is `max`; 16 references, masks, transparency |
+| `banana3` | balanced | Metered | The default. 14 references, 1K/2K/4K/8K, queued. Google rates ~$0.034/$0.050/$0.113/$0.340 before fal partner markup and input/thinking/search usage |
+| `mai-image-2.7` | balanced | Metered | 5 references, 1K/2K, transparency. ~$0.08 (1K) or ~$0.14 (2K) square; an edit keeps the source's size, ~$0.045 at 1024x1024 |
+| `muse-image-2` | fast | $0.01 | 10 references. Any aspect from 1:4 to 4:1 at about 2.4 MP |
 
-The curated Models are ordered by Arena (published 16 December 2026), with separate generation and editing boards. `null` for a metered Model means the total bill is unknown, even when a representative example price is published.
+All five generate and edit. `null` for a metered Model means the total bill is unknown before the call; Formguide puts `banana3` and `mai-image-2.7` at about $0.04 and the Sunbursts at $0.04 to $0.06, with 2.6 at medium. Bigger sizes and `max` cost more: `banana3` at 2K came to about $0.07.
 
 ## animate
 

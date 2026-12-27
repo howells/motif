@@ -1,5 +1,28 @@
 # @howells/motif-sdk
 
+## 9.0.0
+
+Released alongside `@howells/motif-cli` 5.10.0.
+
+### Major Changes
+
+- `generate` and `vary` use only the image Models on [Formguide's price and quality frontier](https://formguide.dev/image-editing), read 27 December 2026: `sunburst`, `sunburst2.5`, `banana3`, `mai-image-2.7` and `muse-image-2`. Every other image Model is gone: `flare`, `banana`, `banana2`, `banana21`, `banana2-lite`, `seedream5`, `seedream5.5`, `seedream5-lite`, `flux2-pro`, `flux2-flex`, `flux2-turbo`, `ideogram4`, `ideogram3-transparent`, `grok-image`, `grok-image-2`, `grok-image-quality`, `recraft41`, `krea3`, `qwen3` and `muse-image`. Naming one is refused; name one of the five, or leave `model` out.
+- Eight Looks have a new Model. `editorial`, `architectural` and `object` run on Nano Banana 3; `still-life`, `portrait`, `surface`, `abstract` and `illustration` run on Muse Image 2 ($0.01), which has no resolution setting.
+- The fast tier runs on Muse Image 2. Generating and editing now share one order.
+- Remove `stream` and its types: only Ideogram 4 streamed.
+- `generate` takes no negative prompt: no Model has one. `animate` keeps it.
+- `estimateCost(model, numImages)` takes no resolution. It returns null for every image Model but Muse Image 2.
+- Remove the options only the old Models took, `ModelConfig`'s matching flags, and the `preset` kind of `ModelSizing`.
+
+### Minor Changes
+
+- Add GPT Image 2.5 Sunburst (`sunburst2.5`), first on both of Arena's boards: 16 References, masks, transparency, and 0.5K to 4K.
+
+### CLI 5.10.0
+
+- Pick up `@howells/motif-sdk` 9.0.0. `-m` takes only the five image Models.
+- Remove `--negative` from `generate`; `animate` keeps it.
+
 ## 8.4.0
 
 Released alongside `@howells/motif-cli` 5.9.0.

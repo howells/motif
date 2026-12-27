@@ -1,14 +1,10 @@
-import { EXTENDED_GENERATION_MODELS } from "./model-registry/generation-extended";
-import { FRONTIER_GENERATION_MODELS } from "./model-registry/generation-frontier";
-import { STUDIO_GENERATION_MODELS } from "./model-registry/generation-studio";
+import { GENERATION_MODEL_CONFIGS } from "./model-registry/generation";
 import { UPSCALE_MODELS } from "./model-registry/upscale";
 import { VIDEO_MODELS } from "./model-registry/video";
 import type { ModelConfig } from "./types";
 
 export const MODELS: Record<string, ModelConfig> = {
-  ...FRONTIER_GENERATION_MODELS,
-  ...STUDIO_GENERATION_MODELS,
-  ...EXTENDED_GENERATION_MODELS,
+  ...GENERATION_MODEL_CONFIGS,
   ...VIDEO_MODELS,
   ...UPSCALE_MODELS,
 };

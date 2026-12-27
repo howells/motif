@@ -80,15 +80,6 @@ function client(fetch: FalFetch = noNetwork.fetch): MotifClient {
   return createMotif({ falKey: "test", fetch, retries: 0 });
 }
 
-/** A Model's configured price, so cost maths is checked against the table, not copied from it. */
-function price(model: string): number {
-  const value = MODELS[model]?.pricePerImageUsd;
-  if (value === undefined) {
-    throw new Error(`missing configured price for ${model}`);
-  }
-  return value;
-}
-
 const IMAGE = "https://example.com/source.png";
 const REFERENCE = "https://example.com/reference.png";
 
@@ -216,7 +207,7 @@ describe("createMotif plan", () => {
   it("carries a shot and a lens into the generation prompt", () => {
     const plan = planned("generate", {
       lens: "85mm",
-      model: "flux2-pro",
+      model: "muse-image-2",
       prompt: "a potter",
       shot: "low-angle",
     });
@@ -245,15 +236,15 @@ describe("createMotif plan", () => {
     }
   });
 
-  it("maps a banana generation's ratio and count", () => {
+  it("maps a Muse Image 2 generation's ratio and count", () => {
     const plan = planned("generate", {
       aspect: "3:2",
       count: 2,
-      model: "banana",
+      model: "muse-image-2",
       prompt: "a red chair",
     });
 
-    expect(plan.endpoint).toBe(MODELS.banana?.endpoint);
+    expect(plan.endpoint).toBe(MODELS["muse-image-2"]?.endpoint);
     expect(plan.body).toMatchObject({
       aspect_ratio: "3:2",
       num_images: 2,
@@ -262,32 +253,8 @@ describe("createMotif plan", () => {
     expect(plan.cost.basis).toBe("projected");
   });
 
-  it("sends FLUX.2 Pro 3:2 as exact dimensions", () => {
-    const plan = planned("generate", {
-      aspect: "3:2",
-      model: "flux2-pro",
-      prompt: "a harbour",
-    });
-
-    expect(plan.body.image_size).toStrictEqual({ height: 672, width: 1008 });
-  });
-
-  it("projects a megapixel-priced Model's cost from the exact pixels", () => {
-    const plan = planned("generate", {
-      aspect: "3:2",
-      model: "flux2-flex",
-      prompt: "a harbour",
-    });
-
-    expect(plan.body.image_size).toStrictEqual({ height: 672, width: 1008 });
-    expect(plan.cost.basis).toBe("projected");
-    expect(plan.cost.usd).toBeCloseTo(
-      (price("flux2-flex") * 1008 * 672) / 1_000_000
-    );
-  });
-
   it("asks for the picture again when vary is given no prompt", () => {
-    const plan = planned("vary", { image: IMAGE, model: "banana" });
+    const plan = planned("vary", { image: IMAGE, model: "banana3" });
 
     // An empty prompt is refused upstream with a 422, so vary must carry one.
     expect(plan.body.prompt).toEqual(expect.any(String));
@@ -297,7 +264,7 @@ describe("createMotif plan", () => {
   it("keeps a prompt passed to vary", () => {
     const plan = planned("vary", {
       image: IMAGE,
-      model: "banana",
+      model: "banana3",
       prompt: "in cobalt blue",
     });
 
@@ -308,16 +275,20 @@ describe("createMotif plan", () => {
     const reference = "https://example.com/reference.png";
     const plan = planned("vary", {
       image: IMAGE,
-      model: "banana",
+      model: "banana3",
       references: [reference],
     });
 
-    expect(plan.endpoint).toBe(MODELS.banana?.editEndpoint);
+    expect(plan.endpoint).toBe(MODELS.banana3?.editEndpoint);
     expect(plan.body.image_urls).toStrictEqual([IMAGE, reference]);
   });
 
   it("plans queued for the Model, whatever callbacks the caller passes", () => {
-    const input = { model: "banana", prompt: "a room", references: [IMAGE] };
+    const input = {
+      model: "muse-image-2",
+      prompt: "a room",
+      references: [IMAGE],
+    };
 
     expect(planned("generate", input).queued).toBe(false);
     expect(
@@ -433,34 +404,37 @@ describe("createMotif plan", () => {
 
   it("chooses a Model that returns the format asked for", () => {
     const gif = planned("generate", { outputFormat: "gif", prompt: "x" });
-    expect(["sunburst", "flare"]).toContain(gif.model);
+    expect(gif.model).toBe("sunburst");
     expect(gif.body.output_format).toBe("gif");
     const svg = planned("generate", { outputFormat: "svg", prompt: "x" });
     expect(svg.body.output_format).toBe("svg");
     expect(
       refused("generate", {
-        model: "flare",
+        model: "sunburst",
         outputFormat: "svg",
         prompt: "x",
         references: [IMAGE],
       }).message
     ).toMatch(/outputFormat|svg/u);
     expect(
-      refused("generate", { model: "banana", outputFormat: "gif", prompt: "x" })
-        .message
+      refused("generate", {
+        model: "banana3",
+        outputFormat: "gif",
+        prompt: "x",
+      }).message
     ).toMatch(/outputFormat|gif/u);
   });
 
   it("sends markup with a vary, choosing a Model that takes it", () => {
     const markup = "https://example.com/markup.png";
     const plan = planned("vary", { image: IMAGE, markup, prompt: "x" });
-    expect(["sunburst", "flare"]).toContain(plan.model);
+    expect(plan.model).toBe("sunburst");
     expect(plan.body).toMatchObject({
       image_urls: [IMAGE],
       markup_image_url: markup,
     });
     expect(
-      refused("vary", { image: IMAGE, markup, model: "banana" }).message
+      refused("vary", { image: IMAGE, markup, model: "banana3" }).message
     ).toMatch(/markup/u);
     expect(refused("generate", { markup, prompt: "x" }).code).toBe(
       "INVALID_OPTION"
@@ -470,21 +444,21 @@ describe("createMotif plan", () => {
         image: IMAGE,
         markup,
         mask: "https://example.com/mask.png",
-        model: "flare",
+        model: "sunburst",
       }).code
     ).toBe("INVALID_OPTION");
   });
 
-  it("sends params.quality xhigh to GPT Image 2.6 as quality", () => {
+  it("sends params.quality to GPT Image as quality", () => {
     const plan = planned("generate", {
-      model: "flare",
+      model: "sunburst",
       params: { quality: "xhigh" },
       prompt: "x",
     });
     expect(plan.body.quality).toBe("xhigh");
     expect(plan.body).not.toHaveProperty("reasoning_effort");
     const low = planned("generate", {
-      model: "sunburst",
+      model: "sunburst2.5",
       params: { quality: "low" },
       prompt: "x",
     });
@@ -492,22 +466,11 @@ describe("createMotif plan", () => {
     expect(low.body).not.toHaveProperty("reasoning_effort");
     expect(
       refused("generate", {
-        model: "flare",
+        model: "sunburst",
         params: { quality: "ultra" },
         prompt: "x",
       }).code
     ).toBe("INVALID_OPTION");
-  });
-
-  it("prices params that change the resolution", () => {
-    const base = planned("generate", { model: "banana", prompt: "x" });
-    const large = planned("generate", {
-      model: "banana",
-      params: { resolution: "4K" },
-      prompt: "x",
-    });
-
-    expect(large.cost.usd).toBeCloseTo((base.cost.usd ?? 0) * 2);
   });
 
   it("shapes an edit with no aspect like its source, not a square", () => {
@@ -521,48 +484,20 @@ describe("createMotif plan", () => {
       ).body;
 
     // `auto` where the Model's own aspects list it, the nearest ratio where not.
-    expect(edit("banana21").aspect_ratio).toBe("auto");
+    expect(edit("banana3").aspect_ratio).toBe("auto");
     expect(edit("sunburst").image_size).toBe("auto");
-    expect(edit("seedream5.5").image_size).toBe("auto_2K");
     // MAI 2.7 keeps the source's size when no size is sent.
     expect(edit("mai-image-2.7")).not.toHaveProperty("image_size");
     expect(edit("muse-image-2").aspect_ratio).toBe("16:9");
-    expect(edit("grok-image-2").aspect_ratio).toBe("16:9");
-    expect(edit("banana2", "generate").aspect_ratio).toBe("16:9");
-    expect(edit("flux2-pro").image_size).toBe("landscape_16_9");
+    expect(edit("muse-image-2", "generate").aspect_ratio).toBe("16:9");
     // An aspect the caller gave still wins, and text-to-image keeps its default.
     expect(
-      planned("vary", { aspect: "1:1", image: wide, model: "banana21" }).body
+      planned("vary", { aspect: "1:1", image: wide, model: "banana3" }).body
         .aspect_ratio
     ).toBe("1:1");
     expect(
-      planned("generate", { model: "banana21", prompt: "x" }).body.aspect_ratio
+      planned("generate", { model: "banana3", prompt: "x" }).body.aspect_ratio
     ).toBe("1:1");
-  });
-
-  it("prices a megapixel Model's preset from the preset's pixels", () => {
-    const plan = planned("generate", {
-      aspect: "16:9",
-      model: "flux2-pro",
-      prompt: "a harbour",
-    });
-
-    expect(plan.body.image_size).toBe("landscape_16_9");
-    expect(plan.cost.usd).toBeCloseTo(
-      (price("flux2-pro") * 1024 * 576) / 1_000_000
-    );
-  });
-
-  it("prices a params image_size inside the Model's bounds", () => {
-    const plan = planned("generate", {
-      model: "flux2-pro",
-      params: { image_size: { height: 1600, width: 1600 } },
-      prompt: "a harbour",
-    });
-
-    expect(plan.cost.usd).toBeCloseTo(
-      (price("flux2-pro") * 1600 * 1600) / 1_000_000
-    );
   });
 
   it("lets params override a Motif default the caller didn't set", () => {
@@ -612,7 +547,7 @@ describe("createMotif plan", () => {
         .output_format
     ).toBe("png");
     expect(
-      planned("generate", { model: "flux2-pro", prompt: "x" }).body
+      planned("generate", { model: "muse-image-2", prompt: "x" }).body
         .output_format
     ).toBe("png");
     expect(
@@ -621,19 +556,9 @@ describe("createMotif plan", () => {
     ).toBe("png");
   });
 
-  it("leaves a Model with no format parameter, or a fixed format, alone", () => {
+  it("leaves a Model with no format parameter alone", () => {
     expect(
       planned("cutout", { image: IMAGE, model: "rembg" }).body
-    ).not.toHaveProperty("output_format");
-    expect(
-      planned("generate", { model: "seedream5", prompt: "x" }).body
-    ).not.toHaveProperty("output_format");
-    expect(
-      planned("generate", {
-        model: "ideogram3-transparent",
-        prompt: "x",
-        transparent: true,
-      }).body
     ).not.toHaveProperty("output_format");
   });
 
@@ -654,7 +579,7 @@ describe("createMotif plan", () => {
     ).toBe("jpeg");
     expect(
       planned("generate", {
-        model: "flux2-pro",
+        model: "muse-image-2",
         params: { output_format: "jpeg" },
         prompt: "x",
       }).body.output_format
@@ -882,23 +807,6 @@ describe("createMotif plan", () => {
     expect(edit.body).not.toHaveProperty("image_size");
   });
 
-  it("prices Seedream 5.5 by the size it makes and the images it edits", () => {
-    const at = (resolution: "1K" | "2K" | "4K") =>
-      planned("generate", { model: "seedream5.5", prompt: "x", resolution })
-        .cost.usd;
-
-    expect(at("1K")).toBeCloseTo(0.03);
-    expect(at("2K")).toBeCloseTo(0.0525);
-    expect(at("4K")).toBeCloseTo(0.1185);
-    expect(
-      planned("vary", {
-        image: IMAGE,
-        model: "seedream5.5",
-        references: [REFERENCE],
-      }).cost.usd
-    ).toBeCloseTo(0.0525 + 2 * 0.012);
-  });
-
   it("resolves a transparent generate to Nano Banana 3 with background: transparent", () => {
     const motif = createMotif({
       falKey: "test",
@@ -996,55 +904,6 @@ describe("createMotif plan", () => {
     expect(plan.body).not.toHaveProperty("mask_image_url");
   });
 
-  it("generates on Nano Banana 2 Lite without a resolution", () => {
-    const plan = planned("generate", {
-      model: "banana2-lite",
-      prompt: "a red chair",
-    });
-
-    expect(plan.endpoint).toBe("google/nano-banana-2-lite");
-    expect(plan.body).toStrictEqual({
-      aspect_ratio: "1:1",
-      num_images: 1,
-      output_format: "png",
-      prompt: "a red chair",
-    });
-    expect(plan.cost).toStrictEqual({ basis: "unknown", usd: null });
-  });
-
-  it("generates on Recraft V4.1 with an image_size", () => {
-    const plan = planned("generate", {
-      model: "recraft41",
-      prompt: "a red chair",
-    });
-
-    expect(plan.endpoint).toBe("fal-ai/recraft/v4.1/text-to-image");
-    expect(plan.body).toStrictEqual({
-      image_size: "square_hd",
-      prompt: "a red chair",
-    });
-  });
-
-  it("sends Grok Imagine Image 2.0 a lower-case resolution and edits on v2.0", () => {
-    const plan = planned("generate", {
-      model: "grok-image-2",
-      prompt: "a red chair",
-    });
-
-    expect(plan.endpoint).toBe("xai/grok-imagine-image/v2.0/text-to-image");
-    expect(plan.body).toStrictEqual({
-      aspect_ratio: "1:1",
-      num_images: 1,
-      output_format: "png",
-      prompt: "a red chair",
-      resolution: "2k",
-    });
-
-    const edit = planned("vary", { image: IMAGE, model: "grok-image-2" });
-    expect(edit.endpoint).toBe("xai/grok-imagine-image/v2.0/edit");
-    expect(edit.body).toMatchObject({ image_urls: [IMAGE] });
-  });
-
   it("projects a megapixel price from a data URL source", () => {
     const plan = planned("relight", {
       image: pngDataUrl(2000, 1000),
@@ -1095,7 +954,7 @@ describe("createMotif refusals", () => {
   it("refuses params that replace a field the request set", () => {
     const error = refused("generate", {
       aspect: "3:2",
-      model: "banana",
+      model: "banana3",
       params: { aspect_ratio: "1:1" },
       prompt: "a chair",
     });
@@ -1110,7 +969,7 @@ describe("createMotif refusals", () => {
   it("refuses params for a field the caller set, whatever its value", () => {
     const error = refused("generate", {
       count: 1,
-      model: "banana",
+      model: "banana3",
       params: { num_images: 4 },
       prompt: "x",
     });
@@ -1120,7 +979,7 @@ describe("createMotif refusals", () => {
 
   it("refuses a params image_size outside the Model's bounds", () => {
     const error = refused("generate", {
-      model: "flux2-pro",
+      model: "sunburst",
       params: { image_size: { height: 4096, width: 4096 } },
       prompt: "x",
     });
@@ -1129,7 +988,7 @@ describe("createMotif refusals", () => {
     expect(error.details).toMatchObject({
       field: "params",
       key: "image_size",
-      model: "flux2-pro",
+      model: "sunburst",
     });
   });
 
@@ -1252,18 +1111,17 @@ describe("createMotif refusals", () => {
 
   it("holds a generation param to the limit the Task option has", () => {
     const aspect = refused("generate", {
-      model: "ideogram3-transparent",
-      params: { aspect_ratio: "21:9" },
-      transparent: true,
+      model: "muse-image-2",
+      params: { aspect_ratio: "8:1" },
       prompt: "x",
     });
     const resolution = refused("generate", {
-      model: "flux2-pro",
+      model: "muse-image-2",
       params: { resolution: "4K" },
       prompt: "x",
     });
     const count = refused("generate", {
-      model: "banana",
+      model: "banana3",
       params: { num_images: 0 },
       prompt: "x",
     });
@@ -1279,7 +1137,7 @@ describe("createMotif refusals", () => {
     expect(count.details).toMatchObject({ field: "params", key: "num_images" });
     expect(
       planned("generate", {
-        model: "banana",
+        model: "banana3",
         params: { aspect_ratio: "21:9" },
         prompt: "x",
       }).body.aspect_ratio
@@ -1344,7 +1202,7 @@ describe("createMotif refusals", () => {
 
   it("refuses a resolution on a named Model that can't take one", () => {
     const error = refused("generate", {
-      model: "flux2-pro",
+      model: "muse-image-2",
       prompt: "a chair",
       resolution: "4K",
     });
@@ -1626,7 +1484,7 @@ describe("createMotif run", () => {
           data: {
             request_id: "req-gen",
             response_url:
-              "https://queue.fal.run/fal-ai/flux-2-pro/requests/req-gen",
+              "https://queue.fal.run/meta/muse-image-2/requests/req-gen",
           },
         };
       }
@@ -1636,7 +1494,7 @@ describe("createMotif run", () => {
       return { data: { images: [{ url: "https://fal.media/g.png" }] } };
     });
     const result = await client(fetch).generate({
-      model: "flux2-pro",
+      model: "muse-image-2",
       onProgress: (status) => {
         statuses.push(status);
       },
@@ -1767,7 +1625,7 @@ describe("createMotif run", () => {
   });
 
   it("resumes an edit run at its app's queue path, not the edit route", async () => {
-    // fal reads `fal-ai/nano-banana-pro/edit` back at `fal-ai/nano-banana-pro`;
+    // fal reads `google/nano-banana-3/edit` back at `google/nano-banana-3`;
     // the full route answers 405 (measured against fal, 2026-10-05).
     const { calls, fetch } = fakeFetch((call) => {
       if (call.url.includes("/status")) {
@@ -1777,14 +1635,14 @@ describe("createMotif run", () => {
     });
     const result = await client(fetch).resume(
       "generate",
-      { model: "banana", prompt: "a flat lay", references: [IMAGE] },
+      { model: "banana3", prompt: "a flat lay", references: [IMAGE] },
       "req-edit"
     );
 
     expect(result.isOk()).toBe(true);
     expect(calls.map((call) => call.url)).toStrictEqual([
-      "https://queue.fal.run/fal-ai/nano-banana-pro/requests/req-edit/status?logs=1",
-      "https://queue.fal.run/fal-ai/nano-banana-pro/requests/req-edit",
+      "https://queue.fal.run/google/nano-banana-3/requests/req-edit/status?logs=1",
+      "https://queue.fal.run/google/nano-banana-3/requests/req-edit",
     ]);
   }, 10_000);
 
@@ -1921,16 +1779,18 @@ describe("createMotif run", () => {
       data: { images: [{ url: image }], seed: 7 },
     }));
     const result = await client(fetch).generate({
-      model: "banana",
-      params: { thinking_level: "high" },
+      model: "muse-image-2",
+      params: { output_format: "webp" },
       prompt: "a red chair",
     });
 
     const output = result._unsafeUnwrap();
-    expect(calls[0]?.url).toBe(`https://fal.run/${MODELS.banana?.endpoint}`);
+    expect(calls[0]?.url).toBe(
+      `https://fal.run/${MODELS["muse-image-2"]?.endpoint}`
+    );
     expect(calls[0]?.body).toMatchObject({
       prompt: "a red chair",
-      thinking_level: "high",
+      output_format: "webp",
     });
     expect(output.files).toStrictEqual([{ key: "images", url: image }]);
     expect(output.data).toStrictEqual({ seed: 7 });
@@ -1949,10 +1809,7 @@ describe("plan size", () => {
       }).size
     ).toStrictEqual({ height: 2336, width: 3504 });
     expect(
-      planned("generate", { model: "seedream5", prompt: "x" }).size
-    ).toStrictEqual({ height: 1024, width: 1024 });
-    expect(
-      planned("generate", { model: "banana2", prompt: "x", resolution: "1K" })
+      planned("generate", { model: "banana3", prompt: "x", resolution: "1K" })
         .size
     ).toBeNull();
   });

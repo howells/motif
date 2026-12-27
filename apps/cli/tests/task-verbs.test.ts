@@ -78,7 +78,7 @@ function seedHistory(home: string): void {
           aspect: "1:1",
           cost: 0.04,
           id: "gen-one",
-          model: "flux2-pro",
+          model: "muse-image-2",
           output: join(home, "in.png"),
           prompt: "a cat",
           resolution: "1K",
@@ -921,7 +921,7 @@ describe("no model names in human output", () => {
   );
 
   it.each([
-    ["a cat", "-m", "flux2-pro"],
+    ["a cat", "-m", "muse-image-2"],
     ["erase", "the car", SOURCE],
     ["upscale", SOURCE],
     ["segment", "the chair", SOURCE],

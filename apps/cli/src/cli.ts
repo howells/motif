@@ -162,7 +162,6 @@ export function registerGenerate(program: Command, parseFormat: OutputFormat) {
     .option("--last", "Show the last generation")
     .option("--open", "Open the result in a viewer")
     .option("--seed <n>", "Reproducible generation seed")
-    .option("--negative <text>", "Negative prompt: what not to include")
     .option(
       "--output-format <format>",
       "Image format: jpeg, png, webp, gif, svg (default: png)"

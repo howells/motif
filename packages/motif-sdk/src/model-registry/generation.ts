@@ -1,69 +1,12 @@
 import { CONCRETE_ASPECTS } from "../aspects";
 import type { ModelConfig } from "../types";
-import {
-  AA_IMAGE_LEADERBOARD_SNAPSHOT,
-  AA_IMAGE_SOURCES,
-  FAL_PRICING_CHECKED_AT,
-} from "./constants";
 
-export const FRONTIER_GENERATION_MODELS = {
-  flare: {
-    benchmark: {
-      artificialAnalysis: {
-        editing: {
-          elo: 1163,
-          rank: 2,
-        },
-        snapshotDate: AA_IMAGE_LEADERBOARD_SNAPSHOT,
-        sourceUrls: AA_IMAGE_SOURCES,
-        textToImage: {
-          elo: 1191,
-          rank: 2,
-        },
-      },
-      useCase:
-        "Frontier generation and editing at max reasoning effort; Arena has scored 2.6 at medium",
-    },
-    defaultQuality: "max",
-    customImageSize: {
-      maxEdge: 3840,
-      maxPixels: 8_294_400,
-      maxRatio: 3,
-      minPixels: 655_360,
-      multipleOf: 16,
-    },
-    editEndpoint: "openai/gpt-image-2.6/flare/edit",
-    endpoint: "openai/gpt-image-2.6/flare/text-to-image",
-    maxReferenceImages: 16,
-    name: "GPT Image 2.6 Flare",
-    pricing:
-      "Token-based: image $8/M input, $2/M cached, $30/M output; text $5/M input, $1.25/M cached",
-    pricePerImageUsd: null,
-    sizeMode: "image_size_enum",
-    supportsAspect: true,
-    supportsBackground: true,
-    supportsEdit: true,
-    supportsMaskImage: true,
-    maskImageField: "mask_url",
-    supportsMarkupImage: true,
-    autoEditSize: "auto",
-    // fal OpenAPI schema for openai/gpt-image-2.6/flare/text-to-image, 2026-11-10: num_images up to 10.
-    maxCount: 10,
-    // fal OpenAPI schema for openai/gpt-image-2.6/flare/text-to-image, 2026-11-10: num_images must be 1 for SVG output.
-    singleImageFormats: ["svg"],
-    supportsNumImages: true,
-    supportsOutputFormat: true,
-    supportedOutputFormats: ["jpeg", "png", "webp", "gif", "svg"],
-    // fal makes SVG from text only.
-    supportedEditOutputFormats: ["jpeg", "png", "webp", "gif"],
-    supportsQuality: true,
-    supportedQualities: ["auto", "low", "medium", "high", "xhigh", "max"],
-    supportedResolutions: ["0.5K", "1K", "2K", "4K"],
-    supportsResolution: true,
-    supportsSyncMode: true,
-    type: "generation",
-    useQueue: true,
-  },
+/**
+ * The image Models Motif uses: those on Formguide's price and quality frontier
+ * for generating or editing (https://formguide.dev/image-editing), read
+ * 2026-12-27. A Model a cheaper one beats is not added.
+ */
+export const GENERATION_MODEL_CONFIGS = {
   sunburst: {
     benchmark: {
       artificialAnalysis: {
@@ -71,8 +14,11 @@ export const FRONTIER_GENERATION_MODELS = {
           elo: 1183,
           rank: 1,
         },
-        snapshotDate: AA_IMAGE_LEADERBOARD_SNAPSHOT,
-        sourceUrls: AA_IMAGE_SOURCES,
+        snapshotDate: "2026-10-07",
+        sourceUrls: [
+          "https://artificialanalysis.ai/image/leaderboard/text-to-image",
+          "https://artificialanalysis.ai/image/leaderboard/editing",
+        ],
         textToImage: {
           elo: 1198,
           rank: 1,
@@ -113,6 +59,48 @@ export const FRONTIER_GENERATION_MODELS = {
     supportedOutputFormats: ["jpeg", "png", "webp", "gif", "svg"],
     // fal makes SVG from text only.
     supportedEditOutputFormats: ["jpeg", "png", "webp", "gif"],
+    supportsQuality: true,
+    supportedQualities: ["auto", "low", "medium", "high", "xhigh", "max"],
+    supportedResolutions: ["0.5K", "1K", "2K", "4K"],
+    supportsResolution: true,
+    supportsSyncMode: true,
+    type: "generation",
+    useQueue: true,
+  },
+  // The earlier GPT Image. It scores higher on Arena than 2.6 does at medium, and
+  // takes no GIF, SVG or markup.
+  "sunburst2.5": {
+    benchmark: {
+      useCase:
+        "The highest score on both of Arena's boards; Arena #1 generation / #1 editing, 2026-12-16",
+    },
+    defaultQuality: "max",
+    customImageSize: {
+      maxEdge: 3840,
+      maxPixels: 8_294_400,
+      maxRatio: 3,
+      minPixels: 655_360,
+      multipleOf: 16,
+    },
+    editEndpoint: "openai/gpt-image-2.5/sunburst/edit",
+    endpoint: "openai/gpt-image-2.5/sunburst/text-to-image",
+    // fal OpenAPI schema for openai/gpt-image-2.5/sunburst/edit, 2026-12-27: image_urls up to 16.
+    maxReferenceImages: 16,
+    name: "GPT Image 2.5 Sunburst",
+    pricing:
+      "Token-based: image $8/M input, $2/M cached, $30/M output; text $5/M input, $1.25/M cached",
+    pricePerImageUsd: null,
+    sizeMode: "image_size_enum",
+    supportsAspect: true,
+    supportsBackground: true,
+    supportsEdit: true,
+    supportsMaskImage: true,
+    maskImageField: "mask_url",
+    autoEditSize: "auto",
+    // fal OpenAPI schema for openai/gpt-image-2.5/sunburst/text-to-image, 2026-12-27: num_images up to 10.
+    maxCount: 10,
+    supportsNumImages: true,
+    supportsOutputFormat: true,
     supportsQuality: true,
     supportedQualities: ["auto", "low", "medium", "high", "xhigh", "max"],
     supportedResolutions: ["0.5K", "1K", "2K", "4K"],
@@ -175,52 +163,6 @@ export const FRONTIER_GENERATION_MODELS = {
     // fal warns 4K and 8K at high thinking can take several minutes.
     useQueue: true,
   },
-  banana21: {
-    benchmark: {
-      useCase:
-        "Efficient generation and reference editing; Arena #5 generation / #6 editing, preliminary 2026-10-06",
-    },
-    editEndpoint: "google/nano-banana-2.1/edit",
-    endpoint: "google/nano-banana-2.1",
-    maxReferenceImages: 14,
-    name: "Nano Banana 2.1",
-    pricePerImageUsd: null,
-    pricing:
-      "Token-based: input $1.764/M, text/thinking output $8.823/M, image output $35.294/M; ~ $0.040 / $0.059 / $0.134 at 1K / 2K / 4K plus variable usage",
-    sizeMode: "aspect_ratio",
-    supportedAspects: [
-      "auto",
-      "21:9",
-      "16:9",
-      "3:2",
-      "4:3",
-      "5:4",
-      "1:1",
-      "4:5",
-      "3:4",
-      "2:3",
-      "9:16",
-      "4:1",
-      "1:4",
-      "8:1",
-      "1:8",
-    ],
-    supportedResolutions: ["1K", "2K", "4K"],
-    supportsAspect: true,
-    supportsEdit: true,
-    supportsLimitGenerations: true,
-    // fal OpenAPI schema for google/nano-banana-2.1, 2026-11-10: num_images up to 4.
-    maxCount: 4,
-    supportsNumImages: true,
-    supportsOutputFormat: true,
-    supportsResolution: true,
-    supportsSafetyTolerance: true,
-    supportsSeed: true,
-    supportsSyncMode: true,
-    supportsThinkingLevel: true,
-    supportsWebSearch: true,
-    type: "generation",
-  },
   "mai-image-2.7": {
     benchmark: {
       useCase:
@@ -252,121 +194,53 @@ export const FRONTIER_GENERATION_MODELS = {
     supportsSyncMode: true,
     type: "generation",
   },
-  banana2: {
+  "muse-image-2": {
     benchmark: {
-      artificialAnalysis: {
-        editing: {
-          elo: 1110,
-          rank: 9,
-        },
-        snapshotDate: AA_IMAGE_LEADERBOARD_SNAPSHOT,
-        sourceUrls: AA_IMAGE_SOURCES,
-        textToImage: {
-          elo: 1126,
-          rank: 6,
-        },
-      },
-      tiers: { price: "premium", quality: "frontier", speed: "unknown" },
-      useCase: "Gemini workhorse with 0.5K output",
+      useCase:
+        "Low-cost generation and multi-reference editing; Arena #7 on both boards, 2026-12-16",
     },
-    editEndpoint: "fal-ai/nano-banana-2/edit",
-    endpoint: "fal-ai/nano-banana-2",
+    editEndpoint: "meta/muse-image-2/edit",
+    endpoint: "meta/muse-image-2",
     falPricing: {
-      checkedAt: FAL_PRICING_CHECKED_AT,
+      checkedAt: "2026-12-23",
       currency: "USD",
-      endpointId: "fal-ai/nano-banana-2",
-      estimatedCostPerImageUsd: 0.08,
+      endpointId: "meta/muse-image-2",
+      estimatedCostPerImageUsd: 0.01,
       source: "fal-pricing-api",
       unit: "images",
-      unitPrice: 0.08,
+      unitPrice: 0.01,
     },
-    // fal model page for fal-ai/nano-banana-2/edit, 2026-11-12: "up to 14 reference images".
-    maxReferenceImages: 14,
-    name: "Nano Banana 2",
-    pricePerImageUsd: 0.08,
-    pricing: "$0.08",
+    // fal's edit schema: "Provide between 1 and 10 HTTP(S) or data URLs."
+    maxReferenceImages: 10,
+    name: "Meta Muse Image 2",
+    // The edit route bills the same $0.01 per image.
+    pricePerImageUsd: 0.01,
+    pricing: "$0.01",
     sizeMode: "aspect_ratio",
-    supportsAspect: true,
-    supportsEdit: true,
-    supportsLimitGenerations: true,
-    // fal OpenAPI schema for fal-ai/nano-banana-2, 2026-11-10: num_images up to 4.
-    maxCount: 4,
-    supportsNumImages: true,
-    supportsOutputFormat: true,
-    supportedResolutions: ["0.5K", "1K", "2K", "4K"],
-    supportsResolution: true,
-    supportsSafetyTolerance: true,
-    supportsSeed: true,
-    supportsSyncMode: true,
-    supportsThinkingLevel: true,
-    supportsWebSearch: true,
-    type: "generation",
-  },
-  banana: {
-    benchmark: {
-      artificialAnalysis: {
-        editing: {
-          elo: 1101,
-          rank: 13,
-        },
-        snapshotDate: AA_IMAGE_LEADERBOARD_SNAPSHOT,
-        sourceUrls: AA_IMAGE_SOURCES,
-        textToImage: {
-          elo: 1102,
-          rank: 11,
-        },
-      },
-      speed: {
-        medianSeconds: 19.2,
-        p95Seconds: 30.3,
-        source: "artificial-analysis-models",
-      },
-      tiers: { price: "ultra", quality: "frontier", speed: "balanced" },
-      useCase: "Premium Gemini image generation and multi-reference edits",
-    },
-    editEndpoint: "fal-ai/nano-banana-pro/edit",
-    endpoint: "fal-ai/nano-banana-pro",
-    falPricing: {
-      checkedAt: FAL_PRICING_CHECKED_AT,
-      currency: "USD",
-      endpointId: "fal-ai/nano-banana-pro",
-      estimatedCostPerImageUsd: 0.15,
-      source: "fal-pricing-api",
-      unit: "images",
-      unitPrice: 0.15,
-    },
-    maxReferenceImages: 14,
-    name: "Nano Banana Pro",
-    pricePerImageUsd: 0.15,
-    pricing: "$0.15",
-    sizeMode: "aspect_ratio",
-    // From fal's enums on fal-ai/nano-banana-pro and /edit.
+    // fal takes any "width:height" ratio from 1:4 to 4:1, rendered at about
+    // 2.4 megapixels, and omitting it lets Muse choose. "auto" is not a ratio.
     supportedAspects: [
-      "auto",
-      "21:9",
-      "16:9",
-      "3:2",
-      "4:3",
-      "5:4",
       "1:1",
-      "4:5",
+      "4:3",
       "3:4",
-      "2:3",
+      "16:9",
       "9:16",
+      "3:2",
+      "2:3",
+      "4:5",
+      "5:4",
+      "21:9",
+      "4:1",
+      "1:4",
     ],
-    supportedResolutions: ["1K", "2K", "4K"],
     supportsAspect: true,
     supportsEdit: true,
-    supportsLimitGenerations: true,
-    // fal OpenAPI schema for fal-ai/nano-banana-pro, 2026-11-10: num_images up to 4.
-    maxCount: 4,
+    // fal OpenAPI schema for meta/muse-image-2, 2026-12-23: num_images up to 10.
+    maxCount: 10,
     supportsNumImages: true,
     supportsOutputFormat: true,
-    supportsResolution: true,
-    supportsSafetyTolerance: true,
-    supportsSeed: true,
+    supportsResolution: false,
     supportsSyncMode: true,
-    supportsWebSearch: true,
     type: "generation",
   },
 } satisfies Record<string, ModelConfig>;

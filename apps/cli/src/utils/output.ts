@@ -77,7 +77,6 @@ function sanitizeValue(value: unknown): unknown {
 const UNSANITIZED_FIELDS = new Set([
   "basePrompt",
   "editImages",
-  "negativePrompt",
   "output",
   "path",
   "prompt",

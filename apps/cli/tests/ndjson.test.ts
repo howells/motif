@@ -154,7 +154,7 @@ describe("history --format ndjson (spawned CLI)", () => {
         aspect: "1:1",
         cost: 0.08,
         id: "gen-one",
-        model: "banana",
+        model: "banana3",
         output: "/tmp/one.png",
         prompt: "a cat",
         resolution: "2K",
@@ -164,7 +164,7 @@ describe("history --format ndjson (spawned CLI)", () => {
         aspect: "1:1",
         cost: 0.06,
         id: "gen-two",
-        model: "flux2-pro",
+        model: "muse-image-2",
         output: "/tmp/two.png",
         prompt: "a dog",
         resolution: "2K",
@@ -183,7 +183,7 @@ describe("history --format ndjson (spawned CLI)", () => {
     const records = lines.map((line): unknown => JSON.parse(line));
     // History is newest-first.
     // Records carry the stored model id; the display name is not looked up.
-    expect(records[0]).toMatchObject({ id: "gen-two", model: "flux2-pro" });
+    expect(records[0]).toMatchObject({ id: "gen-two", model: "muse-image-2" });
     expect(records[0]).not.toHaveProperty("modelName");
     expect(records[1]).toMatchObject({ id: "gen-one" });
     for (const record of records) {

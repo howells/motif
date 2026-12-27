@@ -85,10 +85,10 @@ describe("resolveTask precedence", () => {
     expect(
       resolveTask(
         "generate",
-        { look: "editorial", model: "seedream5-lite" },
-        { keys: ["FAL_KEY"], pins: { generate: "ideogram4" } }
+        { look: "editorial", model: "mai-image-2.7" },
+        { keys: ["FAL_KEY"], pins: { generate: "sunburst" } }
       )
-    ).toMatchObject({ chosenBy: "model", model: "seedream5-lite", ok: true });
+    ).toMatchObject({ chosenBy: "model", model: "mai-image-2.7", ok: true });
   });
 
   it("takes a pin when nothing more explicit is given", () => {
@@ -96,9 +96,9 @@ describe("resolveTask precedence", () => {
       resolveTask(
         "generate",
         {},
-        { keys: ["FAL_KEY"], pins: { generate: "seedream5-lite" } }
+        { keys: ["FAL_KEY"], pins: { generate: "mai-image-2.7" } }
       )
-    ).toMatchObject({ chosenBy: "pin", model: "seedream5-lite", ok: true });
+    ).toMatchObject({ chosenBy: "pin", model: "mai-image-2.7", ok: true });
   });
 });
 
@@ -128,7 +128,7 @@ describe("resolveTask refusals", () => {
       resolveTask(
         "generate",
         { mask: true },
-        { keys: ["FAL_KEY"], pins: { generate: "recraft41" } }
+        { keys: ["FAL_KEY"], pins: { generate: "muse-image-2" } }
       )
     ).toMatchObject({
       blockedBy: "mask",
@@ -316,7 +316,7 @@ describe("fixed Models that do not fit the request", () => {
     const result = resolveTask(
       "erase",
       { source: "image" },
-      { keys: ["FAL_KEY"], pins: { erase: "banana" } }
+      { keys: ["FAL_KEY"], pins: { erase: "banana3" } }
     );
     expect(result).toMatchObject({ blockedBy: "unknown-model", ok: false });
   });
@@ -357,35 +357,29 @@ describe("a refusal says what the Model takes", () => {
   };
 
   it("says a Model with no resolution setting has a fixed size", () => {
-    expect(refusal({ resolution: "2K" }, "flux2-pro")?.message).toBe(
-      "flux2-pro (pin) takes no resolution setting, so its size is fixed; drop the resolution."
-    );
-    expect(refusal({ resolution: "2K" }, "muse-image-2")?.message).toContain(
-      "takes no resolution setting"
+    expect(refusal({ resolution: "2K" }, "muse-image-2")?.message).toBe(
+      "muse-image-2 (pin) takes no resolution setting, so its size is fixed; drop the resolution."
     );
   });
 
   it("lists the resolutions a Model takes", () => {
-    const refused = refusal({ resolution: "8K" }, "banana");
+    const refused = refusal({ resolution: "8K" }, "mai-image-2.7");
 
     expect(refused?.message).toMatch(/cannot do resolution 8K; it takes .*2K/);
     expect(refused?.accepts).toContain("2K");
   });
 
-  it("lists the output formats a Model returns, and says when it takes none", () => {
-    expect(refusal({ outputFormat: "gif" }, "banana")?.message).toBe(
-      "banana (pin) cannot return gif; it returns jpeg, png, webp."
-    );
-    expect(refusal({ outputFormat: "webp" }, "seedream5")?.message).toBe(
-      "seedream5 (pin) takes no output format setting; drop the output format."
+  it("lists the output formats a Model returns", () => {
+    expect(refusal({ outputFormat: "gif" }, "banana3")?.message).toBe(
+      "banana3 (pin) cannot return gif; it returns jpeg, png, webp."
     );
   });
 
   it("says a one-image Model makes at most one", () => {
-    const refused = refusal({ count: 2 }, "flux2-pro");
+    const refused = refusal({ count: 2 }, "mai-image-2.7");
 
     expect(refused?.message).toBe(
-      "flux2-pro (pin) cannot make 2 images; it makes at most 1."
+      "mai-image-2.7 (pin) cannot make 2 images; it makes at most 1."
     );
     expect(refused?.limit).toBe(1);
   });

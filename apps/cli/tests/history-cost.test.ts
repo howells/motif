@@ -32,7 +32,7 @@ const generation = (cost: number | null, id: string): Generation => ({
   aspect: "1:1",
   cost,
   id,
-  model: "banana",
+  model: "banana3",
   output: `/tmp/${id}.png`,
   prompt: "a cat",
   resolution: "1K",
