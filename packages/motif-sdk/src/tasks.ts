@@ -92,9 +92,12 @@ export interface TaskDefinition {
    * Its ranked Models are generation Models: a Look can fix one.
    */
   readonly generationModels?: true;
-  /** The prompt the plain job sends, ahead of any the caller gives. */
+  /**
+   * The prompt the plain job sends a generation Model, ahead of any the caller
+   * gives. A tool built for the job is sent the caller's words alone.
+   */
   readonly instruction?: string;
-  /** Refuses a request with no prompt. */
+  /** A generation Model refuses the plain job with no prompt. */
   readonly needsPrompt?: true;
   /** Takes its Source and exactly one Reference. */
   readonly oneReference?: true;
@@ -208,7 +211,9 @@ export const TASKS = {
   },
   erase: {
     basis:
-      "Hand-ranked. Finegrain also removes shadows and reflections and costs ten times more, so it leads the quality tier only. With a mask, Bria's eraser leads and fal's mask remover is the balanced pick.",
+      "Hand-ranked from four photos, 2026-12-28. Told in words what to remove, Sunburst took it out cleanly with its shadow every time, for $0.08 to $0.12. Muse Image 2 did well on the three it ran for $0.01, at a smaller size. Object Removal left a shadow, a ghost or a smear on all four, and Finegrain removed the wrong object on the one it ran, for $0.27. Sunburst 2.5 is the quality pick because it leads the editing board. With a mask and no words, Bria's eraser leads and fal's mask remover is the balanced pick, so both sit ahead of the Models that need words.",
+    instruction:
+      "Remove what is named here from the image, with any shadow or reflection it casts, and rebuild what was behind it to match its surroundings. Change nothing else: keep every other object, the framing, the light, the colours and the materials exactly as they are. Remove:",
     modes: [
       { id: "boxes", summary: "Remove whatever falls inside the given boxes." },
       { id: "text", summary: "Remove all rendered text." },
@@ -218,8 +223,6 @@ export const TASKS = {
       },
     ],
     models: [
-      { model: "finegrain-eraser", tier: "quality" },
-      { model: "object-removal", tier: "balanced" },
       {
         model: "bria-eraser",
         requires: ["mask"],
@@ -230,6 +233,11 @@ export const TASKS = {
         requires: ["mask"],
         tier: "balanced",
       },
+      { model: "sunburst2.5", tier: "quality" },
+      { model: "sunburst", tier: "balanced" },
+      { model: "muse-image-2", tier: "fast" },
+      { model: "finegrain-eraser", tier: "quality" },
+      { model: "object-removal", tier: "balanced" },
       { mode: "boxes", model: "object-removal-bbox", tier: "balanced" },
       { mode: "text", model: "text-removal", tier: "balanced" },
       {
@@ -239,8 +247,9 @@ export const TASKS = {
         tier: "balanced",
       },
     ],
+    needsPrompt: true,
     notFor: "The whole background (cutout), or extending the canvas (reframe).",
-    rankedAt: HAND_RANKED_AT,
+    rankedAt: "2026-12-28",
     rankedFrom: "hand",
     summary:
       "Remove an object, person, text or clutter from an image and fill the gap.",
@@ -361,7 +370,7 @@ export const TASKS = {
   },
   reframe: {
     basis:
-      "Hand-ranked. Ideogram reframes to a ratio and leads; Bria expands to a ratio for less. FLUX outpaints by a per-edge pixel margin. Smart resize makes several sizes at once.",
+      "Hand-ranked from four photos reframed on both, 2026-12-28. Bria extended every one cleanly at the photo's own size for $0.04. Ideogram, at $0.06 and about 1 megapixel, left blank bars on two and invented an object or changed the clothes on the others. FLUX outpaints by a per-edge pixel margin. Smart resize makes several sizes at once.",
     modes: [
       { id: "margin", summary: "Extend each edge by a set number of pixels." },
       {
@@ -370,13 +379,13 @@ export const TASKS = {
       },
     ],
     models: [
+      { model: "bria-expand", tier: "balanced" },
       { model: "ideogram-reframe", tier: "balanced" },
-      { model: "bria-expand", tier: "fast" },
       { mode: "margin", model: "flux-outpaint", tier: "balanced" },
       { mode: "sizes", model: "smart-resize", tier: "balanced" },
     ],
     notFor: "A new image at a given ratio (generate with a ratio).",
-    rankedAt: HAND_RANKED_AT,
+    rankedAt: "2026-12-28",
     rankedFrom: "hand",
     summary:
       "Extend or recut an image to a new aspect ratio, generating the new edges.",

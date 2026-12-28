@@ -273,7 +273,7 @@ Every Task has a verb. Each takes an optional trailing image path and falls back
 motif segment "the chair" room.png --dry-run --format json   # --rle for compact JSON masks, --auto for every region
 motif ask "what colour is the chair?" room.png               # prose answer, writes no file
 motif ask --caption room.png                                 # also --detect <thing>, --point <thing>, --read, --safe
-motif erase "the parked car" street.png --dry-run            # --tier quality also removes the shadow
+motif erase "the parked car" street.png --dry-run            # takes its shadow too; --tier fast is $0.01 but smaller
 motif cutout product.png --dry-run                           # remove the background
 motif reframe cover.png --og --dry-run                       # convert an existing image to a new ratio
 motif upscale photo.png --scale 2 --dry-run                  # --transparent, --generative, --creative

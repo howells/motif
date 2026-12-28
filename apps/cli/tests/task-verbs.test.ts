@@ -310,6 +310,8 @@ describe("Task verbs: sources and output names", () => {
       "erase",
       "the car",
       join(home, "in.png"),
+      "-m",
+      "object-removal",
       "-o",
       "out.jpg",
       "--dry-run",

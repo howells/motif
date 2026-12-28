@@ -292,7 +292,7 @@ describe("modes and required inputs", () => {
     };
     expect(resolveTask("erase", {}, pinned)).toMatchObject({
       chosenBy: "ranking",
-      model: "object-removal",
+      model: "sunburst",
       ok: true,
     });
     expect(resolveTask("erase", { mode: "text" }, pinned)).toMatchObject({
@@ -305,7 +305,7 @@ describe("modes and required inputs", () => {
   it("ignores a Look on a Task a Look cannot fix", () => {
     expect(resolveTask("erase", { look: "editorial" }, fal)).toMatchObject({
       chosenBy: "ranking",
-      model: "object-removal",
+      model: "sunburst",
       ok: true,
     });
   });

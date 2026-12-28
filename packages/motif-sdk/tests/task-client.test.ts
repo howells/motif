@@ -301,11 +301,32 @@ describe("createMotif plan", () => {
     ).toBe(false);
   });
 
-  it("sends a plain erase's prompt", () => {
+  it("tells an editing Model to erase only what is named", () => {
     const plan = planned("erase", { image: IMAGE, prompt: "the car" });
 
-    expect(plan.model).toBe("object-removal");
+    expect(plan.model).toBe("sunburst");
+    expect(plan.body).toMatchObject({ image_urls: [IMAGE] });
+    expect(plan.body.prompt).toMatch(
+      /^Remove what is named here .* Remove: the car$/u
+    );
+  });
+
+  it("sends an eraser the name alone", () => {
+    const plan = planned("erase", {
+      image: IMAGE,
+      model: "object-removal",
+      prompt: "the car",
+    });
+
     expect(plan.body).toMatchObject({ image_url: IMAGE, prompt: "the car" });
+  });
+
+  it("moves erase along its Tiers", () => {
+    const at = (tier: "fast" | "quality") =>
+      planned("erase", { image: IMAGE, prompt: "the car", tier }).model;
+
+    expect(at("fast")).toBe("muse-image-2");
+    expect(at("quality")).toBe("sunburst2.5");
   });
 
   it("chooses a mask Model for an erase with a mask and sends mask_url", () => {
@@ -314,12 +335,21 @@ describe("createMotif plan", () => {
 
     expect(plan.model).toBe("object-removal-mask");
     expect(plan.body).toMatchObject({ image_url: IMAGE, mask_url: mask });
+    expect(planned("erase", { image: IMAGE, mask, tier: "fast" }).model).toBe(
+      "object-removal-mask"
+    );
+    expect(
+      planned("erase", { image: IMAGE, mask, tier: "quality" }).model
+    ).toBe("bria-eraser");
   });
 
   it("sends reframe's ratio to Ideogram as an exact image_size", () => {
-    const plan = planned("reframe", { aspect: "2:3", image: IMAGE });
+    const plan = planned("reframe", {
+      aspect: "2:3",
+      image: IMAGE,
+      model: "ideogram-reframe",
+    });
 
-    expect(plan.model).toBe("ideogram-reframe");
     expect(plan.body.image_size).toStrictEqual({ height: 1536, width: 1024 });
   });
 
@@ -510,12 +540,8 @@ describe("createMotif plan", () => {
     expect(plan.body.model).toBe("Portrait");
   });
 
-  it("sends a fast reframe's ratio to Bria as aspect_ratio", () => {
-    const plan = planned("reframe", {
-      aspect: "16:9",
-      image: IMAGE,
-      tier: "fast",
-    });
+  it("sends reframe's ratio to Bria as aspect_ratio", () => {
+    const plan = planned("reframe", { aspect: "16:9", image: IMAGE });
 
     expect(plan.model).toBe("bria-expand");
     expect(plan.body).toMatchObject({ aspect_ratio: "16:9" });
@@ -1147,7 +1173,10 @@ describe("createMotif refusals", () => {
     const error = refused("erase", { image: IMAGE });
 
     expect(error.code).toBe("INVALID_OPTION");
-    expect(error.details).toStrictEqual({
+    expect(error.details).toStrictEqual({ field: "prompt", task: "erase" });
+    expect(
+      refused("erase", { image: IMAGE, model: "object-removal" }).details
+    ).toStrictEqual({
       field: "prompt",
       model: "object-removal",
       task: "erase",
@@ -1184,18 +1213,14 @@ describe("createMotif refusals", () => {
   });
 
   it("skips a ranked Model that cannot take the request for one that can", () => {
-    const fast = client().plan("reframe", {
-      aspect: "21:9",
-      image: IMAGE,
-      tier: "fast",
-    });
+    const wide = client().plan("reframe", { aspect: "21:9", image: IMAGE });
     const prompted = client().plan("reframe", {
       aspect: "16:9",
       image: IMAGE,
       prompt: "extend the sky",
     });
 
-    expect(fast._unsafeUnwrap().model).toBe("ideogram-reframe");
+    expect(wide._unsafeUnwrap().model).toBe("ideogram-reframe");
     expect(prompted._unsafeUnwrap().model).toBe("bria-expand");
   });
 
@@ -1270,7 +1295,7 @@ describe("createMotif refusals", () => {
 
     expect(error.details).toMatchObject({
       field: "margin",
-      model: "ideogram-reframe",
+      model: "bria-expand",
     });
   });
 
@@ -1338,12 +1363,12 @@ describe("createMotif refusals", () => {
   });
 
   it("carries the resolution's details on NO_MODEL_AVAILABLE", () => {
-    const error = refused("erase", { image: IMAGE, transparent: true });
+    const error = refused("reframe", { image: IMAGE, transparent: true });
 
     expect(error.code).toBe(NO_MODEL_AVAILABLE);
     expect(error.details).toMatchObject({
       blockedBy: "transparency",
-      task: "erase",
+      task: "reframe",
     });
     expect(error.details?.unblockedBy).toBeInstanceOf(Array);
   });
@@ -1449,6 +1474,7 @@ describe("createMotif run", () => {
     });
     const result = await client(fetch).erase({
       image: IMAGE,
+      model: "object-removal",
       onSubmitted: (requestId) => {
         events.push(requestId);
       },
@@ -1468,6 +1494,7 @@ describe("createMotif run", () => {
     }));
     const result = await client(fetch).erase({
       image: IMAGE,
+      model: "object-removal",
       prompt: "the car",
     });
 
@@ -1514,6 +1541,7 @@ describe("createMotif run", () => {
     }));
     const result = await client(fetch).erase({
       image: IMAGE,
+      model: "object-removal",
       onProgress: (status) => {
         statuses.push(status);
       },
@@ -1612,7 +1640,11 @@ describe("createMotif run", () => {
   it("knows which runs go through the queue", () => {
     const motif = client(fakeFetch(() => ({ data: {} })).fetch);
     const sync = motif
-      .plan("erase", { image: IMAGE, prompt: "the car" }, { dryRun: true })
+      .plan(
+        "erase",
+        { image: IMAGE, model: "object-removal", prompt: "the car" },
+        { dryRun: true }
+      )
       ._unsafeUnwrap();
     const queued = motif
       .plan("restore", { image: IMAGE }, { dryRun: true })

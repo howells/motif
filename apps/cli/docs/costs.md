@@ -35,8 +35,11 @@ All five generate and edit. `null` for a metered Model means the total bill is u
 
 | Model | Tier or mode | Price |
 | --- | --- | --- |
-| `finegrain-eraser` | quality | $0.27. Removes shadows and reflections too; $0.18 express, $0.36 premium |
-| `object-removal` | balanced | $0.024. Leaves cast shadows |
+| `sunburst` | balanced | About $0.08 to $0.12; the finished run records what fal charged |
+| `sunburst2.5` | quality | Metered; the finished run records what fal charged |
+| `muse-image-2` | fast | $0.01, at about 2.4 megapixels |
+| `finegrain-eraser` | by name | $0.27; $0.18 express, $0.36 premium |
+| `object-removal` | by name | $0.024. Can leave shadows and smears |
 | `bria-eraser` | quality, with `--mask` | $0.04 |
 | `object-removal-mask` | balanced, with `--mask` | $0.024 |
 | `object-removal-bbox` | `--boxes` | $0.024 |
@@ -58,8 +61,8 @@ All five generate and edit. `null` for a metered Model means the total bill is u
 
 | Model | Tier or mode | Price |
 | --- | --- | --- |
-| `ideogram-reframe` | balanced | $0.06; $0.03 turbo, $0.09 quality through `--param` |
-| `bria-expand` | fast | $0.04 |
+| `bria-expand` | balanced | $0.04, at the source's own size |
+| `ideogram-reframe` | by name, or for a ratio Bria can't do such as 21:9 | $0.06; $0.03 turbo, $0.09 quality through `--param`. About 1 megapixel, and can leave blank bars |
 | `flux-outpaint` | `--margin` | $0.03 for the first output MP, then $0.015 per extra MP of input and output |
 | `smart-resize` | `--sizes` | $0.15 per output image, doubled at 4K, plus $0.05 a request. Queued |
 

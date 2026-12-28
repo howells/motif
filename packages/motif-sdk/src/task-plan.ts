@@ -102,9 +102,15 @@ function taskRequest(task: TaskId, input: TaskInput): TaskRequest {
   };
 }
 
-/** The input with the Task's or mode's own instruction ahead of its prompt. */
-function instructed(task: TaskId, input: TaskInput): TaskInput {
+/**
+ * The input with the Task's or mode's own instruction ahead of its prompt. A
+ * tool built for the plain job knows it, so it gets the caller's words alone.
+ */
+function instructed(task: TaskId, model: string, input: TaskInput): TaskInput {
   const definition: TaskDefinition = TASKS[task];
+  if (input.mode === undefined && isFalToolId(model)) {
+    return input;
+  }
   const { instruction } =
     input.mode === undefined
       ? definition
@@ -130,8 +136,19 @@ function planModel(
   if (noSource !== undefined) {
     return err(noSource);
   }
+  const definition: TaskDefinition = TASKS[task];
+  if (
+    definition.needsPrompt === true &&
+    input.mode === undefined &&
+    !isFalToolId(model) &&
+    (input.prompt ?? "") === ""
+  ) {
+    return err(
+      invalidOption(`${task} needs a prompt.`, { field: "prompt", task })
+    );
+  }
   try {
-    return planBody(task, model, instructed(task, input));
+    return planBody(task, model, instructed(task, model, input));
   } catch (error) {
     return err(withCode(error, model, task));
   }
@@ -465,11 +482,6 @@ function generationPlan(
   const refused = refuseOthers(input, allowed, model, task);
   if (refused !== undefined) {
     return err(refused);
-  }
-  if (definition.needsPrompt === true && (input.prompt ?? "") === "") {
-    return err(
-      invalidOption(`${task} needs a prompt.`, { field: "prompt", task })
-    );
   }
   const editImageUrls = [
     ...(input.image === undefined ? [] : [input.image]),

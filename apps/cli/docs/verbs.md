@@ -32,7 +32,7 @@ Instead: the whole background (cutout), or extending the canvas (reframe).
 | `--text` | Remove all rendered text |
 | `--with <fill>` | With `--mask`, fill the region with something described in words |
 
-`--tier quality` runs an eraser that also removes the object's shadow and reflections, at about ten times the price. See [repair and restore](https://linear.app/howells/document/motif-project-documentation-33-ee2214477b2a).
+Told in words what to remove, an editing Model takes it out with its shadow and redraws the image, so fine detail elsewhere can shift slightly. `--tier fast` costs $0.01 but returns a smaller image. With `--mask` or `--boxes` a dedicated eraser runs instead. See [repair and restore](https://linear.app/howells/document/motif-project-documentation-33-ee2214477b2a).
 
 ```bash
 motif erase "the parked car" street.jpg --dry-run

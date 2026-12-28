@@ -149,4 +149,4 @@ Every `--transparent` run reads the saved PNG back. With no alpha channel or no 
 | --- | --- | --- |
 | `negated-object` | `no <word>` (optionally `no a/an/the <word>`), except text, logos, logo, people, person, faces, watermark, watermarks, words, lettering | Negating an object tends to draw it into the picture; describe what is present instead |
 | `text-bearing-object` | `no text` or `no words` together with sign, label, poster, book, menu, newspaper, packaging, card, ticket, magazine or screen | The model is likely to render text on the object anyway |
-| `edit-has-verb` | a prompt starting with remove, erase, extend or outpaint, with `-e` set | An edit regenerates the whole image; `motif erase` or `motif reframe` does that job and leaves the rest alone |
+| `edit-has-verb` | a prompt starting with remove, erase, extend or outpaint, with `-e` set | `motif erase` or `motif reframe` does that job: erase tells the Model to change nothing else, and reframe adds only the new edges |

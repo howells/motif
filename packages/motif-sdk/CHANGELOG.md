@@ -1,5 +1,19 @@
 # @howells/motif-sdk
 
+## 9.2.0
+
+Released alongside `@howells/motif-cli` 5.12.0.
+
+### Minor Changes
+
+- `erase` with a prompt runs on GPT Image 2.6 Sunburst, in place of Object Removal. It removes the object's shadow too, and costs about $0.08 to $0.12 instead of $0.024. The `quality` tier is GPT Image 2.5 Sunburst, and `fast` is Muse Image 2 ($0.01, at a smaller size). Masks, boxes and `text` keep their Models. `finegrain-eraser` and `object-removal` still run when named.
+- `erase` takes a prompt and a mask together.
+- `reframe` to a ratio runs on Bria Image Expansion, in place of Ideogram. It costs $0.04 instead of $0.06 and keeps the source's own size. Ideogram still runs when named, and for ratios Bria can't do, such as 21:9.
+
+### CLI 5.12.0
+
+- Pick up `@howells/motif-sdk` 9.2.0.
+
 ## 9.1.0
 
 Released alongside `@howells/motif-cli` 5.11.0.
