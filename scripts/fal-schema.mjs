@@ -6,15 +6,10 @@
  * model page are wrong often enough to matter, and a wrong entry only fails at
  * runtime, after the call has been billed.
  *
- * Two sources, because fal publishes this in two places:
- *   - schema (inputs, outputs, defaults) comes from fal's OpenAPI document;
- *   - price comes from the `endpointBilling` record embedded in the model
- *     page's RSC payload. The OpenAPI document carries no pricing at all.
- * The price half is therefore a scrape of a rendered page, and is the more
- * fragile of the two: a `price: unavailable` line means the page shape moved,
- * not that the endpoint is free. Schema output is unaffected either way.
- *
- * Reads both. Never runs a model, never costs anything.
+ * Schemas come from fal's public OpenAPI documents. Unit prices require
+ * FAL_KEY for fal's read-only pricing API. The public cards round tiny prices
+ * to zero. Check the model's documentation for tiers and unit semantics.
+ * This maintenance command never runs a model.
  *
  *   node scripts/fal-schema.mjs fal-ai/sam-3/image
  *   node scripts/fal-schema.mjs --json fal-ai/patina fal-ai/qwen-image-layered
@@ -22,7 +17,7 @@
  */
 
 const OPENAPI = "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=";
-const MODEL_PAGE = "https://fal.ai/models/";
+const PRICING = "https://api.fal.ai/v1/models/pricing";
 
 /** Follow a local `#/components/schemas/X` ref one level. */
 function deref(schemas, node) {
@@ -56,63 +51,39 @@ function pick(schemas, suffix) {
   return name ? { name, schema: schemas[name] } : null;
 }
 
-/** Unescape one RSC-payload string literal into readable prose. */
-function unescapeRsc(value) {
-  return value
-    .replace(/\\"/g, '"')
-    .replace(/\\\\n|\\n/g, " ")
-    .replace(/\*\*/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/**
- * Scrape `endpointBilling` (and the human pricing note that overrides it) out
- * of a model page. Returns `null` rather than throwing: pricing is a bonus on
- * top of the schema, and a page-shape change must not take the whole tool down.
- */
+/** Preserve fal's original unit and full USD rate, including fractional cents. */
 async function fetchPrice(endpointId) {
-  let html;
-  try {
-    const response = await fetch(`${MODEL_PAGE}${endpointId}`, {
-      headers: { "user-agent": "Mozilla/5.0" },
-    });
-    if (!response.ok) {
-      return null;
-    }
-    html = await response.text();
-  } catch {
-    return null;
+  const url = new URL(PRICING);
+  url.searchParams.set("endpoint_id", endpointId);
+  const response = await fetch(url, {
+    headers: { Authorization: `Key ${process.env.FAL_KEY}` },
+    redirect: "error",
+  });
+  if (!response.ok) {
+    throw new Error(
+      `Pricing for ${endpointId} failed (HTTP ${response.status}).`
+    );
   }
-
-  const billing = /\\"endpointBilling\\":\{(.*?)\}/.exec(html);
-  if (!billing) {
-    return null;
+  const { prices } = await response.json();
+  const row = prices.find((entry) => entry.endpoint_id === endpointId);
+  if (
+    row?.currency !== "USD" ||
+    !Number.isFinite(row.unit_price) ||
+    row.unit_price < 0 ||
+    !row.unit
+  ) {
+    throw new Error(`No USD rate and unit for ${endpointId}.`);
   }
-
-  let record;
-  try {
-    record = JSON.parse(`{${billing[1]}}`.replace(/\\"/g, '"'));
-  } catch {
-    return null;
-  }
-
-  const override = /\\"pricingInfoOverride\\":\\"((?:[^\\]|\\[^"])*)\\"/.exec(
-    html
-  );
-  return {
-    // fal's headline rate. Where `note` is present it is the authority: the
-    // rate below is often a per-unit base that tiers multiply.
-    price: record.price,
-    unit: record.billing_unit,
-    ...(override ? { note: unescapeRsc(override[1]) } : {}),
-  };
+  return { price: row.unit_price, unit: row.unit };
 }
 
 async function describe(endpointId, withPrice) {
   const response = await fetch(`${OPENAPI}${encodeURIComponent(endpointId)}`);
   if (!response.ok) {
-    return { endpointId, error: `HTTP ${response.status} — endpoint id not found` };
+    return {
+      endpointId,
+      error: `HTTP ${response.status} — endpoint id not found`,
+    };
   }
 
   const doc = await response.json();
@@ -151,7 +122,6 @@ async function describe(endpointId, withPrice) {
       )
       .map(({ key }) => key),
     outputs: Object.keys(output.schema.properties ?? {}),
-    // Second source; see the header note. Absent when --no-price is passed.
     ...(withPrice ? { price: await fetchPrice(endpointId) } : {}),
   };
 }
@@ -164,6 +134,13 @@ const ids = args.filter((arg) => !arg.startsWith("--"));
 if (ids.length === 0) {
   console.error(
     "usage: node scripts/fal-schema.mjs [--json] [--no-price] <endpoint-id>..."
+  );
+  process.exit(2);
+}
+
+if (withPrice && !process.env.FAL_KEY?.trim()) {
+  console.error(
+    "Set FAL_KEY to read unit prices or pass --no-price for the public schema alone."
   );
   process.exit(2);
 }
@@ -190,23 +167,16 @@ if (asJson) {
         `  required : ${required.map((entry) => `${entry.key}:${entry.type}`).join(", ")}`
       );
     }
-    const defaulted = result.inputs.filter((entry) => entry.default !== undefined);
+    const defaulted = result.inputs.filter(
+      (entry) => entry.default !== undefined
+    );
     if (defaulted.length > 0) {
       console.log(
         `  defaults : ${defaulted.map((entry) => `${entry.key}=${JSON.stringify(entry.default)}`).join(", ")}`
       );
     }
     if (withPrice) {
-      console.log(
-        `  price    : ${
-          result.price
-            ? `$${result.price.price}/${result.price.unit}`
-            : "unavailable (model page shape changed; not free)"
-        }`
-      );
-      if (result.price?.note) {
-        console.log(`  pricing  : ${result.price.note}`);
-      }
+      console.log(`  price    : $${result.price.price}/${result.price.unit}`);
     }
   }
 }

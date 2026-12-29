@@ -8,7 +8,6 @@
 
 import {
   ASPECT_RATIOS,
-  formatCost,
   RESOLUTIONS,
   sanitizePrompt,
   TIERS,
@@ -22,6 +21,7 @@ import { runHistory } from "./commands/history";
 import { helpTaskList, taskCorrection } from "./commands/verbs/tasks";
 import type { CliOptions, StdinPayload } from "./utils/cli-types";
 import { getLastGeneration, loadConfig } from "./utils/config";
+import { formatRunCost } from "./utils/cost";
 import {
   commanderErrorRouter,
   exitForErrorCode,
@@ -67,7 +67,7 @@ async function showLastGeneration(emitOpts: EmitOptions): Promise<void> {
   );
   console.log(`  Aspect: ${last.aspect} | Resolution: ${last.resolution}`);
   console.log(`  Output: ${chalk.dim(last.output)}`);
-  console.log(`  Cost:   ${chalk.yellow(formatCost(last.cost))}`);
+  console.log(`  Cost:   ${chalk.yellow(formatRunCost(last))}`);
   console.log(`  Time:   ${new Date(last.timestamp).toLocaleString()}`);
 }
 

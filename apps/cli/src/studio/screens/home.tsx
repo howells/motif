@@ -2,8 +2,8 @@ import { Box, Text, useInput } from "ink";
 import { useState } from "react";
 
 import type { History } from "../../utils/config";
+import { formatRunCost } from "../../utils/cost";
 import type { Screen } from "../app";
-import { costLabel } from "../task";
 
 function getMenuItemColor(
   isDisabled: boolean,
@@ -111,7 +111,7 @@ export function HomeScreen({ history, onNavigate }: HomeScreenProps) {
           <Box>
             <Text dimColor>
               {new Date(last.timestamp).toLocaleDateString()} ·{" "}
-              {costLabel(last.cost)}
+              {formatRunCost(last)}
             </Text>
           </Box>
         </Box>

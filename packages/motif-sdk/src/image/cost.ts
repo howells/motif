@@ -1,23 +1,13 @@
-/**
- * Per-call cost tracking for the image layer.
- *
- * Preference order:
- *   1. A cost surfaced by the provider on `result.providerMetadata` (most image
- *      providers do NOT surface one today, so this is usually absent).
- *   2. A static per-model table, owned per-adapter (`priceUsdByModel`) and read
- *      from the provider registry (see sources in each adapter).
- *   3. Unknown → `{ usd: 0, source: "unknown" }`.
- */
+import type { GenerateImageResult } from "ai";
 
-import { isRecord } from "../fal-parse";
+import { billableUnitsOf, isRecord } from "../fal-parse";
+import { MODELS } from "../models";
+import { computeCost, reportedUsd } from "../tool-cost";
+import { COMPUTE, DOLLAR_TOOLS } from "../tool-registry/billing";
 import { PROVIDERS } from "./provider";
-import type { ImageCost, ImageProviderId } from "./types";
+import type { ImageCost, ImageCostTotals, ImageProviderId } from "./types";
 
-/**
- * Extract a provider-reported total cost from a `generateImage` result's
- * `providerMetadata`, if the provider surfaces a numeric `cost`. The shape is
- * `{ [provider]: { ...; cost?: number } }`. Returns undefined otherwise.
- */
+/** A provider reports the whole call's USD, including all images in it. */
 export function costFromProviderMetadata(
   providerMetadata: unknown
 ): number | undefined {
@@ -26,85 +16,118 @@ export function costFromProviderMetadata(
   }
   for (const value of Object.values(providerMetadata)) {
     if (isRecord(value)) {
-      const cost = value.cost;
-      if (typeof cost === "number" && Number.isFinite(cost)) {
-        return cost;
+      const amount = reportedUsd(value.usage) ?? reportedUsd(value);
+      if (amount !== undefined) {
+        return amount;
       }
     }
   }
   return undefined;
 }
 
-/** Static per-image USD for a (provider, model), or undefined if unknown. */
 export function providerPricePerImageUsd(
   provider: ImageProviderId,
   modelId: string
 ): number | undefined {
-  return tablePricePerImage(provider, modelId);
+  return PROVIDERS[provider]?.priceUsdByModel[modelId];
 }
 
-function tablePricePerImage(
-  provider: ImageProviderId,
-  modelId: string
-): number | undefined {
-  const adapter = PROVIDERS[provider];
-  if (adapter === undefined) {
-    return undefined;
-  }
-  return adapter.priceUsdByModel[modelId];
+function billsInDollars(modelId: string): boolean {
+  return (
+    Object.values(DOLLAR_TOOLS).some((tool) => tool.endpoint === modelId) ||
+    Object.values(MODELS).some(
+      (model) =>
+        model.billedInDollars === true &&
+        (model.endpoint === modelId || model.editEndpoint === modelId)
+    )
+  );
 }
 
-function roundUsd(value: number): number {
-  return Number(value.toFixed(6));
-}
-
-/**
- * Normalized per-call cost for a generation. Prefers a provider-metadata cost,
- * then the static table (× image count), then unknown.
- */
+/** Apply the same response precedence as the Task client, by endpoint id. */
 export function costForImages(
   provider: ImageProviderId,
   modelId: string,
   providerMetadata: unknown,
-  imageCount: number
+  imageCount: number,
+  headers?: Record<string, string>
 ): ImageCost {
-  return costForCalls(provider, modelId, [providerMetadata], imageCount);
+  const reported = costFromProviderMetadata(providerMetadata);
+  if (reported !== undefined) {
+    return { source: "provider-metadata", usd: reported };
+  }
+  if (provider === "fal") {
+    const units = billableUnitsOf(
+      new Headers(headers).get("x-fal-billable-units")
+    );
+    const compute = Object.values(COMPUTE).find(
+      (item) => item.endpoint === modelId
+    );
+    if (compute !== undefined) {
+      const { usd, rate, billableUnits } = computeCost(compute.price, units);
+      return {
+        source: usd === null ? "unknown" : "billable-units",
+        rate,
+        ...(billableUnits !== undefined && { billableUnits }),
+        usd,
+      };
+    }
+    if (units !== undefined && billsInDollars(modelId)) {
+      return { source: "billable-units", usd: units };
+    }
+  }
+  const perImage = providerPricePerImageUsd(provider, modelId);
+  return perImage === undefined
+    ? { source: "unknown", usd: null }
+    : { source: "table", usd: perImage * Math.max(imageCount, 1) };
 }
 
-/**
- * Cost across every underlying model call of one generation. Provider-metadata
- * costs from the calls that report one are summed; otherwise the static table
- * (× image count), then unknown.
- */
+export function imageCostTotals(costs: readonly ImageCost[]): ImageCostTotals {
+  const sums = { measured: 0, projected: 0, unknown: 0 };
+  for (const cost of costs) {
+    if (cost.totals !== undefined) {
+      sums.measured += cost.totals.measured;
+      sums.projected += cost.totals.projected;
+      sums.unknown += cost.totals.unknown;
+    } else if (cost.usd === null) {
+      sums.unknown += 1;
+    } else if (cost.source === "table") {
+      sums.projected += cost.usd;
+    } else {
+      sums.measured += cost.usd;
+    }
+  }
+  return sums;
+}
+
+/** The AI SDK may split a generation into separately billed calls. */
 export function costForCalls(
   provider: ImageProviderId,
   modelId: string,
-  callMetadata: readonly unknown[],
-  imageCount: number
+  calls: GenerateImageResult["calls"]
 ): ImageCost {
-  // Cost contract: a provider-metadata cost is returned AS-IS. It MUST be the
-  // call total (already across all `n` images), NOT a per-image figure — unlike
-  // the static table below, which is per-image and multiplied by the image
-  // count. No adapter populates `providerMetadata.cost` today; any adapter that
-  // starts doing so must honor this "call total, already ×n" contract.
-  let metaCost: number | undefined;
-  for (const providerMetadata of callMetadata) {
-    const callCost = costFromProviderMetadata(providerMetadata);
-    if (callCost !== undefined) {
-      metaCost = (metaCost ?? 0) + callCost;
-    }
+  const costs = calls.map((call) =>
+    costForImages(
+      provider,
+      modelId,
+      call.providerMetadata,
+      call.images.length,
+      call.response.headers
+    )
+  );
+  const first = costs[0];
+  if (first === undefined) {
+    return { source: "unknown", usd: null };
   }
-  if (metaCost !== undefined) {
-    return { usd: roundUsd(metaCost), source: "provider-metadata" };
+  if (costs.length === 1) {
+    return first;
   }
-
-  const perImage = tablePricePerImage(provider, modelId);
-  if (perImage !== undefined) {
-    return {
-      usd: roundUsd(perImage * Math.max(imageCount, 1)),
-      source: "table",
-    };
-  }
-
-  return { usd: 0, source: "unknown" };
+  const totals = imageCostTotals(costs);
+  const source = (["unknown", "table", "billable-units"] as const).find(
+    (kind) => costs.some((cost) => cost.source === kind)
+  );
+  return {
+    source: source ?? "provider-metadata",
+    totals,
+    usd: totals.unknown > 0 ? null : totals.measured + totals.projected,
+  };
 }

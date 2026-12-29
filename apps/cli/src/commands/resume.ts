@@ -366,9 +366,7 @@ async function resume(
       console.log(
         `  Output:  ${chalk.dim(plannedOutput(pending) ?? "none, data only")}`
       );
-      console.log(
-        `  Cost:    ${chalk.yellow("none")} (billed when it was submitted)`
-      );
+      console.log("  Collecting this run makes no new inference request.");
     }
     return;
   }

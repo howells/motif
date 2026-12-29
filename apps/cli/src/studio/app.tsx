@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { loadConfig, loadHistory, saveConfig } from "../utils/config";
 import type { History, MotifConfig, TotalCost } from "../utils/config";
-import { formatTotal } from "../utils/cost";
+import { formatWindow } from "../utils/cost";
 import { hasText } from "../utils/text";
 import { EditScreen } from "./screens/edit";
 import { GalleryScreen } from "./screens/gallery";
@@ -35,9 +35,9 @@ function SpendFooter({ totals }: { totals: TotalCost }) {
       <Text color="magenta">◆</Text>
       <Text dimColor>
         {" "}
-        {formatTotal(totals.session, totals.unknown.session)} session │{" "}
-        {formatTotal(totals.today, totals.unknown.today)} today │{" "}
-        {formatTotal(totals.allTime, totals.unknown.allTime)} total
+        {formatWindow(totals, "session")} session │{" "}
+        {formatWindow(totals, "today")} today │{" "}
+        {formatWindow(totals, "allTime")} total
       </Text>
     </Box>
   );

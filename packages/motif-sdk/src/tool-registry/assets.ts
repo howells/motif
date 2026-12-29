@@ -5,13 +5,14 @@
 // module every consumer imports.
 
 import type { FalToolConfig } from "../tool-types";
+import { DOLLAR_TOOLS } from "./billing";
 
 export const ASSET_TOOLS = {
   "banana3-layers": {
+    ...DOLLAR_TOOLS["banana3-layers"],
     category: "layers",
     description:
       "Decompose an image into a clean inpainted background plate plus full-canvas registered transparent RGBA foreground layers.",
-    endpoint: "google/nano-banana-3/layer-decomposition",
     inputField: "image_url",
     inputKind: "image",
     name: "Nano Banana 3 Layer Decomposition",

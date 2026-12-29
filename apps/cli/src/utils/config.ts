@@ -9,9 +9,17 @@ import {
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import { isTaskId, sumCosts } from "@howells/motif-sdk";
-import type { AspectRatio, Resolution, TaskId } from "@howells/motif-sdk";
+import { isTaskId } from "@howells/motif-sdk";
+import type {
+  AspectRatio,
+  Resolution,
+  ResolvedCost,
+  TaskId,
+} from "@howells/motif-sdk";
+import { FAL_TOOLS, isFalToolId } from "@howells/motif-sdk/registry";
 
+import { costFields } from "./cost";
+import type { CostFields } from "./cost";
 import {
   isRecord,
   optionalFieldProblem,
@@ -38,14 +46,8 @@ export interface MotifConfig {
   tasks?: Partial<Record<TaskId, TaskPin>>;
 }
 
-export interface Generation {
+export interface Generation extends CostFields {
   aspect: AspectRatio;
-  /**
-   * USD actually billed for this run, or null where nothing knows the figure —
-   * a per-second or metered endpoint. Never 0 for unknown: a zero meaning
-   * "we don't know" is indistinguishable from one meaning "free".
-   */
-  cost: number | null;
   editedFrom?: string;
   id: string;
   /** Reference images the run took besides its source, e.g. restyle's --like. */
@@ -65,23 +67,16 @@ export interface Generation {
   timestamp: string;
 }
 
-/**
- * Running spend, in two halves.
- *
- * `session`, `today` and `allTime` sum only the runs whose cost is known.
- * `unknown` counts, per the same three windows, the runs that were left out, so
- * a total can say "$1.23 plus 4 metered runs" instead of quietly reading as
- * complete.
- */
-export interface TotalCost {
+interface CostWindows {
   session: number;
   today: number;
   allTime: number;
-  unknown: {
-    session: number;
-    today: number;
-    allTime: number;
-  };
+}
+
+/** Recorded USD, including older undifferentiated amounts. Track new estimates separately. */
+export interface TotalCost extends CostWindows {
+  projected?: CostWindows;
+  unknown: CostWindows;
 }
 
 export interface History {
@@ -157,14 +152,20 @@ function historyProblem(value: unknown): string | undefined {
   if (!isRecord(totalCost)) {
     return '"totalCost" must be an object';
   }
-  const { unknown } = totalCost;
+  const { projected, unknown } = totalCost;
+  if (projected !== undefined && !isRecord(projected)) {
+    return '"totalCost.projected" must be an object';
+  }
   if (!isRecord(unknown)) {
     return '"totalCost.unknown" must be an object';
   }
   for (const window of COST_WINDOWS) {
     const problem =
       requiredFieldProblem(totalCost, window, "number") ??
-      requiredFieldProblem(unknown, window, "number");
+      requiredFieldProblem(unknown, window, "number") ??
+      (projected === undefined
+        ? undefined
+        : requiredFieldProblem(projected, window, "number"));
     if (problem !== undefined) {
       return `"totalCost" is incomplete: ${problem}`;
     }
@@ -265,7 +266,7 @@ export async function saveConfig(config: Partial<MotifConfig>): Promise<void> {
  * missing file is an empty history; a file that cannot be used throws
  * `CorruptFileError`, so the next write cannot replace it.
  */
-export async function loadHistory(): Promise<History> {
+async function readHistory(): Promise<History> {
   ensureMotifDir();
 
   const history = await readJsonFile<History>(HISTORY_PATH, historyProblem);
@@ -278,12 +279,49 @@ export async function loadHistory(): Promise<History> {
     history.totalCost.today = 0;
     history.totalCost.unknown.session = 0;
     history.totalCost.unknown.today = 0;
+    if (history.totalCost.projected !== undefined) {
+      history.totalCost.projected.today = 0;
+      history.totalCost.projected.session = 0;
+    }
     history.lastSessionDate = today();
   }
   return history;
 }
 
-export async function saveHistory(history: History): Promise<void> {
+// These models used to have a flat price of zero. Without a basis the
+// saved zero is ambiguous. DWPose never had that flat price.
+function ambiguousZero(entry: Generation): boolean {
+  return (
+    entry.cost === 0 &&
+    entry.costBasis === undefined &&
+    entry.model !== "dwpose" &&
+    isFalToolId(entry.model) &&
+    FAL_TOOLS[entry.model].price.kind === "compute-second"
+  );
+}
+
+function countUnpriced(history: History, entry: Generation): void {
+  history.totalCost.unknown.allTime += 1;
+  if (entry.timestamp?.startsWith(history.lastSessionDate)) {
+    history.totalCost.unknown.session += 1;
+    history.totalCost.unknown.today += 1;
+  }
+}
+
+/** Interpret ambiguous zeros only in the read view. Never write guesses back. */
+export async function loadHistory(): Promise<History> {
+  const history = await readHistory();
+  for (const entry of history.generations) {
+    if (ambiguousZero(entry)) {
+      countUnpriced(history, entry);
+      entry.cost = null;
+      entry.costBasis = "unknown";
+    }
+  }
+  return history;
+}
+
+async function saveHistory(history: History): Promise<void> {
   ensureMotifDir();
   await atomicWrite(HISTORY_PATH, JSON.stringify(history, null, 2));
 }
@@ -292,31 +330,39 @@ export async function addGeneration(generation: Generation): Promise<void> {
   await addGenerations([generation]);
 }
 
-export async function addGenerations(generations: Generation[]): Promise<void> {
-  if (generations.length === 0) {
+/** A multi-image request has several files but only one charge. */
+export async function addGenerations(
+  generations: Generation[],
+  runCost?: ResolvedCost
+): Promise<void> {
+  if (generations.length === 0 && runCost === undefined) {
     return;
   }
-
-  const history = await loadHistory();
-
-  // Runs whose cost is unknown are counted, not summed as zero: adding them in
-  // as free is what made the session total under-report real spend.
-  const { known, unknown } = sumCosts(generations.map((g) => g.cost));
-  history.generations.push(...generations);
-  history.totalCost.session += known;
-  history.totalCost.today += known;
-  history.totalCost.allTime += known;
-  history.totalCost.unknown.session += unknown;
-  history.totalCost.unknown.today += unknown;
-  history.totalCost.unknown.allTime += unknown;
-
-  history.lastSessionDate = today();
-
-  // Keep only last 100 generations (remove oldest from front)
-  while (history.generations.length > 100) {
-    history.generations.shift();
+  const history = await readHistory();
+  const totals = history.totalCost;
+  for (const { cost, costBasis } of runCost === undefined
+    ? generations
+    : [costFields(runCost)]) {
+    let amounts: CostWindows = totals;
+    if (cost === null) {
+      amounts = totals.unknown;
+    } else if (costBasis === "projected") {
+      totals.projected ??= { allTime: 0, session: 0, today: 0 };
+      amounts = totals.projected;
+    }
+    for (const window of COST_WINDOWS) {
+      amounts[window] += cost ?? 1;
+    }
   }
 
+  history.generations.push(...generations);
+  // Once an old row leaves the retained 100 it can no longer be counted at read time.
+  while (history.generations.length > 100) {
+    const oldest = history.generations.shift();
+    if (oldest !== undefined && ambiguousZero(oldest)) {
+      countUnpriced(history, oldest);
+    }
+  }
   await saveHistory(history);
 }
 
@@ -351,7 +397,11 @@ export function historyPrompt(
 }
 
 /** What a history entry is made of; `newGeneration` adds the id and timestamp. */
-export type GenerationFields = Omit<Generation, "id" | "timestamp"> & {
+export type GenerationFields = Omit<
+  Generation,
+  "id" | "timestamp" | keyof CostFields
+> & {
+  cost: ResolvedCost;
   timestamp?: string;
 };
 
@@ -362,7 +412,7 @@ export type GenerationFields = Omit<Generation, "id" | "timestamp"> & {
 export function newGeneration(fields: GenerationFields): Generation {
   return {
     aspect: fields.aspect,
-    cost: fields.cost,
+    ...costFields(fields.cost),
     ...(hasText(fields.editedFrom) && { editedFrom: fields.editedFrom }),
     id: generateId(),
     ...(hasText(fields.lens) && { lens: fields.lens }),

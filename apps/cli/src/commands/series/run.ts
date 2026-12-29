@@ -11,11 +11,12 @@ import {
   sanitizePrompt,
   TIERS,
 } from "@howells/motif-sdk";
-import type { TaskOutput } from "@howells/motif-sdk";
+import type { ResolvedCost, TaskOutput } from "@howells/motif-sdk";
 import chalk from "chalk";
 import ora from "ora";
 
 import { loadConfig, loadHistory } from "../../utils/config";
+import { costFields, formatTotal } from "../../utils/cost";
 import {
   exitForErrorCode,
   exitIfNotRecorded,
@@ -66,16 +67,24 @@ import {
   splitRefTags,
 } from "./shared";
 
-/** The sum of the prices, or null when any is unknown. */
-function sumKnown(prices: readonly (number | null)[]): number | null {
-  let total = 0;
-  for (const price of prices) {
-    if (price === null) {
-      return null;
+/** Retain the breakdown if even one scene has no dollar amount. */
+function seriesCost(scenes: readonly ResolvedCost[]) {
+  const costs = { measured: 0, projected: 0, unknown: 0 };
+  for (const scene of scenes) {
+    if (scene.usd === null || scene.basis === "unknown") {
+      costs.unknown += 1;
+    } else {
+      costs[scene.basis] += scene.usd;
     }
-    total += price;
   }
-  return total;
+  const cost = costs.unknown > 0 ? null : costs.measured + costs.projected;
+  const costBasis =
+    cost === null
+      ? "unknown"
+      : scenes.some((scene) => scene.basis === "projected")
+        ? "projected"
+        : "measured";
+  return { cost, costBasis, costs };
 }
 
 export async function cmdRun(
@@ -219,8 +228,8 @@ export async function cmdRun(
     if ("error" in scenePlans) {
       exitTaskError(scenePlans.error, emitOpts.format, { task: "generate" });
     }
-    const estimatedCost = sumKnown(
-      scenePlans.plans.map((scenePlan) => scenePlan.cost.usd)
+    const estimate = seriesCost(
+      scenePlans.plans.map((scenePlan) => scenePlan.cost)
     );
 
     if (dryRun) {
@@ -228,9 +237,10 @@ export async function cmdRun(
         {
           command: "series-run",
           count,
-          costBasis: plan.cost.basis,
+          costBasis: estimate.costBasis,
+          costs: estimate.costs,
           dryRun: true,
-          estimatedCost,
+          estimatedCost: estimate.cost,
           ...identityFields(plan),
           provider: plan.provider,
           aspect,
@@ -265,7 +275,7 @@ export async function cmdRun(
         console.log(chalk.bold("\nDry run: series run\n"));
         console.log(`  Theme:  ${chalk.dim(sanitizedTheme)}`);
         console.log(`  Count:  ${count}`);
-        console.log(`  Cost:   ${chalk.yellow(formatCost(estimatedCost))}`);
+        console.log(`  Cost:   ${chalk.yellow(formatCost(estimate.cost))}`);
       }
       return;
     }
@@ -297,7 +307,7 @@ export async function cmdRun(
       width?: number;
     }[] = [];
     let anchorDataUrl: string | undefined;
-    let totalCost: number | null = 0;
+    const completed: ResolvedCost[] = [];
     let lastResult: TaskOutput | undefined;
     let failure: RecordingFailure | undefined;
     let notSaved: FailedFile[] = [];
@@ -323,6 +333,7 @@ export async function cmdRun(
         }
       );
       lastResult = result;
+      completed.push(result.cost);
       const [file] = result.files;
       if (!file) {
         spinner?.fail("Series run returned no images");
@@ -333,7 +344,7 @@ export async function cmdRun(
       const prompt = result.prompt ?? scene.full;
       const saved = await saveGeneratedImages([file], sceneOutputPath, {
         aspect,
-        costPerImage: result.cost.usd,
+        cost: result.cost,
         lens: creative?.lens,
         look: creative?.look,
         model: result.model,
@@ -353,10 +364,6 @@ export async function cmdRun(
       if (anchorDataUrl === undefined && canUseAnchorReference) {
         anchorDataUrl = await imageSource(image.path);
       }
-      totalCost =
-        totalCost === null || result.cost.usd === null
-          ? null
-          : totalCost + result.cost.usd;
       savedImages.push({
         height: image.height,
         path: image.path,
@@ -367,7 +374,7 @@ export async function cmdRun(
       const seriesFailure = await recordingFailure(async () => {
         await recordOutput(config.slug, {
           aspect,
-          cost: result.cost.usd,
+          ...costFields(result.cost),
           filename: basename(image.path),
           model: result.model,
           prompt,
@@ -387,13 +394,20 @@ export async function cmdRun(
     }
 
     spinner?.succeed("Generated series run");
+    const total = seriesCost(completed);
+    if (!isStructured(emitOpts.format)) {
+      const { measured, projected, unknown } = total.costs;
+      console.log(
+        `Cost: ${chalk.yellow(formatTotal(measured, unknown, projected))}`
+      );
+    }
 
     if (isStructured(emitOpts.format)) {
       emit(
         {
           aspect,
           command: "series-run",
-          cost: totalCost,
+          ...total,
           count,
           dryRun: false,
           images: savedImages,

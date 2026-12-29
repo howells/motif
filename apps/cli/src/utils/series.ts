@@ -22,6 +22,7 @@ import { basename, join, resolve, sep } from "node:path";
 import type { AspectRatio, Resolution } from "@howells/motif-sdk";
 
 import { atomicWrite, MOTIF_DIR } from "./config";
+import type { CostFields } from "./cost";
 import { validateEditPath, validateResourceId } from "./input";
 import { isRecord, readJsonFile, requiredFieldProblem } from "./stored-json";
 import { hasText } from "./text";
@@ -41,10 +42,8 @@ export interface SeriesRef {
   tag: string;
 }
 
-export interface SeriesOutput {
+export interface SeriesOutput extends CostFields {
   aspect: AspectRatio;
-  /** Cost of this generation */
-  cost: number | null;
   /** Local filename within the series outputs/ directory */
   filename: string;
   /** Full motif generation options */

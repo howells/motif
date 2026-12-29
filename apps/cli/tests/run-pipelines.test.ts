@@ -372,6 +372,9 @@ describe("series run", () => {
     expect(payload).toMatchObject({
       aspect: "1:1",
       command: "series-run",
+      cost: null,
+      costBasis: "unknown",
+      costs: { measured: 0, projected: 0, unknown: 2 },
       count: 2,
       resolution: "2K",
       series: "towers",

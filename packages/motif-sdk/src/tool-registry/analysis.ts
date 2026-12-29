@@ -5,12 +5,13 @@
 // module every consumer imports.
 
 import type { FalToolConfig } from "../tool-types";
+import { DOLLAR_TOOLS } from "./billing";
 
 export const ANALYSIS_TOOLS = {
   "moondream-caption": {
+    ...DOLLAR_TOOLS["moondream-caption"],
     category: "analysis",
     description: "Write a short, normal, or long caption for an image.",
-    endpoint: "fal-ai/moondream3-preview/caption",
     inputField: "image_url",
     inputKind: "image",
     name: "Moondream 3 Caption",
@@ -29,10 +30,10 @@ export const ANALYSIS_TOOLS = {
     task: "image captioning",
   },
   "moondream-detect": {
+    ...DOLLAR_TOOLS["moondream-detect"],
     category: "analysis",
     description:
       "Detect prompted objects and return their bounding boxes, with an optional preview.",
-    endpoint: "fal-ai/moondream3-preview/detect",
     inputField: "image_url",
     inputKind: "image",
     name: "Moondream 3 Detect",
@@ -51,10 +52,10 @@ export const ANALYSIS_TOOLS = {
     task: "object detection",
   },
   "moondream-point": {
+    ...DOLLAR_TOOLS["moondream-point"],
     category: "analysis",
     description:
       "Return point coordinates for every instance of a prompted subject.",
-    endpoint: "fal-ai/moondream3-preview/point",
     inputField: "image_url",
     inputKind: "image",
     name: "Moondream 3 Point",
@@ -73,9 +74,9 @@ export const ANALYSIS_TOOLS = {
     task: "object pointing",
   },
   "moondream-query": {
+    ...DOLLAR_TOOLS["moondream-query"],
     category: "analysis",
     description: "Answer a free-form question about an image, with reasoning.",
-    endpoint: "fal-ai/moondream3-preview/query",
     inputField: "image_url",
     inputKind: "image",
     name: "Moondream 3 Query",

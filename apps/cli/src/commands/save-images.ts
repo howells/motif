@@ -13,6 +13,7 @@ import type {
   AspectRatio,
   MotifClient,
   Resolution,
+  ResolvedCost,
   TaskFile,
 } from "@howells/motif-sdk";
 import chalk from "chalk";
@@ -47,8 +48,8 @@ export interface SavedImage {
 /** What history records about the run, plus save-time checks. */
 export interface SaveMeta {
   aspect: AspectRatio;
-  /** Per-image USD from the plan, or null when unknown. */
-  costPerImage: number | null;
+  /** The full request, including any returned files that fail to save. */
+  cost: ResolvedCost;
   editPaths?: string[];
   lens?: string;
   look?: string;
@@ -62,7 +63,6 @@ export interface SaveMeta {
 }
 
 export interface SaveResult {
-  cost: number | null;
   /**
    * Returned files that could not be written; present only when some failed.
    * The caller reports them after the result.
@@ -125,7 +125,10 @@ export async function saveGeneratedImages(
   const generations = written.map((file) =>
     newGeneration({
       aspect: meta.aspect,
-      cost: meta.costPerImage,
+      cost: {
+        ...meta.cost,
+        usd: meta.cost.usd === null ? null : meta.cost.usd / files.length,
+      },
       editedFrom,
       lens: meta.lens,
       look: meta.look,
@@ -140,16 +143,12 @@ export async function saveGeneratedImages(
   );
   const historyFailure = historyRecorded
     ? await recordingFailure(async () => {
-        await addGenerations(generations);
+        await addGenerations(generations, meta.cost);
       })
     : undefined;
 
-  // The run billed every returned file, saved or not.
-  const cost =
-    meta.costPerImage === null ? null : meta.costPerImage * files.length;
   const lastGen = generations.at(-1);
   return {
-    cost,
     ...(failed.length > 0 && { failed }),
     historyFailure,
     historyRecorded: historyRecorded && historyFailure === undefined,

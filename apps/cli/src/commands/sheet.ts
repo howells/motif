@@ -10,13 +10,13 @@
 import { existsSync } from "node:fs";
 import { basename, extname, resolve } from "node:path";
 
-import { formatCost } from "@howells/motif-sdk";
 import chalk from "chalk";
 import { Command } from "commander";
 import sharp from "sharp";
 
 import { loadHistory } from "../utils/config";
 import type { Generation } from "../utils/config";
+import { formatRunCost } from "../utils/cost";
 import {
   exitNoPrevious,
   handleError,
@@ -75,7 +75,9 @@ export function captionFor(
     match.shot,
     match.lens,
     match.mood,
-    match.cost === null ? "cost unknown" : formatCost(match.cost),
+    match.cost === null && match.costRate === undefined
+      ? "cost unknown"
+      : formatRunCost(match),
   ]
     .filter((part): part is string => hasText(part))
     .join(" · ");

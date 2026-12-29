@@ -17,6 +17,7 @@ import {
 import type { FalConnection, FalRequestInit } from "./fal-http";
 import {
   asString,
+  billableUnitsOf,
   endpointFromQueueUrl,
   isRecord,
   parseQueueSubmission,
@@ -46,12 +47,6 @@ export interface FalRequestResult {
   billableUnits?: number;
   data: Record<string, unknown>;
   requestId?: string;
-}
-
-function billableUnitsOf(headers: Headers): number | undefined {
-  const header = headers.get("x-fal-billable-units");
-  const units = header === null || header === "" ? Number.NaN : Number(header);
-  return Number.isFinite(units) ? units : undefined;
 }
 
 /** A billable POST: attempted once, because a repeat could bill twice. */
@@ -94,7 +89,7 @@ export async function runRequest(
 
   const parsed = await readJson(response.value, "run response");
   if (parsed.isErr()) {
-    // fal answered 200, so the run finished and was billed.
+    // fal answered 200, so the run finished and may have been billed.
     return err(
       new MotifError(
         `${parsed.error.message}; the run finished at fal and may have been billed`,
@@ -110,7 +105,9 @@ export async function runRequest(
     response.value.headers.get("x-fal-request-id") ??
     asString(record.request_id);
   return ok({
-    billableUnits: billableUnitsOf(response.value.headers),
+    billableUnits: billableUnitsOf(
+      response.value.headers.get("x-fal-billable-units")
+    ),
     data: record,
     requestId: requestId ?? undefined,
   });
@@ -168,7 +165,9 @@ export async function getJobResult(
     return err(parsed.error);
   }
   return ok({
-    billableUnits: billableUnitsOf(response.value.headers),
+    billableUnits: billableUnitsOf(
+      response.value.headers.get("x-fal-billable-units")
+    ),
     data: isRecord(parsed.value) ? parsed.value : {},
     requestId: job.requestId,
   });

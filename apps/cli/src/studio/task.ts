@@ -4,11 +4,7 @@
  * save, record and open that end a run.
  */
 
-import {
-  formatCost,
-  refusedOption,
-  tierChangesChoice,
-} from "@howells/motif-sdk";
+import { refusedOption, tierChangesChoice } from "@howells/motif-sdk";
 import type {
   MotifClient,
   TaskId,
@@ -19,7 +15,13 @@ import type {
 } from "@howells/motif-sdk";
 
 import type { GenerationFields, MotifConfig } from "../utils/config";
-import { addGeneration, newGeneration, taskPins } from "../utils/config";
+import {
+  addGeneration,
+  addGenerations,
+  newGeneration,
+  taskPins,
+} from "../utils/config";
+import { costFields, formatRunCost } from "../utils/cost";
 import { recordingFailure } from "../utils/errors";
 import type { RecordingFailure } from "../utils/errors";
 import { openImage } from "../utils/image";
@@ -53,11 +55,6 @@ export function acceptsResolution(
   return !(planned.isErr() && refusedOption(planned.error) === "resolution");
 }
 
-/** A USD figure for a person, or "cost unknown" when nobody knows it. */
-export function costLabel(usd: number | null): string {
-  return usd === null ? "cost unknown" : formatCost(usd);
-}
-
 /** The projected cost of a request, or the reason it cannot run. */
 export function planCost(
   client: MotifClient,
@@ -66,12 +63,13 @@ export function planCost(
 ): { cost: string } | { error: string } {
   const planned = client.plan(task, input, { dryRun: true });
   return planned.isOk()
-    ? { cost: costLabel(planned.value.cost.usd) }
+    ? { cost: formatRunCost(costFields(planned.value.cost)) }
     : { error: planned.error.message };
 }
 
 /** What a finished run shows on the done screen. */
 export interface RunResult {
+  cost: string;
   dims: string;
   historyFailure?: RecordingFailure;
   path: string;
@@ -94,18 +92,27 @@ export async function saveRun(
     failed: [failure],
     written: [file],
   } = await saveFiles(output.files, { paths: [outputPath] });
+  const cost = formatRunCost(costFields(output.cost));
   if (file === undefined) {
+    if (failure === undefined) {
+      throw new Error("The run returned no image.");
+    }
+    const problem = await recordingFailure(async () => {
+      await addGenerations([], output.cost);
+    });
+    const recovery =
+      failure.remoteUrl === undefined
+        ? ""
+        : ` Fetch it from ${failure.remoteUrl}.`;
     throw new Error(
-      failure === undefined
-        ? "The run returned no image."
-        : `The run finished and was billed, but ${failure.path} was not saved: ${failure.message}.${failure.remoteUrl === undefined ? "" : ` Fetch it from ${failure.remoteUrl}.`}`
+      `The run finished (${cost}), but ${failure.path} was not saved: ${failure.message}.${recovery}${problem === undefined ? "" : " The cost could not be recorded."}`
     );
   }
   const historyFailure = await recordingFailure(async () => {
     await addGeneration(
       newGeneration({
         ...record,
-        cost: output.cost.usd,
+        cost: output.cost,
         model: output.model,
         output: file.path,
       })
@@ -113,6 +120,7 @@ export async function saveRun(
   });
   openImage(file.path);
   return {
+    cost,
     dims:
       file.width === undefined || file.height === undefined
         ? "?"

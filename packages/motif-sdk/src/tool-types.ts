@@ -6,9 +6,8 @@
 export type FalToolInputKind = "image" | "images" | "video";
 
 /**
- * Machine-readable cost, so `--dry-run` can emit a number rather than the
- * prose in `pricing`. Required on every entry: a missing price is what makes
- * an agent unable to budget across a registry spanning $0.001 to $0.48.
+ * The endpoint's billing unit and rate. A dry run can price known quantities
+ * and expose the rate when billed compute time is still unknown.
  */
 export type FalToolPrice =
   | {
@@ -56,7 +55,9 @@ export type FalToolPrice =
       perMegapixel: number;
       upscale?: Readonly<Record<string, number>>;
     }
-  /** Per second of source video; per compute-second when the input is not a video. */
+  /** Per billable compute second. No media duration predicts this quantity. */
+  | { kind: "compute-second"; usd: number }
+  /** Per second of source video. */
   | { kind: "second"; usd: number }
   /**
    * Per second of output video, tiered by the output's shorter side:
@@ -96,6 +97,8 @@ export interface ScaleRange {
 }
 
 export interface FalToolConfig {
+  /** The pricing API lists this endpoint at USD 1 per billable unit. */
+  billedInDollars?: true;
   category:
     | "3d"
     | "analysis"

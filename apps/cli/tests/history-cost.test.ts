@@ -92,7 +92,96 @@ describe("unknown cost in history", () => {
 
 describe("rendering an unknown cost", () => {
   it("shows a total and the runs it could not price as two figures", () => {
-    expect(formatTotal(1.234, 0)).toBe("$1.23");
-    expect(formatTotal(1.234, 4)).toBe("$1.23 + 4 metered");
+    expect(formatTotal(0, 2)).toBe("2 metered");
+    expect(formatTotal(0, 0)).toBe("$0.00");
+    expect(formatTotal(0.00000011, 1, 0.03)).toBe(
+      "$0.00000011 + $0.03 estimated + 1 metered"
+    );
+    expect(formatTotal(1.234, 0)).toBe("$1.234");
+    expect(formatTotal(1.234, 4)).toBe("$1.234 + 4 metered");
+  });
+});
+
+describe("cost provenance in history", () => {
+  it("reads old flat zeros as unknown without altering the stored file or a measured zero", async () => {
+    const { addGenerations, loadHistory } = await import("../src/utils/config");
+    const old = { ...generation(0, "old"), model: "birefnet" };
+    const yesterday = {
+      ...old,
+      id: "previous",
+      timestamp: "2020-01-02T12:00:00.000Z",
+      model: "sam2-auto",
+    };
+    await addGenerations([
+      old,
+      yesterday,
+      { ...old, id: "free", costBasis: "measured" },
+      { ...old, id: "pose", model: "dwpose" },
+      generation(0, "other"),
+      { ...old, id: "preserved", cost: 0.004 },
+    ]);
+    const original = readFileSync(historyPath(), "utf-8");
+    const view = await loadHistory();
+    expect(view.generations.map((item) => item.cost)).toStrictEqual([
+      null,
+      null,
+      0,
+      0,
+      0,
+      0.004,
+    ]);
+    expect(view.totalCost.unknown).toStrictEqual({
+      allTime: 2,
+      session: 1,
+      today: 1,
+    });
+    expect(readFileSync(historyPath(), "utf-8")).toBe(original);
+    await addGenerations([generation(0.0000001, "new")]);
+    expect(readStoredHistory()).toHaveProperty("generations.0", old);
+    expect(readStoredHistory()).toHaveProperty("generations.1", yesterday);
+  });
+
+  it("keeps the unknown count when an old zero leaves the last 100 entries", async () => {
+    const { addGenerations, loadHistory } = await import("../src/utils/config");
+    await addGenerations([
+      { ...generation(0, "old"), model: "birefnet" },
+      {
+        ...generation(0, "previous"),
+        model: "sam2-auto",
+        timestamp: "2020-01-02T12:00:00.000Z",
+      },
+      generation(0.004, "preserved"),
+      generation(0.0000001, "new"),
+    ]);
+    const beforeCap = await loadHistory();
+    expect(beforeCap.totalCost.unknown.allTime).toBe(2);
+    await addGenerations(
+      Array.from({ length: 100 }, (_, i) => generation(0, String(i)))
+    );
+    const afterCap = await loadHistory();
+    expect(afterCap.totalCost.unknown).toStrictEqual(
+      beforeCap.totalCost.unknown
+    );
+    expect(afterCap.totalCost.allTime).toBeCloseTo(0.0040001, 12);
+  });
+
+  it("counts multi-image requests once and keeps projections out of measured spend", async () => {
+    const { addGenerations, loadHistory } = await import("../src/utils/config");
+    await addGenerations([generation(null, "one"), generation(null, "two")], {
+      basis: "unknown",
+      usd: null,
+    });
+    await addGenerations([
+      { ...generation(0.01, "estimate"), costBasis: "projected" },
+      { ...generation(0.00000011, "measured"), costBasis: "measured" },
+    ]);
+    const { totalCost } = await loadHistory();
+    expect(totalCost.unknown.allTime).toBe(1);
+    expect(totalCost.allTime).toBe(0.00000011);
+    expect(totalCost.projected).toStrictEqual({
+      allTime: 0.01,
+      session: 0.01,
+      today: 0.01,
+    });
   });
 });

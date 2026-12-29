@@ -1,17 +1,66 @@
-/**
- * Rendering spend for a human.
- *
- * Per-run figures use the SDK's `formatCost`, which prints "metered" where a
- * cost is unknown. Totals follow the same rule one level up: a sum that
- * silently drops metered runs reads as the whole bill, so it is printed
- * alongside a count of what it could not include.
- */
+import { formatCost } from "@howells/motif-sdk";
+import type { ResolvedCost } from "@howells/motif-sdk";
 
-/**
- * A running total and the runs it could not price, e.g. `$1.23 + 4 metered`.
- * With nothing unknown it is just the figure.
- */
-export function formatTotal(known: number, unknown: number): string {
-  const total = `$${known.toFixed(2)}`;
-  return unknown === 0 ? total : `${total} + ${unknown} metered`;
+import type { TotalCost } from "./config";
+
+/** A stored entry can predate cost provenance. Every new result includes it. */
+export interface CostFields {
+  cost: number | null;
+  costBasis?: ResolvedCost["basis"];
+  costRate?: ResolvedCost["rate"];
+  billableUnits?: number;
+}
+
+export function costFields({ basis, billableUnits, rate, usd }: ResolvedCost) {
+  return {
+    cost: usd,
+    costBasis: basis,
+    ...(rate !== undefined && { costRate: rate }),
+    ...(billableUnits !== undefined && { billableUnits }),
+  };
+}
+
+export function formatRunCost({
+  cost,
+  costBasis,
+  costRate,
+}: CostFields): string {
+  if (cost === null && costRate !== undefined) {
+    return `metered ($${costRate.usd}/${costRate.kind})`;
+  }
+  const amount = formatCost(
+    cost,
+    costBasis === "projected" ? "quote" : "amount"
+  );
+  return costBasis === "projected" ? `${amount} estimated` : amount;
+}
+
+/** Keep projections and unpriced calls visible alongside recorded spend. */
+export function formatTotal(
+  known: number,
+  unknown: number,
+  projected = 0
+): string {
+  const parts = [];
+  if (known > 0 || (unknown === 0 && projected === 0)) {
+    parts.push(formatCost(known, "total"));
+  }
+  if (projected > 0) {
+    parts.push(`${formatCost(projected, "total")} estimated`);
+  }
+  if (unknown > 0) {
+    parts.push(`${unknown} metered`);
+  }
+  return parts.join(" + ");
+}
+
+export function formatWindow(
+  totals: TotalCost,
+  window: "session" | "today" | "allTime"
+): string {
+  return formatTotal(
+    totals[window],
+    totals.unknown[window],
+    totals.projected?.[window]
+  );
 }

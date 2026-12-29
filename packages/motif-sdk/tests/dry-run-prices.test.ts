@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createMotif } from "../src/index";
+import { createMotif, TASKS } from "../src/index";
 import type { TaskId, TaskInput } from "../src/index";
 import { measuredToolCost } from "../src/tool-cost";
 import { FAL_TOOLS } from "../src/tools";
@@ -186,15 +186,54 @@ describe("dry-run prices", () => {
     );
   });
 
-  it("prices a free endpoint as $0, projected and measured", () => {
-    expect(planned("cutout", { image: IMAGE }).cost).toStrictEqual({
-      basis: "projected",
-      usd: 0,
-    });
-    expect(measuredToolCost(FAL_TOOLS.birefnet.price, [])).toStrictEqual({
-      basis: "measured",
-      usd: 0,
-    });
+  it("quotes all compute rates without projecting time from media or a request", () => {
+    const prices = new Map(
+      Object.entries({
+        birefnet: 0.000575,
+        rembg: 0.000575,
+        "marigold-depth": 0.000575,
+        "midas-depth": 0.000575,
+        "depth-anything": 0.00125,
+        hed: 0.00125,
+        lineart: 0.00125,
+        "midas-preprocessor": 0.00125,
+        mlsd: 0.00125,
+        pidi: 0.00125,
+        "sam-preprocessor": 0.00125,
+        scribble: 0.00125,
+        teed: 0.00125,
+        "zoe-depth": 0.00125,
+        "sam2-auto": 0.001111111,
+        dwpose: 0.0006,
+      })
+    );
+    const checked: string[] = [];
+    for (const task of ["cutout", "map", "segment"] as const) {
+      for (const entry of TASKS[task].models) {
+        const { model } = entry;
+        const usd = prices.get(model);
+        if (usd === undefined) {
+          continue;
+        }
+        const rate = { kind: "compute-second", usd };
+        const tool = FAL_TOOLS[model];
+        expect(tool.price).toStrictEqual(rate);
+        expect(tool.pricing).toBe(`$${rate.usd}/compute-second`);
+        const plan = planned(task, {
+          image: IMAGE,
+          mode: "mode" in entry ? entry.mode : undefined,
+          model,
+          sourceSize: ONE_MEGAPIXEL,
+          sourceVideo: { seconds: 12 },
+        });
+        expect(plan.cost).toStrictEqual({ basis: "unknown", rate, usd: null });
+        expect(
+          measuredToolCost(tool.price, [ONE_MEGAPIXEL], { duration: 5 })
+        ).toStrictEqual(plan.cost);
+        checked.push(model);
+      }
+    }
+    expect(checked.toSorted()).toStrictEqual([...prices.keys()].toSorted());
   });
 
   it("prices SAM 3 video per started 16 frames", () => {

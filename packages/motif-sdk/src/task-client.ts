@@ -46,7 +46,7 @@ import { planTask } from "./task-plan";
 import type { PlanContext } from "./task-plan";
 import { INVALID_OPTION } from "./task-plan-shared";
 import type { TaskId, Tier } from "./tasks";
-import { measuredToolCost, reportedCost } from "./tool-cost";
+import { measuredToolCost, reportedUsd } from "./tool-cost";
 import type { OutputDimensions, ResolvedCost, SourceVideo } from "./tool-cost";
 import { FAL_TOOLS, isFalToolId } from "./tools";
 import type {
@@ -55,6 +55,7 @@ import type {
   FalFetch,
   ImageOutputFormat,
   JobStatus,
+  ModelConfig,
   Resolution,
 } from "./types";
 
@@ -379,8 +380,38 @@ function outputDimensions(
   });
 }
 
+/** Prefer the reported USD amount, then the endpoint's own units or actual output. */
+function finishedCost(
+  plan: TaskPlan,
+  { billableUnits, data }: FalRequestResult,
+  model: Pick<ModelConfig, "billedInDollars" | "price"> | undefined,
+  keys: readonly string[]
+): ResolvedCost {
+  const reported = reportedUsd(data.usage);
+  if (reported !== undefined) {
+    return { basis: "measured", usd: reported };
+  }
+  if (billableUnits !== undefined && model?.billedInDollars === true) {
+    return { basis: "measured", usd: billableUnits };
+  }
+  const price = model?.price;
+  if (price === undefined) {
+    return plan.cost;
+  }
+  const measured = measuredToolCost(
+    price,
+    outputDimensions(data, keys),
+    plan.body,
+    billableUnits
+  );
+  // A stored plan may predate compute pricing and say the call is free.
+  return measured.usd === null && price.kind !== "compute-second"
+    ? plan.cost
+    : measured;
+}
+
 function falOutput(plan: TaskPlan, result: FalRequestResult): TaskOutput {
-  const { billableUnits, data, requestId } = result;
+  const { data, requestId } = result;
   const keys = outputKeysFor(plan.model, plan.body);
   const urls = collectUrls(data, keys);
   const declared = isFalToolId(plan.model) ? FAL_TOOLS[plan.model] : undefined;
@@ -401,24 +432,9 @@ function falOutput(plan: TaskPlan, result: FalRequestResult): TaskOutput {
     Object.entries(data).filter(([key]) => !fileKeys.has(key))
   );
 
-  const price = declared?.price ?? MODELS[plan.model]?.price;
-  const measured =
-    price === undefined
-      ? undefined
-      : measuredToolCost(price, outputDimensions(data, keys), plan.body);
-  // What fal says it charged beats any rate. A rate the output can't measure,
-  // such as per second or per token, keeps the plan's projection rather than
-  // dropping to unknown.
-  const cost =
-    reportedCost(data) ??
-    (billableUnits !== undefined && MODELS[plan.model]?.billedInDollars === true
-      ? { basis: "measured" as const, usd: billableUnits }
-      : undefined) ??
-    (measured === undefined || measured.usd === null ? plan.cost : measured);
-
   return {
     chosenBy: plan.chosenBy,
-    cost,
+    cost: finishedCost(plan, result, declared ?? MODELS[plan.model], keys),
     data: rest,
     endpoint: plan.endpoint,
     files,

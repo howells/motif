@@ -75,7 +75,7 @@ Pick the command by task. The last column is the same advice `motif --describe t
 
 3. **Let Motif choose the Model.** Use `--tier` to trade cost for quality. Name a Model with `-m` only when a job needs that one, taking the id from that Task's `models` in `motif --describe tasks --format json` (best-ranked first); prices are in the [cost reference](docs/costs.md). Model-only request fields go through `--param key=value`, which needs `-m`.
 
-4. **Treat `cost: null` as unknown, not free.** `costBasis: "unknown"` means the price depends on what the call returns (tokens, megapixels, seconds, layers).
+4. **Keep unpriced requests in your budget.** `cost: null` means the amount is unknown, even after a run. `costRate` gives USD per compute second on metered compute tools. Use only `billableUnits` from the completed response to price compute time. Keep `projected` estimates separate from `measured` amounts. See [costs](docs/costs.md).
 
 **NEVER do these things:**
 

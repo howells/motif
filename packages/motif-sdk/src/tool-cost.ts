@@ -1,20 +1,7 @@
 /**
- * What a tool run costs, before it happens and after.
- *
- * The registry's `price` is a rate, not a total. Turning a rate into a figure
- * needs something only one of the two moments has:
- *
- *   - Before the call, a `call` price is the whole answer and nothing else is.
- *     A per-megapixel rate depends on an output that does not exist yet.
- *   - After the call, the output exists and has been measured, so a
- *     per-megapixel rate resolves exactly. Most of the restoration suite is
- *     priced this way, which means most of what looked unknowable at dry-run
- *     time is knowable by the time it reaches history.
- *
- * Both functions return `null` rather than `0` where the figure is genuinely
- * unavailable. Zero is a claim that something was free, and every price defect
- * found in this registry has been a confident wrong number rather than an
- * absent one.
+ * A plan uses published rates and known request quantities. A completed
+ * run can also use reported prices, billable usage or measured output.
+ * Keep missing amounts null so that zero always means a known zero.
  */
 
 import { isPlainRecord } from "./fal-parse";
@@ -47,14 +34,28 @@ export interface ResolvedCost {
   /** USD, or null when the rate cannot be resolved against what we know. */
   usd: number | null;
   /**
-   * Whether `usd` was measured from real output or projected from the rate
-   * alone. Callers that display a figure should say which; an estimate and a
-   * bill are not the same claim.
+   * Measured amounts use a reported cost, billed units or observed output.
+   * They can reflect list prices before account discounts. Projections use
+   * the request alone. Keep these separate in spending reports.
    */
   basis: "measured" | "projected" | "unknown";
+  /** USD per compute second, even when fal did not report how many it billed. */
+  rate?: Extract<FalToolPrice, { kind: "compute-second" }>;
+  /** Actual quantity from fal, when the charge was calculated using the rate. */
+  billableUnits?: number;
 }
 
 const UNKNOWN: ResolvedCost = { basis: "unknown", usd: null };
+
+/** Media length, queue timings and local elapsed time are never billing units. */
+export function computeCost(
+  rate: NonNullable<ResolvedCost["rate"]>,
+  billableUnits?: number
+): ResolvedCost {
+  return billableUnits === undefined
+    ? { ...UNKNOWN, rate }
+    : { basis: "measured", billableUnits, rate, usd: rate.usd * billableUnits };
+}
 
 /** Total megapixels across every measured output. Null if none carry dimensions. */
 function totalMegapixels(outputs: readonly OutputDimensions[]): number | null {
@@ -233,9 +234,9 @@ function resolvedCost(
  * A flat per-call price is the whole answer. A per-megapixel rate projects only
  * from `outputs` whose size is already known, such as a source the tool
  * returns at its own size or scales by a known factor; guessing a size is how
- * a dry run comes to promise a number the invoice contradicts. Per-second and
- * per-frame rates project from the source video's header, and a token rate
- * from the estimates its registry entry records.
+ * a dry run comes to promise a number the invoice contradicts. Media duration and
+ * frame rates project from the source video's header, and a token rate
+ * from the estimates its registry entry records. Compute time is never projected.
  */
 export function projectedToolCost(
   price: FalToolPrice,
@@ -265,6 +266,9 @@ export function projectedToolCost(
     }
     case "maps": {
       return resolvedCost(mapsPrice(price, outputs, body), "projected");
+    }
+    case "compute-second": {
+      return computeCost(price);
     }
     case "second": {
       return resolvedCost(
@@ -309,19 +313,23 @@ export function projectedToolCost(
 /**
  * The figure to record after a run, from the rate and the output it produced.
  *
- * A per-megapixel rate becomes exact here, because the files have been written
- * and measured. Per-second, per-frame and per-token rates need a duration, a
- * frame count or a token count the output doesn't carry, and metered endpoints
- * publish no rate at all, so all of them stay unknown.
+ * Dimensions can resolve a megapixel rate. Compute seconds come only from
+ * fal's billing header. An output's pixels cannot supply token counts or
+ * media duration. Those keep the plan's estimate when one was available.
  */
 export function measuredToolCost(
   price: FalToolPrice,
   outputs: readonly OutputDimensions[],
-  body: Readonly<Record<string, unknown>> = {}
+  body: Readonly<Record<string, unknown>> = {},
+  billableUnits?: number
 ): ResolvedCost {
   switch (price.kind) {
     case "call": {
-      return { basis: "measured", usd: callPrice(price, body) };
+      // The request alone still gives only a projection after the run.
+      return { basis: "projected", usd: callPrice(price, body) };
+    }
+    case "compute-second": {
+      return computeCost(price, billableUnits);
     }
     case "megapixel": {
       const megapixels = totalMegapixels(outputs);
@@ -358,27 +366,38 @@ export function measuredToolCost(
   return UNKNOWN;
 }
 
-/**
- * The charge fal states in the response itself, as `usage.cost` in USD. Only
- * token-billed endpoints send one; undefined for the rest.
- */
-export function reportedCost(
-  result: Readonly<Record<string, unknown>>
-): ResolvedCost | undefined {
-  const { usage } = result;
+/** Use the reported USD amount, even zero, before calculating from a rate. */
+export function reportedUsd(usage: unknown): number | undefined {
   return isPlainRecord(usage) &&
     typeof usage.cost === "number" &&
-    Number.isFinite(usage.cost)
-    ? { basis: "measured", usd: usage.cost }
+    Number.isFinite(usage.cost) &&
+    usage.cost >= 0 &&
+    (usage.currency === undefined || usage.currency === "USD")
+    ? usage.cost
     : undefined;
 }
 
-/**
- * Render a cost for a human. `null` never becomes "$0.000" - it says what it
- * means, which is that nobody knows.
- */
-export function formatCost(usd: number | null): string {
-  return usd === null ? "metered" : `$${usd.toFixed(3)}`;
+/** Keep ordinary quotes compact and preserve fractional charges in reports. */
+export function formatCost(
+  usd: number | null,
+  style: "quote" | "amount" | "total" = "quote"
+): string {
+  if (usd === null) {
+    return "metered";
+  }
+  if (style === "quote" && usd >= 0.001) {
+    return `$${usd.toFixed(3)}`;
+  }
+  // Keep fractional units of even the nine-decimal rates. Never round a
+  // positive amount to zero, or carry display rounding back into the ledger.
+  if (usd > 0 && usd < 1e-12) {
+    return `$${usd}`;
+  }
+  return `$${usd.toLocaleString("en-US", {
+    maximumFractionDigits: 12,
+    minimumFractionDigits: style === "total" ? 2 : 3,
+    useGrouping: false,
+  })}`;
 }
 
 /**

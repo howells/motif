@@ -516,7 +516,7 @@ export function EditScreen({
             {planned === null && <Text dimColor>Checking cost...</Text>}
             {planned !== null && "cost" in planned && (
               <Text>
-                Estimated cost: <Text color="yellow">{planned.cost}</Text>
+                Cost: <Text color="yellow">{planned.cost}</Text>
               </Text>
             )}
             {planned !== null && "error" in planned && (
@@ -551,7 +551,7 @@ export function EditScreen({
               Saved: <Text color="cyan">{result.path}</Text>
             </Text>
             <Text dimColor>
-              {result.dims} · {result.size}
+              {result.dims} · {result.size} · {result.cost}
             </Text>
             {result.historyFailure !== undefined && (
               <Text color="yellow">

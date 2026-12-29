@@ -16,7 +16,7 @@
 
 import { resolve } from "node:path";
 
-import { formatCost, MotifError, runsQueued } from "@howells/motif-sdk";
+import { MotifError, runsQueued } from "@howells/motif-sdk";
 import type {
   AspectRatio,
   MotifClient,
@@ -34,11 +34,13 @@ import { submitAsyncRun } from "../utils/async-submit";
 import type { Generation, MotifConfig } from "../utils/config";
 import {
   addGeneration,
+  addGenerations,
   loadHistory,
   getLastGeneration,
   historyPrompt,
   newGeneration,
 } from "../utils/config";
+import { costFields, formatRunCost } from "../utils/cost";
 import {
   exitIfNotRecorded,
   exitIfNotSaved,
@@ -309,7 +311,9 @@ function printDryRun(
     `  Source: ${chalk.dim(source?.path ?? "none, from the prompt")}`
   );
   console.log(`  Output: ${chalk.dim(output ?? "none, data only")}`);
-  console.log(`  Cost:   ${chalk.yellow(formatCost(plan.cost.usd))}`);
+  console.log(
+    `  Cost:   ${chalk.yellow(formatRunCost(costFields(plan.cost)))}`
+  );
 }
 
 function startProgress(
@@ -346,7 +350,10 @@ function withoutKeys(
   reserved: Record<string, unknown>
 ): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(data).filter(([key]) => !(key in reserved))
+    Object.entries(data).filter(
+      ([key]) =>
+        !(key in reserved) && key !== "billableUnits" && key !== "costRate"
+    )
   );
 }
 
@@ -359,7 +366,7 @@ export function generationRecord(
 ): Generation {
   return newGeneration({
     aspect: source?.aspect ?? "1:1",
-    cost: output.cost.usd,
+    cost: output.cost,
     editedFrom: source === undefined ? undefined : resolve(source.path),
     model: output.model,
     output: primary.path,
@@ -378,6 +385,10 @@ async function recordRun(
   primary: WrittenFile | undefined
 ): Promise<void> {
   if (!primary) {
+    // A failed download does not undo the run. Data-only commands keep no history.
+    if (spec.writesFiles) {
+      await addGenerations([], output.cost);
+    }
     return;
   }
   await addGeneration(generationRecord(spec, output, source, primary));
@@ -530,6 +541,9 @@ export async function finishTaskRun(
         : saved;
     spinner?.succeed(`${spec.verb} complete`);
     if (withChrome) {
+      console.log(
+        `Cost: ${chalk.yellow(formatRunCost(costFields(output.cost)))}`
+      );
       for (const file of written) {
         console.log(savedLine(file));
       }

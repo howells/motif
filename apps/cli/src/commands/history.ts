@@ -3,11 +3,10 @@
  * Supports NDJSON streaming for large histories.
  */
 
-import { formatCost } from "@howells/motif-sdk";
 import chalk from "chalk";
 
 import { loadHistory } from "../utils/config";
-import { formatTotal } from "../utils/cost";
+import { formatRunCost, formatWindow } from "../utils/cost";
 import { emit, emitStream, isStructured, maskFields } from "../utils/output";
 import type { EmitOptions } from "../utils/output";
 
@@ -59,14 +58,13 @@ export async function runHistory(
   // Human format
   if (page.length === 0) {
     console.log(chalk.yellow("No generations found."));
-    return;
+  } else {
+    console.log(
+      chalk.bold(
+        `\nGeneration history (${offset + 1}-${offset + page.length} of ${total}):\n`
+      )
+    );
   }
-
-  console.log(
-    chalk.bold(
-      `\nGeneration history (${offset + 1}-${offset + page.length} of ${total}):\n`
-    )
-  );
 
   for (const gen of page) {
     const date = new Date(gen.timestamp).toLocaleString();
@@ -74,7 +72,7 @@ export async function runHistory(
       `  ${chalk.dim(gen.id.slice(0, 8))} ${chalk.cyan(gen.prompt.slice(0, 50))}${gen.prompt.length > 50 ? "..." : ""}`
     );
     console.log(
-      `    ${gen.aspect} | ${formatCost(gen.cost)} | ${chalk.dim(date)}`
+      `    ${gen.aspect} | ${formatRunCost(gen)} | ${chalk.dim(date)}`
     );
     console.log(`    ${chalk.dim(gen.output)}`);
     console.log();
@@ -83,7 +81,7 @@ export async function runHistory(
   const totals = history.totalCost;
   console.log(
     chalk.dim(
-      `Session: ${formatTotal(totals.session, totals.unknown.session)} | Today: ${formatTotal(totals.today, totals.unknown.today)} | All time: ${formatTotal(totals.allTime, totals.unknown.allTime)}`
+      `Session: ${formatWindow(totals, "session")} | Today: ${formatWindow(totals, "today")} | All time: ${formatWindow(totals, "allTime")}`
     )
   );
 

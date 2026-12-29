@@ -2,8 +2,8 @@ import { Box, Text, useInput } from "ink";
 import { useState } from "react";
 
 import type { History } from "../../utils/config";
+import { formatRunCost } from "../../utils/cost";
 import { openImage } from "../../utils/image";
-import { costLabel } from "../task";
 
 interface GalleryScreenProps {
   history: History;
@@ -105,7 +105,7 @@ export function GalleryScreen({ history, onBack }: GalleryScreenProps) {
               </Text>
             </Box>
             <Box width={18}>
-              <Text dimColor>{costLabel(gen.cost)}</Text>
+              <Text dimColor>{formatRunCost(gen)}</Text>
             </Box>
             <Text dimColor>{timeStr}</Text>
           </Box>

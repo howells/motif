@@ -41,7 +41,9 @@ export function dryRun(
     const base = example.args.replace(/^motif /u, "");
     const pick = example.pick;
     const fields =
-      hasFields && pick === undefined ? " --fields cost,costBasis,output" : "";
+      hasFields && pick === undefined
+        ? " --fields cost,costBasis,costRate,output"
+        : "";
     const command =
       pick === undefined
         ? `motif ${base} --dry-run${fields}`
@@ -70,6 +72,7 @@ export function dryRun(
           : "omitted";
     return {
       command,
+      hasRate: "costRate" in shown,
       output: JSON.stringify(shown, null, 2),
       outputKind,
       unknownCost,

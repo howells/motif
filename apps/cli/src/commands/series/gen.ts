@@ -13,6 +13,7 @@ import chalk from "chalk";
 import ora from "ora";
 
 import { loadConfig, loadHistory } from "../../utils/config";
+import { costFields, formatRunCost } from "../../utils/cost";
 import {
   exitForErrorCode,
   exitIfNotRecorded,
@@ -214,7 +215,7 @@ export async function cmdGenerate(
       console.log(chalk.bold(`\nSeries: ${config.name}`));
       console.log(`Refs: ${refPaths.length}`);
       console.log(`Prompt: ${chalk.dim(fullPrompt.slice(0, 100))}...`);
-      console.log(`Cost: ${chalk.yellow(formatCost(cost))}`);
+      console.log(`Estimated cost: ${chalk.yellow(formatCost(cost))}`);
     }
 
     const spinner = isStructured(emitOpts.format)
@@ -237,10 +238,7 @@ export async function cmdGenerate(
 
     const saved = await saveGeneratedImages(result.files, outputPath, {
       aspect,
-      costPerImage:
-        result.cost.usd === null || result.files.length === 0
-          ? null
-          : result.cost.usd / result.files.length,
+      cost: result.cost,
       lens: creative?.lens,
       look: creative?.look,
       model: result.model,
@@ -250,6 +248,9 @@ export async function cmdGenerate(
       shot: creative?.shot,
     });
     if (!isStructured(emitOpts.format)) {
+      console.log(
+        `Cost: ${chalk.yellow(formatRunCost(costFields(result.cost)))}`
+      );
       for (const image of saved.images) {
         console.log(savedLine(image));
       }
@@ -259,7 +260,7 @@ export async function cmdGenerate(
     const seriesFailure = await recordingFailure(async () => {
       await recordOutput(slug, {
         aspect,
-        cost: result.cost.usd,
+        ...costFields(result.cost),
         filename: basename(saved.images[0]?.path ?? outputFilename),
         model: result.model,
         prompt: result.prompt ?? fullPrompt,
@@ -287,7 +288,7 @@ export async function cmdGenerate(
             size,
             width,
           })),
-          cost: result.cost.usd,
+          ...costFields(result.cost),
           ...(creativeResult && {
             creative: creativeResult.creative,
           }),

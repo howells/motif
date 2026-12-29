@@ -1,16 +1,18 @@
 # Cost reference
 
-What each Model costs, by Task, for when you override the choice with `-m`. Part of the [CLI agent guide](../AGENTS.md). For the price of one call, run it with `--dry-run` and read `cost` and `costBasis`. Prices move with fal, so dry-run the call with `-m` before relying on this page.
+Use `--dry-run --fields model,cost,costBasis,costRate` for the chosen Model. Motif uses the rates in the installed SDK. A dry run makes no network request. See the [CLI agent guide](../AGENTS.md).
 
 ## Reading a cost
 
 | `costBasis` | Means |
 | --- | --- |
-| `projected` | A price worked out before the call from a flat or per-megapixel rate |
-| `measured` | Worked out after the call from what came back (output size, provider metadata) |
-| `unknown` | `cost` is `null`: compute seconds, a layer count, or a rate fal doesn't define. Not free |
+| `projected` | An estimate from the request, even when it is retained after the run |
+| `measured` | A USD amount reported by fal or calculated from actual billed units or output dimensions |
+| `unknown` | `cost` is `null`. Keep the run in the count of unpriced requests |
 
-An agent that sums `cost ?? 0` across a plan will under-budget. Video costs 5 to 10 times an image.
+A reported USD amount takes precedence, including an explicit zero. For models billed by compute time, `costRate` gives USD per compute second. Motif multiplies that rate by `billableUnits` only when fal returns the quantity in the finished response. For example, 0.25 compute seconds at $0.000575 costs $0.00014375. If usage is missing the total stays unknown. Clip length, queue time and elapsed time cannot supply compute seconds.
+
+The compute rates below were checked against [fal's pricing API](https://fal.ai/docs/documentation/model-apis/pricing) on 29 December 2026. The [response header](https://fal.ai/docs/documentation/model-apis/common-parameters) uses each endpoint's own units. Only a model priced at $1 per unit reports dollar amounts directly in that header. A measured amount can be a list price. For example, [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/api) reports `usage.cost` before account discounts. Use fal's billing records for the final invoice.
 
 ## generate and vary
 
@@ -22,7 +24,7 @@ An agent that sums `cost ?? 0` across a plan will under-budget. Video costs 5 to
 | `mai-image-2.7` | balanced | Metered | 5 references, 1K/2K, transparency. ~$0.08 (1K) or ~$0.14 (2K) square; an edit keeps the source's size, ~$0.045 at 1024x1024 |
 | `muse-image-2` | fast | $0.01 | 10 references. Any aspect from 1:4 to 4:1 at about 2.4 MP |
 
-All five generate and edit. `null` for a metered Model means the total bill is unknown before the call; the finished run records what fal charged. Bigger sizes, more references and `quality=max` cost more.
+All five generate and edit. A metered Model can still have an unknown total after a run if fal omits the charge. Bigger sizes, more references and `quality=max` cost more.
 
 ## animate
 
@@ -35,8 +37,8 @@ All five generate and edit. `null` for a metered Model means the total bill is u
 
 | Model | Tier or mode | Price |
 | --- | --- | --- |
-| `sunburst` | balanced | About $0.08 to $0.12; the finished run records what fal charged |
-| `sunburst2.5` | quality | Metered; the finished run records what fal charged |
+| `sunburst` | balanced | About $0.08 to $0.12; the finished run records a charge when available |
+| `sunburst2.5` | quality | Metered; the finished run records a charge when available |
 | `muse-image-2` | fast | $0.01, at about 2.4 megapixels |
 | `finegrain-eraser` | by name | $0.27; $0.18 express, $0.36 premium |
 | `object-removal` | by name | $0.024. Can leave shadows and smears |
@@ -51,9 +53,9 @@ All five generate and edit. `null` for a metered Model means the total bill is u
 | Model | Tier | Price |
 | --- | --- | --- |
 | `bria-rmbg` | quality | $0.018; $0.03 with a prompt naming what to keep or drop |
-| `birefnet` | balanced | $0 (fal lists $0/compute-second) |
+| `birefnet` | balanced | $0.000575/compute-second |
 | `ben-v2` | balanced | $0.025/MP |
-| `rembg` | fast | $0 (fal lists $0/compute-second) |
+| `rembg` | fast | $0.000575/compute-second |
 | `bria-video-rmbg-v3` | video | $0.05/sec, queued |
 | `bria-video-rmbg` | video | $0.14/sec, queued |
 
@@ -120,7 +122,7 @@ Topaz bills per 24 output megapixels, so a 4x upscale of a 2MP source (32MP out)
 | `sam3-image` | balanced | $0.005 |
 | `sam3-1-video` | quality, video | $0.01 per 16 frames. Queued |
 | `sam3-video` | balanced, video | $0.005 per 16 frames. Queued |
-| `sam2-auto` | `--auto` | $0 (fal lists $0/compute-second). Queued |
+| `sam2-auto` | `--auto` | $0.001111111/compute-second. Queued |
 | `sam3-image-rle`, `sam3-video-rle` | `--rle` | $0.005 a request, or per 16 frames of video |
 
 ## ask
@@ -148,7 +150,7 @@ Topaz bills per 24 output megapixels, so a 4x upscale of a 2MP source (32MP out)
 
 ## map
 
-Every map Model costs $0, fal's listed $0/compute-second, except `dwpose` (`--pose`): fal bills it at $0.0006 per compute second, and compute time isn't known until the call ends, so its `cost` is `null`.
+All map Models are metered by compute time. `marigold-depth` and `midas-depth` cost $0.000575 per compute second. [DWPose](https://fal.ai/models/fal-ai/dwpose/api) costs $0.0006 per compute second. Each other map Model below costs $0.00125 per compute second.
 
 | Mode          | quality          | balanced             | fast          |
 | ------------- | ---------------- | -------------------- | ------------- |

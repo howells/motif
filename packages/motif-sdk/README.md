@@ -52,13 +52,19 @@ Both Sunbursts take up to 16 References, make 0.5K to 4K, and run at `quality: "
 
 A plan carries `size`, the exact `{ width, height }` requested (null when the Model decides the pixels), and `modelProfile(id).sizing` says what each resolution tier means for that Model: tiers are not pixel counts. With no `outputFormat`, every Model that takes a format returns PNG (in the spelling its endpoint uses); a Model with no format setting is left alone, and `params.output_format` replaces the default. Asking for a format or markup limits the choice to Models that support it. The direct provider image layer described below has its own adapter capabilities and chooses no Model.
 
-Every image Model but Muse Image 2 is token-billed, so its plan reports `cost: { usd: null, basis: "unknown" }`; a published representative price is not an exact total. When fal reports the charge, the output carries it as `measured`.
+Except for Muse Image 2, the generation Models use token billing. Their plans report `cost: { usd: null, basis: "unknown" }`. When fal reports a USD amount, the output carries it as `measured`.
+
+Compute-priced tools carry the rate even when fal omits usage. For example, `cutout` with BirefNet plans `{ basis: "unknown", usd: null, rate: { kind: "compute-second", usd: 0.000575 } }`. A reported USD amount takes precedence, including zero. Otherwise the finished response's [billable units](https://fal.ai/docs/documentation/model-apis/common-parameters) can supply `cost.billableUnits`. At 0.25 compute seconds the measured amount is $0.00014375. Without usage, `usd` stays `null`. Media duration and elapsed time never stand in for compute seconds.
+
+Prices computed only from a request stay `projected`. `measured` includes reported prices and calculations based on actual units or output dimensions. [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/api) reports the list price in `usage.cost`. Your invoice can reflect account discounts.
+
+`sumCosts` returns the known subtotal and unpriced count. Keep projected amounts separate when reporting spend. Use `formatCost(usd, "amount")` for a measured result and `formatCost(usd, "total")` for a total.
 
 Pass `onProgress(status, queuePosition)` to hear fal's queue state while a run waits: `"queued"` with its place in line, then `"processing"`, then `"completed"` (or `"failed"`). Passing it sends a generation through fal's queue, since only the queue reports state; a tool that runs synchronously reports nothing. The queue reports state, not a percentage.
 
 Pass `onSubmitted(requestId)` to hear the request id the moment fal's queue accepts the run, before any wait. Keep it: after a restart, `motif.resume(task, input, requestId)` waits for that same job and returns its output, submitting nothing and so paying nothing twice. Passing `onSubmitted` also queues the run; `runsQueued(plan, input)` says whether a run will queue, and only a queued run has an id to resume.
 
-A caller that cannot keep the input, which may include whole images, keeps the plan instead: `plan` is plain JSON, and `motif.resumePlan(plan, requestId)` reads the same job from it. A body with a placeholder for an image still reads the output, and prices it from the plan's projection. A request fal has no record of, because the id is wrong, belongs to another endpoint or has expired, is `REQUEST_NOT_FOUND` (status 404). A job fal reports failed returns fal's own error with `details.jobFailed: true`.
+A caller that cannot keep the input, which may include whole images, keeps the plan instead: `plan` is plain JSON, and `motif.resumePlan(plan, requestId)` reads the same job from it. A body with a placeholder for an image still reads the output and uses the same cost rules as a direct run. A request fal has no record of, because the id is wrong, belongs to another endpoint or has expired, is `REQUEST_NOT_FOUND` (status 404). A job fal reports failed returns fal's own error with `details.jobFailed: true`.
 
 ## Plan without calling fal
 
@@ -125,7 +131,7 @@ const edited = await img.edit({
 
 if (edited.isOk()) {
   edited.value.images; // MotifImageFile[]
-  edited.value.cost; // { usd, source: "provider-metadata" | "table" | "unknown" }
+  edited.value.cost; // { usd, source: "provider-metadata" | "billable-units" | "table" | "unknown" }
   edited.value.provider; // resolved ImageProviderId
   edited.value.model; // resolved model id
 }
@@ -142,7 +148,7 @@ Four providers are implemented, each reading its own API key from the environmen
 | `replicate` | `REPLICATE_API_TOKEN` | flux-1.1-pro-ultra |
 | `fal` | `FAL_KEY` | fal-hosted adapter |
 
-`generate()` and `edit()` take a provider model id; Task resolution chooses which model to pass, not the image layer. Every result carries a normalised per-call `cost: { usd, source }`.
+`generate()` and `edit()` take a provider model id; Task resolution chooses which model to pass, not the image layer. Every result carries a normalised per-call `cost: { usd, source }`. A table price is an estimate. If any call lacks a price, `usd` is `null`. For a split request, `cost.totals` carries measured and projected USD and the unpriced call count.
 
 Both `gpt-image-2.6-flare` and `gpt-image-2.6-sunburst` support generation and multi-image editing:
 
@@ -159,7 +165,7 @@ const refined = await image.edit({
 });
 ```
 
-These models use token-based billing. Motif has no static per-image estimate for them, so `cost` is `{ usd: 0, source: "unknown" }` unless the provider supplies a cost; this does not mean generation is free. See the official [Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) and [Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst) model pages. Set quality (`auto`, `low`, `medium`, `high`, `xhigh` or `max`) and `background: "transparent"` through `providerOptions.openai`. The Task client and the CLI run Sunburst on fal as `sunburst`, with up to 16 edit references, masks and transparent backgrounds. Fal generation estimates are `null` (metered).
+These models use token-based billing. Motif has no static per-image estimate for them, so `cost` is `{ usd: null, source: "unknown" }` unless the provider supplies a cost. See the official [Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) and [Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst) model pages. Set quality (`auto`, `low`, `medium`, `high`, `xhigh` or `max`) and `background: "transparent"` through `providerOptions.openai`. The Task client and the CLI run Sunburst on fal as `sunburst`, with up to 16 edit references, masks and transparent backgrounds. Fal generation estimates are `null` (metered).
 
 ### Best-of-N with an injectable judge
 
@@ -183,7 +189,8 @@ if (best.isOk()) {
   best.value.chosenIndex; // its index within candidates
   best.value.reason; // the judge's rationale, if any
   best.value.candidates; // every successful candidate (generation order)
-  best.value.totalCostUsd; // summed USD across all candidates generated
+  best.value.totalCostUsd; // null if any successful candidate lacks a price
+  best.value.costs; // measured USD, projected USD and unpriced call count
 }
 ```
 

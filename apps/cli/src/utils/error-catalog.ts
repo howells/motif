@@ -76,7 +76,7 @@ export const ERROR_CATALOG = {
   }),
   FILES_NOT_SAVED: metadata("FILES_NOT_SAVED", 502, {
     suggestions: [
-      "The run finished and was billed: do not run the command again",
+      "The run finished and may have been billed. Avoid resubmitting it",
       "stdout lists the files that were saved; details.failed lists each file that was not, with the provider URL to fetch it from, and details.requestId names the run at fal",
     ],
   }),

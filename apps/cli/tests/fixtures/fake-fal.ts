@@ -10,6 +10,7 @@
 //   FAKE_FAL_STATUS_BODY      the raw body of every status poll, e.g. text that is not JSON
 //   FAKE_FAL_STATUS_HTTP      the HTTP status of every status poll
 //   FAKE_FAL_RESULT_HTTP      the HTTP status of the result fetch
+//   FAKE_FAL_BILLABLE_UNITS   optional billing header on responses
 import { appendFileSync } from "node:fs";
 
 const PNG_1X1 = Buffer.from(
@@ -19,6 +20,7 @@ const PNG_1X1 = Buffer.from(
 
 // oxlint-disable-next-line no-restricted-properties -- a test fixture reading the variables its spawning test sets
 const {
+  FAKE_FAL_BILLABLE_UNITS: units,
   FAKE_FAL_LOG: log,
   FAKE_FAL_POST_STATUS: postStatus,
   FAKE_FAL_RESULT: result = "{}",
@@ -91,7 +93,10 @@ globalThis.fetch = async (input, init) => {
     return new Response("", { status: Number(resultHttp) });
   }
   return new Response(JSON.stringify(body), {
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      ...(units !== undefined && { "x-fal-billable-units": units }),
+    },
     status: 200,
   });
 };

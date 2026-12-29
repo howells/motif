@@ -20,14 +20,24 @@ A dry run has no `path`. It reports `output`, where the file would go. Each entr
 | Workflow | Command | `--fields` |
 | --- | --- | --- |
 | Generate and confirm | `generate` | `images,cost` |
-| Cost tracking | `generate` or any verb | `model,tier,cost,costBasis` |
-| Price before running | any, with `--dry-run` | `model,cost,costBasis,output` |
+| Cost tracking | `generate` or any verb | `model,tier,cost,costBasis,costRate,billableUnits` |
+| Price before running | any, with `--dry-run` | `model,cost,costBasis,costRate,output` |
 | Verb result | any Task verb | `path,cost` |
 | Every file a verb wrote | any Task verb with `-o dir/` | `files` |
 | Segment geometry only | `segment` | `boxes,scores` |
 | Ask | `ask` | `answer` (also `reasoning`, `objects`, `points`) |
-| History scan | `--history` | `id,prompt,model,cost` |
+| History scan | `--history` | `id,prompt,model,cost,costBasis,costRate,billableUnits` |
 | Last generation check | `--last` | `id,prompt,output` |
+
+## Costs in results and history
+
+`cost` is USD or `null`. Read [the cost basis](costs.md#reading-a-cost) before adding an amount to a budget. A compute-priced dry run includes `costRate`. A completed run may also have `billableUnits` when fal reported the quantity used to calculate its cost.
+
+In `--history --format json`, `costs.session`, `costs.today` and `costs.allTime` retain recorded amounts. New estimates are separate under `costs.projected` when present. `costs.unknown` counts unpriced requests for the same windows.
+
+A multi-image request counts once, with its amount shared across the file entries. A failed download leaves the request in the totals and creates no entry for the missing file. Data-only `ask` and ephemeral runs still leave no history. A series run reports `costs.measured` and `costs.projected` in USD, plus the count `costs.unknown`. Its total is `null` if any scene is unpriced.
+
+Older entries may have no basis. Their totals can include estimates. For the 15 tools once listed at a flat zero, an old zero without a basis reads as unknown. Motif leaves the saved row intact. It can only identify those entries while they remain in the last 100 records.
 
 ## Examples
 

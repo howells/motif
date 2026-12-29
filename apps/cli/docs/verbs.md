@@ -14,7 +14,7 @@ One verb per Task: its usage, modes, flags and what to use instead. Part of the 
 - `--dry-run` resolves the Model, builds the request and prices it without a key or a call. `--seed`, `-o`, `--format`, `--fields` and `--open` work everywhere.
 - `-o` ending in `/` writes every file the Model returned into that directory, named by output key or label (`basecolor.jpg`, `masks.png`). Anything else writes the primary file only.
 - JSON output carries `task`, `model`, `tier`, `chosenBy` (`ranking`, `model`, `look` or `pin`), `cost` and `costBasis` (`measured`, `projected` or `unknown`), then `path`, `width`, `height`, `size` and `files` when files were written, plus any data the Model returned (`answer`, `boxes`, `scores`). A dry run has `output` and `request` instead of `path`.
-- `cost: null` with `costBasis: "unknown"` means the price depends on something only the call knows (tokens, output megapixels, seconds, map or layer count). It is not free.
+- `cost: null` with `costBasis: "unknown"` means the price depends on something only the call knows (tokens, output megapixels, seconds, map or layer count). For compute pricing, `costRate` gives the rate and `billableUnits` is present only when fal reports the units used in the calculation.
 - Slow Models (Topaz, Patina, layers, mesh, try-on, video segmentation) run through fal's queue and can take minutes. Don't retry one that looks stuck: every retry is billed.
 - Failures from the provider exit `5` with `TASK_FAILED`, carrying `details.task` and `details.model`.
 

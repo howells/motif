@@ -1,7 +1,7 @@
-map - marigold-depth bare => marigold-depth fal-ai/imageutils/marigold-depth queued=false by=model tier=balanced mode=undefined cost={"basis":"projected","usd":0} prompt=undefined body={"ensemble_size":10,"image_url":"https://example.com/source.png","num_inference_steps":10}
+map - marigold-depth bare => marigold-depth fal-ai/imageutils/marigold-depth queued=false by=model tier=balanced mode=undefined cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.000575},"usd":null} prompt=undefined body={"ensemble_size":10,"image_url":"https://example.com/source.png","num_inference_steps":10}
 map - marigold-depth prompted => ERR INVALID_OPTION marigold-depth cannot take prompt for map. {"field":"prompt","model":"marigold-depth","task":"map"}
 map - marigold-depth no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map - marigold-depth queued => marigold-depth fal-ai/imageutils/marigold-depth queued=false by=model tier=balanced mode=undefined cost={"basis":"projected","usd":0} prompt=undefined body={"ensemble_size":10,"image_url":"https://example.com/source.png","num_inference_steps":10}
+map - marigold-depth queued => marigold-depth fal-ai/imageutils/marigold-depth queued=false by=model tier=balanced mode=undefined cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.000575},"usd":null} prompt=undefined body={"ensemble_size":10,"image_url":"https://example.com/source.png","num_inference_steps":10}
 map - marigold-depth mood => ERR INVALID_OPTION marigold-depth cannot take prompt for map. {"field":"prompt","model":"marigold-depth","task":"map"}
 map - marigold-depth mask => ERR NO_MODEL_AVAILABLE marigold-depth (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map - marigold-depth transparent => ERR NO_MODEL_AVAILABLE marigold-depth (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -41,10 +41,10 @@ map - marigold-depth aspect => ERR NO_MODEL_AVAILABLE marigold-depth (model) can
 map - marigold-depth aspect 21:9 => ERR NO_MODEL_AVAILABLE marigold-depth (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map - marigold-depth aspect auto => ERR NO_MODEL_AVAILABLE marigold-depth (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map - marigold-depth rich => ERR NO_MODEL_AVAILABLE marigold-depth (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map - depth-anything bare => depth-anything fal-ai/image-preprocessors/depth-anything/v2 queued=false by=model tier=balanced mode=undefined cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map - depth-anything bare => depth-anything fal-ai/image-preprocessors/depth-anything/v2 queued=false by=model tier=balanced mode=undefined cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map - depth-anything prompted => ERR INVALID_OPTION depth-anything cannot take prompt for map. {"field":"prompt","model":"depth-anything","task":"map"}
 map - depth-anything no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map - depth-anything queued => depth-anything fal-ai/image-preprocessors/depth-anything/v2 queued=false by=model tier=balanced mode=undefined cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map - depth-anything queued => depth-anything fal-ai/image-preprocessors/depth-anything/v2 queued=false by=model tier=balanced mode=undefined cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map - depth-anything mood => ERR INVALID_OPTION depth-anything cannot take prompt for map. {"field":"prompt","model":"depth-anything","task":"map"}
 map - depth-anything mask => ERR NO_MODEL_AVAILABLE depth-anything (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map - depth-anything transparent => ERR NO_MODEL_AVAILABLE depth-anything (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -84,10 +84,10 @@ map - depth-anything aspect => ERR NO_MODEL_AVAILABLE depth-anything (model) can
 map - depth-anything aspect 21:9 => ERR NO_MODEL_AVAILABLE depth-anything (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map - depth-anything aspect auto => ERR NO_MODEL_AVAILABLE depth-anything (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map - depth-anything rich => ERR NO_MODEL_AVAILABLE depth-anything (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map - midas-depth bare => midas-depth fal-ai/imageutils/depth queued=false by=model tier=balanced mode=undefined cost={"basis":"projected","usd":0} prompt=undefined body={"a":6.283185307179586,"bg_th":0.1,"image_url":"https://example.com/source.png"}
+map - midas-depth bare => midas-depth fal-ai/imageutils/depth queued=false by=model tier=balanced mode=undefined cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.000575},"usd":null} prompt=undefined body={"a":6.283185307179586,"bg_th":0.1,"image_url":"https://example.com/source.png"}
 map - midas-depth prompted => ERR INVALID_OPTION midas-depth cannot take prompt for map. {"field":"prompt","model":"midas-depth","task":"map"}
 map - midas-depth no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map - midas-depth queued => midas-depth fal-ai/imageutils/depth queued=false by=model tier=balanced mode=undefined cost={"basis":"projected","usd":0} prompt=undefined body={"a":6.283185307179586,"bg_th":0.1,"image_url":"https://example.com/source.png"}
+map - midas-depth queued => midas-depth fal-ai/imageutils/depth queued=false by=model tier=balanced mode=undefined cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.000575},"usd":null} prompt=undefined body={"a":6.283185307179586,"bg_th":0.1,"image_url":"https://example.com/source.png"}
 map - midas-depth mood => ERR INVALID_OPTION midas-depth cannot take prompt for map. {"field":"prompt","model":"midas-depth","task":"map"}
 map - midas-depth mask => ERR NO_MODEL_AVAILABLE midas-depth (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map - midas-depth transparent => ERR NO_MODEL_AVAILABLE midas-depth (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -127,10 +127,10 @@ map - midas-depth aspect => ERR NO_MODEL_AVAILABLE midas-depth (model) cannot do
 map - midas-depth aspect 21:9 => ERR NO_MODEL_AVAILABLE midas-depth (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map - midas-depth aspect auto => ERR NO_MODEL_AVAILABLE midas-depth (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map - midas-depth rich => ERR NO_MODEL_AVAILABLE midas-depth (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map edges teed bare => teed fal-ai/image-preprocessors/teed queued=false by=model tier=balanced mode=edges cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map edges teed bare => teed fal-ai/image-preprocessors/teed queued=false by=model tier=balanced mode=edges cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map edges teed prompted => ERR INVALID_OPTION teed cannot take prompt for map. {"field":"prompt","model":"teed","task":"map"}
 map edges teed no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map edges teed queued => teed fal-ai/image-preprocessors/teed queued=false by=model tier=balanced mode=edges cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map edges teed queued => teed fal-ai/image-preprocessors/teed queued=false by=model tier=balanced mode=edges cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map edges teed mood => ERR INVALID_OPTION teed cannot take prompt for map. {"field":"prompt","model":"teed","task":"map"}
 map edges teed mask => ERR NO_MODEL_AVAILABLE teed (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map edges teed transparent => ERR NO_MODEL_AVAILABLE teed (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -170,10 +170,10 @@ map edges teed aspect => ERR NO_MODEL_AVAILABLE teed (model) cannot do aspect. {
 map edges teed aspect 21:9 => ERR NO_MODEL_AVAILABLE teed (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map edges teed aspect auto => ERR NO_MODEL_AVAILABLE teed (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map edges teed rich => ERR NO_MODEL_AVAILABLE teed (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map edges hed bare => hed fal-ai/image-preprocessors/hed queued=false by=model tier=balanced mode=edges cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map edges hed bare => hed fal-ai/image-preprocessors/hed queued=false by=model tier=balanced mode=edges cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map edges hed prompted => ERR INVALID_OPTION hed cannot take prompt for map. {"field":"prompt","model":"hed","task":"map"}
 map edges hed no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map edges hed queued => hed fal-ai/image-preprocessors/hed queued=false by=model tier=balanced mode=edges cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map edges hed queued => hed fal-ai/image-preprocessors/hed queued=false by=model tier=balanced mode=edges cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map edges hed mood => ERR INVALID_OPTION hed cannot take prompt for map. {"field":"prompt","model":"hed","task":"map"}
 map edges hed mask => ERR NO_MODEL_AVAILABLE hed (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map edges hed transparent => ERR NO_MODEL_AVAILABLE hed (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -213,10 +213,10 @@ map edges hed aspect => ERR NO_MODEL_AVAILABLE hed (model) cannot do aspect. {"b
 map edges hed aspect 21:9 => ERR NO_MODEL_AVAILABLE hed (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map edges hed aspect auto => ERR NO_MODEL_AVAILABLE hed (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map edges hed rich => ERR NO_MODEL_AVAILABLE hed (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map edges pidi bare => pidi fal-ai/image-preprocessors/pidi queued=false by=model tier=balanced mode=edges cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map edges pidi bare => pidi fal-ai/image-preprocessors/pidi queued=false by=model tier=balanced mode=edges cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map edges pidi prompted => ERR INVALID_OPTION pidi cannot take prompt for map. {"field":"prompt","model":"pidi","task":"map"}
 map edges pidi no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map edges pidi queued => pidi fal-ai/image-preprocessors/pidi queued=false by=model tier=balanced mode=edges cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map edges pidi queued => pidi fal-ai/image-preprocessors/pidi queued=false by=model tier=balanced mode=edges cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map edges pidi mood => ERR INVALID_OPTION pidi cannot take prompt for map. {"field":"prompt","model":"pidi","task":"map"}
 map edges pidi mask => ERR NO_MODEL_AVAILABLE pidi (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map edges pidi transparent => ERR NO_MODEL_AVAILABLE pidi (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -256,10 +256,10 @@ map edges pidi aspect => ERR NO_MODEL_AVAILABLE pidi (model) cannot do aspect. {
 map edges pidi aspect 21:9 => ERR NO_MODEL_AVAILABLE pidi (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map edges pidi aspect auto => ERR NO_MODEL_AVAILABLE pidi (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map edges pidi rich => ERR NO_MODEL_AVAILABLE pidi (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map lineart lineart bare => lineart fal-ai/image-preprocessors/lineart queued=false by=model tier=balanced mode=lineart cost={"basis":"projected","usd":0} prompt=undefined body={"coarse":false,"image_url":"https://example.com/source.png"}
+map lineart lineart bare => lineart fal-ai/image-preprocessors/lineart queued=false by=model tier=balanced mode=lineart cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"coarse":false,"image_url":"https://example.com/source.png"}
 map lineart lineart prompted => ERR INVALID_OPTION lineart cannot take prompt for map. {"field":"prompt","model":"lineart","task":"map"}
 map lineart lineart no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map lineart lineart queued => lineart fal-ai/image-preprocessors/lineart queued=false by=model tier=balanced mode=lineart cost={"basis":"projected","usd":0} prompt=undefined body={"coarse":false,"image_url":"https://example.com/source.png"}
+map lineart lineart queued => lineart fal-ai/image-preprocessors/lineart queued=false by=model tier=balanced mode=lineart cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"coarse":false,"image_url":"https://example.com/source.png"}
 map lineart lineart mood => ERR INVALID_OPTION lineart cannot take prompt for map. {"field":"prompt","model":"lineart","task":"map"}
 map lineart lineart mask => ERR NO_MODEL_AVAILABLE lineart (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map lineart lineart transparent => ERR NO_MODEL_AVAILABLE lineart (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -299,10 +299,10 @@ map lineart lineart aspect => ERR NO_MODEL_AVAILABLE lineart (model) cannot do a
 map lineart lineart aspect 21:9 => ERR NO_MODEL_AVAILABLE lineart (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map lineart lineart aspect auto => ERR NO_MODEL_AVAILABLE lineart (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map lineart lineart rich => ERR NO_MODEL_AVAILABLE lineart (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map lines mlsd bare => mlsd fal-ai/image-preprocessors/mlsd queued=false by=model tier=balanced mode=lines cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map lines mlsd bare => mlsd fal-ai/image-preprocessors/mlsd queued=false by=model tier=balanced mode=lines cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map lines mlsd prompted => ERR INVALID_OPTION mlsd cannot take prompt for map. {"field":"prompt","model":"mlsd","task":"map"}
 map lines mlsd no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map lines mlsd queued => mlsd fal-ai/image-preprocessors/mlsd queued=false by=model tier=balanced mode=lines cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map lines mlsd queued => mlsd fal-ai/image-preprocessors/mlsd queued=false by=model tier=balanced mode=lines cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map lines mlsd mood => ERR INVALID_OPTION mlsd cannot take prompt for map. {"field":"prompt","model":"mlsd","task":"map"}
 map lines mlsd mask => ERR NO_MODEL_AVAILABLE mlsd (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map lines mlsd transparent => ERR NO_MODEL_AVAILABLE mlsd (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -342,10 +342,10 @@ map lines mlsd aspect => ERR NO_MODEL_AVAILABLE mlsd (model) cannot do aspect. {
 map lines mlsd aspect 21:9 => ERR NO_MODEL_AVAILABLE mlsd (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map lines mlsd aspect auto => ERR NO_MODEL_AVAILABLE mlsd (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map lines mlsd rich => ERR NO_MODEL_AVAILABLE mlsd (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map metric zoe-depth bare => zoe-depth fal-ai/image-preprocessors/zoe queued=false by=model tier=balanced mode=metric cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map metric zoe-depth bare => zoe-depth fal-ai/image-preprocessors/zoe queued=false by=model tier=balanced mode=metric cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map metric zoe-depth prompted => ERR INVALID_OPTION zoe-depth cannot take prompt for map. {"field":"prompt","model":"zoe-depth","task":"map"}
 map metric zoe-depth no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map metric zoe-depth queued => zoe-depth fal-ai/image-preprocessors/zoe queued=false by=model tier=balanced mode=metric cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map metric zoe-depth queued => zoe-depth fal-ai/image-preprocessors/zoe queued=false by=model tier=balanced mode=metric cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map metric zoe-depth mood => ERR INVALID_OPTION zoe-depth cannot take prompt for map. {"field":"prompt","model":"zoe-depth","task":"map"}
 map metric zoe-depth mask => ERR NO_MODEL_AVAILABLE zoe-depth (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map metric zoe-depth transparent => ERR NO_MODEL_AVAILABLE zoe-depth (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -385,10 +385,10 @@ map metric zoe-depth aspect => ERR NO_MODEL_AVAILABLE zoe-depth (model) cannot d
 map metric zoe-depth aspect 21:9 => ERR NO_MODEL_AVAILABLE zoe-depth (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map metric zoe-depth aspect auto => ERR NO_MODEL_AVAILABLE zoe-depth (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map metric zoe-depth rich => ERR NO_MODEL_AVAILABLE zoe-depth (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map normals midas-preprocessor bare => midas-preprocessor fal-ai/image-preprocessors/midas queued=false by=model tier=balanced mode=normals cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map normals midas-preprocessor bare => midas-preprocessor fal-ai/image-preprocessors/midas queued=false by=model tier=balanced mode=normals cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map normals midas-preprocessor prompted => ERR INVALID_OPTION midas-preprocessor cannot take prompt for map. {"field":"prompt","model":"midas-preprocessor","task":"map"}
 map normals midas-preprocessor no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map normals midas-preprocessor queued => midas-preprocessor fal-ai/image-preprocessors/midas queued=false by=model tier=balanced mode=normals cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map normals midas-preprocessor queued => midas-preprocessor fal-ai/image-preprocessors/midas queued=false by=model tier=balanced mode=normals cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map normals midas-preprocessor mood => ERR INVALID_OPTION midas-preprocessor cannot take prompt for map. {"field":"prompt","model":"midas-preprocessor","task":"map"}
 map normals midas-preprocessor mask => ERR NO_MODEL_AVAILABLE midas-preprocessor (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map normals midas-preprocessor transparent => ERR NO_MODEL_AVAILABLE midas-preprocessor (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -428,10 +428,10 @@ map normals midas-preprocessor aspect => ERR NO_MODEL_AVAILABLE midas-preprocess
 map normals midas-preprocessor aspect 21:9 => ERR NO_MODEL_AVAILABLE midas-preprocessor (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map normals midas-preprocessor aspect auto => ERR NO_MODEL_AVAILABLE midas-preprocessor (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map normals midas-preprocessor rich => ERR NO_MODEL_AVAILABLE midas-preprocessor (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map pose dwpose bare => dwpose fal-ai/dwpose queued=false by=model tier=balanced mode=pose cost={"basis":"unknown","usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map pose dwpose bare => dwpose fal-ai/dwpose queued=false by=model tier=balanced mode=pose cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.0006},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map pose dwpose prompted => ERR INVALID_OPTION dwpose cannot take prompt for map. {"field":"prompt","model":"dwpose","task":"map"}
 map pose dwpose no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map pose dwpose queued => dwpose fal-ai/dwpose queued=false by=model tier=balanced mode=pose cost={"basis":"unknown","usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map pose dwpose queued => dwpose fal-ai/dwpose queued=false by=model tier=balanced mode=pose cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.0006},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map pose dwpose mood => ERR INVALID_OPTION dwpose cannot take prompt for map. {"field":"prompt","model":"dwpose","task":"map"}
 map pose dwpose mask => ERR NO_MODEL_AVAILABLE dwpose (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map pose dwpose transparent => ERR NO_MODEL_AVAILABLE dwpose (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -471,10 +471,10 @@ map pose dwpose aspect => ERR NO_MODEL_AVAILABLE dwpose (model) cannot do aspect
 map pose dwpose aspect 21:9 => ERR NO_MODEL_AVAILABLE dwpose (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map pose dwpose aspect auto => ERR NO_MODEL_AVAILABLE dwpose (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map pose dwpose rich => ERR NO_MODEL_AVAILABLE dwpose (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map scribble scribble bare => scribble fal-ai/image-preprocessors/scribble queued=false by=model tier=balanced mode=scribble cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map scribble scribble bare => scribble fal-ai/image-preprocessors/scribble queued=false by=model tier=balanced mode=scribble cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map scribble scribble prompted => ERR INVALID_OPTION scribble cannot take prompt for map. {"field":"prompt","model":"scribble","task":"map"}
 map scribble scribble no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map scribble scribble queued => scribble fal-ai/image-preprocessors/scribble queued=false by=model tier=balanced mode=scribble cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map scribble scribble queued => scribble fal-ai/image-preprocessors/scribble queued=false by=model tier=balanced mode=scribble cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map scribble scribble mood => ERR INVALID_OPTION scribble cannot take prompt for map. {"field":"prompt","model":"scribble","task":"map"}
 map scribble scribble mask => ERR NO_MODEL_AVAILABLE scribble (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map scribble scribble transparent => ERR NO_MODEL_AVAILABLE scribble (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}
@@ -514,10 +514,10 @@ map scribble scribble aspect => ERR NO_MODEL_AVAILABLE scribble (model) cannot d
 map scribble scribble aspect 21:9 => ERR NO_MODEL_AVAILABLE scribble (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map scribble scribble aspect auto => ERR NO_MODEL_AVAILABLE scribble (model) cannot do aspect. {"blockedBy":"aspect","task":"map","unblockedBy":["option"]}
 map scribble scribble rich => ERR NO_MODEL_AVAILABLE scribble (model) cannot make 2 images; it makes at most 1. {"blockedBy":"count","limit":1,"task":"map","unblockedBy":["option"]}
-map segments sam-preprocessor bare => sam-preprocessor fal-ai/image-preprocessors/sam queued=false by=model tier=balanced mode=segments cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map segments sam-preprocessor bare => sam-preprocessor fal-ai/image-preprocessors/sam queued=false by=model tier=balanced mode=segments cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map segments sam-preprocessor prompted => ERR INVALID_OPTION sam-preprocessor cannot take prompt for map. {"field":"prompt","model":"sam-preprocessor","task":"map"}
 map segments sam-preprocessor no-source => ERR INVALID_OPTION map needs a source image. {"field":"image","task":"map"}
-map segments sam-preprocessor queued => sam-preprocessor fal-ai/image-preprocessors/sam queued=false by=model tier=balanced mode=segments cost={"basis":"projected","usd":0} prompt=undefined body={"image_url":"https://example.com/source.png"}
+map segments sam-preprocessor queued => sam-preprocessor fal-ai/image-preprocessors/sam queued=false by=model tier=balanced mode=segments cost={"basis":"unknown","rate":{"kind":"compute-second","usd":0.00125},"usd":null} prompt=undefined body={"image_url":"https://example.com/source.png"}
 map segments sam-preprocessor mood => ERR INVALID_OPTION sam-preprocessor cannot take prompt for map. {"field":"prompt","model":"sam-preprocessor","task":"map"}
 map segments sam-preprocessor mask => ERR NO_MODEL_AVAILABLE sam-preprocessor (model) cannot do mask. {"blockedBy":"mask","task":"map","unblockedBy":["option"]}
 map segments sam-preprocessor transparent => ERR NO_MODEL_AVAILABLE sam-preprocessor (model) cannot do transparency. {"blockedBy":"transparency","task":"map","unblockedBy":["option"]}

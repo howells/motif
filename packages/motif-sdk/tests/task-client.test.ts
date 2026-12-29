@@ -727,7 +727,7 @@ describe("createMotif plan", () => {
     });
   });
 
-  it("prices a per-image call by num_images, projected and measured", () => {
+  it("keeps a per-image call projected when only num_images is known", () => {
     const plan = planned("try-on", {
       count: 2,
       image: IMAGE,
@@ -738,7 +738,7 @@ describe("createMotif plan", () => {
     expect(plan.cost.basis).toBe("projected");
     expect(
       measuredToolCost(FAL_TOOLS["virtual-try-on"].price, [], plan.body)
-    ).toStrictEqual({ basis: "measured", usd: plan.cost.usd });
+    ).toStrictEqual(plan.cost);
   });
 
   it("sends nothing for rig: false and plans it on a Model that can't rig", () => {

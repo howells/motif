@@ -26,6 +26,21 @@ export function asNumber(value: unknown): number | undefined {
   return typeof value === "number" ? value : undefined;
 }
 
+/** Only a non-negative decimal quantity from the finished response is usage. */
+export function billableUnitsOf(
+  header: string | null | undefined
+): number | undefined {
+  const value = header?.trim();
+  if (
+    value === undefined ||
+    !/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu.test(value)
+  ) {
+    return undefined;
+  }
+  const units = Number(value);
+  return Number.isFinite(units) ? units : undefined;
+}
+
 export function parseLogs(value: unknown): JobStatus["logs"] {
   if (!Array.isArray(value)) {
     return undefined;

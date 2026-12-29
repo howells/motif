@@ -21,6 +21,7 @@
 import type { Result } from "neverthrow";
 
 import type { MotifError } from "../errors";
+import type { ResolvedCost } from "../tool-cost";
 import type { FalFetch } from "../types";
 
 /**
@@ -36,13 +37,27 @@ export type ImageProviderId =
   | (string & Record<never, never>);
 
 /** Source that produced a normalized per-call cost. */
-export type ImageCostSource = "provider-metadata" | "table" | "unknown";
+export type ImageCostSource =
+  | "provider-metadata"
+  | "billable-units"
+  | "table"
+  | "unknown";
+
+/** Measured USD, estimated USD and the count of calls with no dollar amount. */
+export interface ImageCostTotals {
+  measured: number;
+  projected: number;
+  unknown: number;
+}
 
 /** Normalized per-call spend attached to every result. */
 export interface ImageCost {
-  /** Total USD for the call (all images), best-effort. */
-  usd: number;
-  /** Where the figure came from: the provider's metadata, the static table, or unknown. */
+  /** Total USD across all images, null if any call is unpriced. */
+  usd: number | null;
+  rate?: ResolvedCost["rate"];
+  billableUnits?: number;
+  /** For multi-call results, retain the breakdown even when the total is unknown. */
+  totals?: ImageCostTotals;
   source: ImageCostSource;
 }
 
@@ -232,8 +247,9 @@ export interface BestOfNResult {
   reason?: string;
   /** All successful candidates, in generation order. */
   candidates: readonly MotifImageResult[];
-  /** Total USD across all candidates that were generated (successes only). */
-  totalCostUsd: number;
+  /** Total USD across successful candidates, null if any call is unpriced. */
+  totalCostUsd: number | null;
+  costs: ImageCostTotals;
 }
 
 /** The provider-agnostic image client. Every method returns a Result — no throws. */

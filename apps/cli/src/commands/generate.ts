@@ -33,7 +33,7 @@ import { submitAsyncRun } from "../utils/async-submit";
 import type { CliOptions, StdinPayload } from "../utils/cli-types";
 import { loadHistory } from "../utils/config";
 import type { MotifConfig } from "../utils/config";
-import { formatTotal } from "../utils/cost";
+import { costFields, formatRunCost, formatWindow } from "../utils/cost";
 import { resolveCreativeDirection } from "../utils/creative";
 import {
   exitIfNotRecorded,
@@ -90,7 +90,7 @@ async function printSaved(saved: SaveResult): Promise<void> {
     const { totalCost } = await loadHistory();
     console.log(
       chalk.dim(
-        `\nSession: ${formatTotal(totalCost.session, totalCost.unknown.session)} | Today: ${formatTotal(totalCost.today, totalCost.unknown.today)}`
+        `\nSession: ${formatWindow(totalCost, "session")} | Today: ${formatWindow(totalCost, "today")}`
       )
     );
   }
@@ -322,10 +322,7 @@ export async function finishGeneration(
       run.outputPath,
       {
         aspect: run.aspect,
-        costPerImage:
-          output.cost.usd === null
-            ? null
-            : output.cost.usd / output.files.length,
+        cost: output.cost,
         editPaths: run.editPaths,
         lens: run.creative?.lens,
         look: run.creative?.look,
@@ -340,6 +337,9 @@ export async function finishGeneration(
     );
     forgetPendingRun(output.requestId);
     if (!isStructured(emitOpts.format)) {
+      console.log(
+        `Cost: ${chalk.yellow(formatRunCost(costFields(output.cost)))}`
+      );
       await printSaved(saved);
     }
     openAfterRun(saved.images[0]?.path, run.open);
@@ -353,7 +353,6 @@ export async function finishGeneration(
         command: run.command,
         ...saved,
         ...generationFields(output),
-        cost: saved.cost,
         ...run.extra,
         ephemeral: run.ephemeral,
         requestId: output.requestId,

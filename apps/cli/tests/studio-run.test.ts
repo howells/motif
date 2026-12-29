@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -31,7 +31,7 @@ afterEach(() => {
 function output(url: string): TaskOutput {
   return {
     chosenBy: "ranking",
-    cost: { basis: "fixed", usd: 0.04 },
+    cost: { basis: "measured", usd: 0.04 },
     data: {},
     endpoint: "fal-ai/test",
     files: [{ key: "images", url }],
@@ -55,12 +55,40 @@ describe("saveRun", () => {
       { aspect: "1:1", prompt: "a cat", resolution: "2K" }
     );
 
-    expect(result).toMatchObject({ dims: "1x1", path: target, size: "70B" });
+    expect(result).toMatchObject({
+      cost: "$0.040",
+      dims: "1x1",
+      path: target,
+      size: "70B",
+    });
     expect(existsSync(target)).toBe(true);
     const { generations } = await loadHistory();
     expect(generations).toMatchObject([
-      { cost: 0.04, model: "banana3", output: target, prompt: "a cat" },
+      {
+        cost: 0.04,
+        costBasis: "measured",
+        model: "banana3",
+        output: target,
+        prompt: "a cat",
+      },
     ]);
+  });
+
+  it("keeps the spend if Studio cannot save the image", async () => {
+    const { saveRun } = await import("../src/studio/task");
+    const { loadHistory } = await import("../src/utils/config");
+    const target = join(home, "invalid.png");
+    mkdirSync(target);
+    await expect(
+      saveRun(output(`data:image/png;base64,${PNG_1X1}`), target, {
+        aspect: "1:1",
+        prompt: "a cat",
+        resolution: "2K",
+      })
+    ).rejects.toThrow("The run finished ($0.040)");
+    const { generations, totalCost } = await loadHistory();
+    expect(generations).toHaveLength(0);
+    expect(totalCost.allTime).toBe(0.04);
   });
 
   it("fails loudly when the run returned no file", async () => {

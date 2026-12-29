@@ -275,3 +275,98 @@ describe("createMotif.status and collect", () => {
     }
   });
 });
+
+describe("fal billing on completed responses", () => {
+  const image = "https://example.com/source.png";
+  const rate = { kind: "compute-second", usd: 0.000575 };
+  const output = {
+    image: { url: "https://fal.media/out.png" },
+    timings: { inference: 40 },
+    metrics: { inference_time: 50 },
+    duration: 60,
+  };
+
+  it.each(["0", "0.25", "1e-5"])(
+    "uses %s billed compute seconds on a direct run",
+    async (value) => {
+      const { calls, fetch } = fakeFetch(() => ({
+        data: output,
+        headers: { "X-Fal-Billable-Units": value },
+      }));
+      const result = await createMotif({ falKey: "test", fetch }).cutout({
+        image,
+        model: "birefnet",
+      });
+      expect(result._unsafeUnwrap().cost).toStrictEqual({
+        basis: "measured",
+        billableUnits: Number(value),
+        rate,
+        usd: rate.usd * Number(value),
+      });
+      expect(calls).toHaveLength(1);
+    }
+  );
+
+  it.each([undefined, " ", "-1", "NaN", "0x10", "1e999", "0.25s"])(
+    "ignores timings and invalid units %s even on an old saved plan",
+    async (units) => {
+      const { calls, fetch } = fakeFetch(() => ({
+        data: output,
+        headers: units === undefined ? {} : { "x-fal-billable-units": units },
+      }));
+      const motif = createMotif({ falKey: "test", fetch });
+      const plan = motif
+        .plan("cutout", { image, model: "birefnet" }, { dryRun: true })
+        ._unsafeUnwrap();
+      const result = await motif.collect(
+        { ...plan, cost: { basis: "projected", usd: 0 } },
+        "old"
+      );
+      expect(result._unsafeUnwrap().cost).toStrictEqual({
+        basis: "unknown",
+        rate,
+        usd: null,
+      });
+      expect(calls).toHaveLength(1);
+    }
+  );
+
+  it.each([0, 0.000000032])(
+    "keeps fal's explicit USD %s ahead of any unit calculation",
+    async (cost) => {
+      const { fetch } = fakeFetch(() => ({
+        data: { ...output, usage: { cost } },
+        headers: { "x-fal-billable-units": "3.4" },
+      }));
+      const motif = createMotif({ falKey: "test", fetch });
+      const result = await motif.cutout({ image, model: "birefnet" });
+      expect(result._unsafeUnwrap().cost).toStrictEqual({
+        basis: "measured",
+        usd: cost,
+      });
+    }
+  );
+
+  it("prices a collected DWPose run by compute and a token unit by dollars", async () => {
+    const { fetch } = fakeFetch(() => ({
+      data: output,
+      headers: { "x-fal-billable-units": "0.125" },
+    }));
+    const motif = createMotif({ falKey: "test", fetch });
+    const plan = motif
+      .plan("map", { image, model: "dwpose", mode: "pose" }, { dryRun: true })
+      ._unsafeUnwrap();
+    const result = await motif.collect(plan, "req-pose");
+    expect(result._unsafeUnwrap().cost).toStrictEqual({
+      basis: "measured",
+      rate: { kind: "compute-second", usd: 0.0006 },
+      billableUnits: 0.125,
+      usd: 0.000075,
+    });
+    const answer = await motif.ask({ image, prompt: "Where is the chair?" });
+    expect(answer._unsafeUnwrap().cost).toStrictEqual({
+      basis: "measured",
+      usd: 0.125,
+    });
+  });
+});

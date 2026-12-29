@@ -5,6 +5,7 @@
 // module every consumer imports.
 
 import type { FalToolConfig } from "../tool-types";
+import { COMPUTE } from "./billing";
 
 export const BACKGROUND_TOOLS = {
   "ben-v2": {
@@ -29,14 +30,11 @@ export const BACKGROUND_TOOLS = {
     },
     description:
       "High-resolution dichotomous image segmentation and background removal.",
-    endpoint: "fal-ai/birefnet/v2",
+    ...COMPUTE.birefnet,
     inputField: "image_url",
     inputKind: "image",
     name: "BirefNet Background Removal",
     outputKeys: ["image", "mask_image"],
-    // fal lists this endpoint at $0 per compute second: projected and recorded as free.
-    price: { kind: "call", usd: 0 },
-    pricing: "$0/compute-second listed by fal",
     sourceUrl: "https://fal.ai/models/fal-ai/birefnet/v2",
     task: "image background removal",
   },
@@ -112,14 +110,11 @@ export const BACKGROUND_TOOLS = {
       crop_to_bbox: false,
     },
     description: "Generic image background removal utility.",
-    endpoint: "fal-ai/imageutils/rembg",
+    ...COMPUTE.rembg,
     inputField: "image_url",
     inputKind: "image",
     name: "Remove Background",
     outputKeys: ["image"],
-    // fal lists this endpoint at $0 per compute second: projected and recorded as free.
-    price: { kind: "call", usd: 0 },
-    pricing: "$0/compute-second listed by fal",
     sourceUrl: "https://fal.ai/models/fal-ai/imageutils/rembg",
     task: "image background removal",
   },

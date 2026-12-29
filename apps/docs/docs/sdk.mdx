@@ -59,7 +59,21 @@ if (plan.isOk()) {
 
 With no `outputFormat`, every model that takes a format returns PNG; pass `outputFormat` for another, or convert afterwards.
 
-Token-billed models return `cost: { usd: null, basis: "unknown" }` in plans; a representative price is not an exact total. When fal reports the charge, as it does for all of the image models, the output sets `basis: "measured"`.
+The examples below use the repository version. SDK 9.2.0 can report zero for compute-priced tools even when the charge is unknown.
+
+A plan can return `cost: { usd: null, basis: "unknown" }`. For compute-priced tools, `cost.rate` gives the price of one compute second. This is a BirefNet dry run.
+
+```json
+{
+  "basis": "unknown",
+  "rate": { "kind": "compute-second", "usd": 0.000575 },
+  "usd": null
+}
+```
+
+A reported USD amount takes precedence, including zero. Otherwise, Motif can calculate a measured amount from `cost.billableUnits` and the rate, or from actual output dimensions for megapixel pricing. A missing compute quantity leaves the amount unknown. A price based only on the request stays `projected`.
+
+A measured cost can differ from the invoice. For instance, [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/api) reports the list price before account discounts.
 
 ## Tiers
 
@@ -85,7 +99,7 @@ Generating and editing share this order.
 
 ## The image layer
 
-`createMotifImage` is for callers who choose the provider and model themselves. It is built on the Vercel AI SDK image interface, and every result carries a per-call `cost`.
+`createMotifImage` is for callers who choose the provider and model themselves. It is built on the Vercel AI SDK image interface, and every result carries a per-call `cost`. Check for `cost.usd === null` when usage is missing. `source: "table"` indicates an estimate. A partial batch keeps its measured and projected subtotals and unknown count in `cost.totals`.
 
 | Provider     | Env var               |
 | ------------ | --------------------- |

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { estimateCost } from "../src/cost";
-import { createMotif } from "../src/index";
+import { createMotif, formatCost, sumCosts } from "../src/index";
 import type { TaskInput } from "../src/index";
 import { GENERATION_MODELS, MODELS } from "../src/models";
-import { projectedToolCost, reportedCost } from "../src/tool-cost";
+import { projectedToolCost, reportedUsd } from "../src/tool-cost";
 
 describe("estimateCost", () => {
   it("multiplies a flat price by the image count", () => {
@@ -27,17 +27,18 @@ describe("estimateCost refusals", () => {
   });
 
   it("takes the charge fal states over any rate, and nothing else as one", () => {
-    expect(reportedCost({ usage: { cost: 0.21 } })).toStrictEqual({
-      basis: "measured",
-      usd: 0.21,
-    });
-    for (const result of [
-      {},
-      { usage: null },
-      { usage: { cost: "0.2" } },
-      { usage: { input_tokens: 30 } },
+    expect(reportedUsd({ cost: 0.21 })).toBe(0.21);
+    expect(reportedUsd({ cost: 0, currency: "USD" })).toBe(0);
+    for (const usage of [
+      undefined,
+      null,
+      { cost: "0.2" },
+      { cost: -0.2 },
+      { cost: 1, currency: "EUR" },
+      { cost: Number.POSITIVE_INFINITY },
+      { input_tokens: 30 },
     ]) {
-      expect(reportedCost(result)).toBeUndefined();
+      expect(reportedUsd(usage)).toBeUndefined();
     }
   });
 
@@ -98,5 +99,28 @@ describe("callPrice", () => {
     expect(
       priced("cutout", { image, model: "bria-rmbg", prompt: "only the chair" })
     ).toBeCloseTo(0.03);
+  });
+});
+
+describe("small costs", () => {
+  it("keeps measured fractions and unknowns separate through display", () => {
+    const { known, unknown } = sumCosts([
+      0,
+      0.00000001,
+      null,
+      0.00014375,
+      null,
+    ]);
+    expect(unknown).toBe(2);
+    expect(formatCost(known)).toBe("$0.00014376");
+    expect(formatCost(1e-16)).toBe("$1e-16");
+  });
+
+  it("distinguishes unknowns, zeros, quotes and exact amounts", () => {
+    expect(formatCost(0.0020448)).toBe("$0.002");
+    expect(formatCost(0.001111111, "amount")).toBe("$0.001111111");
+    expect(formatCost(1.00000001, "total")).toBe("$1.00000001");
+    expect(formatCost(0)).toBe("$0.000");
+    expect(formatCost(null)).toBe("metered");
   });
 });

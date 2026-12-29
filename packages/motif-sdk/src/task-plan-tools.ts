@@ -552,12 +552,16 @@ export function toolPlan(
   }
   return ok({
     body,
-    cost: projectedToolCost(
-      tool.price,
-      body,
-      projectedOutputs(model, input, body),
-      sourceFacts(input)
-    ),
+    // No property of the input file predicts billed compute time.
+    cost:
+      tool.price.kind === "compute-second"
+        ? projectedToolCost(tool.price)
+        : projectedToolCost(
+            tool.price,
+            body,
+            projectedOutputs(model, input, body),
+            sourceFacts(input)
+          ),
     endpoint,
     prompt: typeof body.prompt === "string" ? body.prompt : input.prompt,
     provider: "fal",

@@ -240,6 +240,9 @@ function formatStructuredPrice(price: FalToolPrice): {
       parts.push(`${formatCost(price.perMapMegapixel)}/MP/map`);
       return { perImage: false, price: parts.join(" + ") };
     }
+    case "compute-second": {
+      return { perImage: false, price: `$${price.usd}/compute-second` };
+    }
     case "second": {
       return { perImage: false, price: `${formatCost(price.usd)}/sec` };
     }
@@ -351,7 +354,7 @@ function modelTable(task: TaskId, flags: readonly Option[]): string[] {
   return [
     allPerImage
       ? "Motif picks the model for your tier. Prices are per image."
-      : "Motif picks the model for your tier. Flat prices are per image; other models show how they are billed. Rates based on image size or clip length are unit rates, not totals, so check them with `--dry-run`.",
+      : "Motif picks the model for your tier. Flat prices are per image. For other models, `--dry-run` estimates the total when the required quantities are known.",
     "",
     "| Model | Chosen at | Price |",
     "| --- | --- | ---: |",
@@ -459,14 +462,16 @@ function dryRunSection(spec: CommandSpec, facts: Facts): string[] {
     ];
   }
   const hasFields = facts.options.some((entry) => entry.long === "--fields");
-  const { command, output, outputKind, unknownCost } = dryRun(
+  const { command, hasRate, output, outputKind, unknownCost } = dryRun(
     spec,
     spec.example,
     hasFields
   );
-  const costSentence = unknownCost
-    ? "Check the plan before you spend. The default model here is billed by use, so `cost` is `null` (unknown, not free)."
-    : "Check the cost before you spend.";
+  const costSentence = hasRate
+    ? "The plan shows the price per compute second in `costRate`. The total stays `null` unless fal reports a charge or billable usage. CLI 5.12.0 and earlier can show a misleading zero here."
+    : unknownCost
+      ? "This model is billed by use. A `null` cost means the total is unknown."
+      : "Check the estimated cost before you spend.";
   const outputSentence =
     outputKind === "path"
       ? " The output path is where the file would go."

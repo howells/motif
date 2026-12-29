@@ -12,6 +12,7 @@ import type {
 } from "@howells/motif-sdk";
 import chalk from "chalk";
 
+import { costFields, formatRunCost } from "./cost";
 import { exitForErrorCode } from "./errors";
 import { emit, emitError, isStructured } from "./output";
 import type { EmitOptions } from "./output";
@@ -75,6 +76,9 @@ export async function submitAsyncRun(
     );
   } else {
     console.log(chalk.green(`✓ Submitted (${requestId})`));
+    console.log(
+      `  Cost:         ${chalk.yellow(formatRunCost(costFields(plan.cost)))}`
+    );
     console.log(
       `  Output:       ${chalk.dim(request.output ?? "none, data only")}`
     );

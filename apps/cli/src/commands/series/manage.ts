@@ -4,13 +4,13 @@ import { resolve } from "node:path";
 
 import {
   ASPECT_RATIOS,
-  formatCost,
   getLook,
   RESOLUTIONS,
   validateCreativeDirection,
 } from "@howells/motif-sdk";
 import chalk from "chalk";
 
+import { formatRunCost } from "../../utils/cost";
 import { resolveCreativeDirection } from "../../utils/creative";
 import { handleError, validateOption } from "../../utils/errors";
 import { parseIntegerOption, validateEnumOption } from "../../utils/input";
@@ -203,7 +203,7 @@ export async function cmdShow(
       console.log(chalk.bold(`\n  Outputs (${config.outputs.length}):`));
       for (const out of config.outputs.slice(-5)) {
         console.log(
-          `    ${chalk.dim(out.filename)} — ${out.prompt.slice(0, 50)}... (${formatCost(out.cost)})`
+          `    ${chalk.dim(out.filename)} — ${out.prompt.slice(0, 50)}... (${formatRunCost(out)})`
         );
       }
       if (config.outputs.length > 5) {
@@ -339,7 +339,7 @@ export async function cmdHistory(
         `    ${chalk.cyan(out.prompt.slice(0, 70))}${out.prompt.length > 70 ? "..." : ""}`
       );
       console.log(
-        `    ${chalk.dim(`${formatCost(out.cost)} | refs: ${out.refsUsed.join(",")}`)}`
+        `    ${chalk.dim(`${formatRunCost(out)} | refs: ${out.refsUsed.join(",")}`)}`
       );
     }
   } catch (error) {

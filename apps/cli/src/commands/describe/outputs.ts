@@ -9,17 +9,32 @@ import { FORMAT_PRESETS, TASKS, TIERS } from "@howells/motif-sdk";
 import { ERROR_CATALOG } from "../../utils/error-catalog";
 import type { Schema } from "./notes";
 
+const COST_PROPERTIES = {
+  cost: {
+    description:
+      "USD total, or null when the price or billable quantity is unknown",
+    type: ["number", "null"],
+  },
+  costBasis: { enum: ["measured", "projected", "unknown"], type: "string" },
+  costRate: {
+    description: "USD per compute second when the run uses a compute rate",
+    properties: { kind: { const: "compute-second" }, usd: { type: "number" } },
+    required: ["kind", "usd"],
+    type: "object",
+  },
+  billableUnits: {
+    description: "Billable units supplied by fal for the stated costRate",
+    type: "number",
+  },
+};
+
 /** Output fields every Task command emits. */
 const TASK_OUTPUT_PROPERTIES = {
   chosenBy: {
     description: "What chose the Model: ranking, model, look or pin",
     type: "string",
   },
-  cost: {
-    description: "USD, or null when the rate is metered or unknown",
-    type: ["number", "null"],
-  },
-  costBasis: { enum: ["measured", "projected", "unknown"], type: "string" },
+  ...COST_PROPERTIES,
   model: { description: "The Model that ran", type: "string" },
   request: {
     description:
@@ -117,6 +132,7 @@ export const COMMAND_PROSE: Record<string, Schema> = {
       description:
         "Collecting a run emits what the original command emitted, with the same fields; see that command's output. Without a request id it lists pending runs. `--status` checks a pending run once without collecting. A dry run reports what would be collected.",
       properties: {
+        ...COST_PROPERTIES,
         command: { type: "string" },
         dryRun: { type: "boolean" },
         error: {
@@ -182,8 +198,16 @@ export const COMMAND_PROSE: Record<string, Schema> = {
     output: {
       properties: {
         command: { type: "string" },
-        cost: { type: "number" },
+        ...COST_PROPERTIES,
         estimatedCost: { type: ["number", "null"] },
+        costs: {
+          properties: {
+            measured: { type: "number" },
+            projected: { type: "number" },
+            unknown: { type: "integer" },
+          },
+          type: "object",
+        },
         images: {
           description: "Saved image outputs for non-dry-run series runs.",
           type: "array",
@@ -268,7 +292,7 @@ export const FLAG_COMMANDS: Record<string, Schema> = {
     output: {
       properties: {
         aspect: { type: "string" },
-        cost: { type: "number" },
+        ...COST_PROPERTIES,
         id: { type: "string" },
         model: { type: "string" },
         output: { type: "string" },
@@ -281,14 +305,32 @@ export const FLAG_COMMANDS: Record<string, Schema> = {
   },
 };
 
+const COST_WINDOWS = {
+  allTime: { type: "number" },
+  session: { type: "number" },
+  today: { type: "number" },
+};
+
 /** The history command's output, which is the one flag command with input. */
 export const HISTORY_OUTPUT: Schema = {
   properties: {
     costs: {
       properties: {
-        allTime: { type: "number" },
-        session: { type: "number" },
-        today: { type: "number" },
+        ...COST_WINDOWS,
+        projected: {
+          description: "Estimates in USD, excluded from recorded totals",
+          properties: COST_WINDOWS,
+          type: "object",
+        },
+        unknown: {
+          description: "Number of requests with no known total",
+          properties: {
+            allTime: { type: "integer" },
+            session: { type: "integer" },
+            today: { type: "integer" },
+          },
+          type: "object",
+        },
       },
       type: "object",
     },

@@ -24,7 +24,7 @@ import type { Result } from "neverthrow";
 import { falHttpError, isFalAccountLocked, MotifError } from "../errors";
 import { isRecord } from "../fal-parse";
 import type { FalFetch } from "../types";
-import { costForCalls } from "./cost";
+import { costForCalls, imageCostTotals } from "./cost";
 import type { MotifImageDeps } from "./deps";
 import { isFalEditEndpoint } from "./fal";
 import { getProviderAdapter } from "./provider";
@@ -47,6 +47,7 @@ export type {
   GenerateImageOptions,
   ImageCost,
   ImageCostSource,
+  ImageCostTotals,
   ImageJudge,
   ImageProviderId,
   MotifImageClient,
@@ -319,10 +320,8 @@ async function runBestOfN(
       return err(new MotifError("bestOfN failed to resolve a winner", 0));
     }
 
-    const totalCostUsd = Number(
-      candidates
-        .reduce((sum, candidate) => sum + candidate.cost.usd, 0)
-        .toFixed(6)
+    const costs = imageCostTotals(
+      candidates.map((candidate) => candidate.cost)
     );
 
     return ok({
@@ -330,7 +329,8 @@ async function runBestOfN(
       chosenIndex,
       ...(reason === undefined ? {} : { reason }),
       candidates,
-      totalCostUsd,
+      costs,
+      totalCostUsd: costs.unknown > 0 ? null : costs.measured + costs.projected,
     });
   } catch (error) {
     return err(toMotifError(error));
@@ -358,12 +358,7 @@ function toMotifImageResult(
     base64: file.base64,
     mediaType: file.mediaType,
   }));
-  const cost = costForCalls(
-    provider,
-    model,
-    result.calls.map((call) => call.providerMetadata),
-    images.length
-  );
+  const cost = costForCalls(provider, model, result.calls);
   const requestId = extractRequestId(result);
   // Degraded-success warnings from the provider (a setting was ignored or
   // adjusted). Omit the field entirely when there are none.

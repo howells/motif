@@ -24,6 +24,7 @@ import type {
 
 import type { MotifConfig } from "./config";
 import { MISSING_FAL_KEY_MESSAGE, taskPins } from "./config";
+import { costFields } from "./cost";
 import { exitForErrorCode, handleError, isStoredFileError } from "./errors";
 import { emitError } from "./output";
 import type { OutputFormat } from "./output";
@@ -403,7 +404,6 @@ export function taskFields(
   return {
     ...identityFields(plan),
     ...(plan.mode === undefined ? {} : { mode: plan.mode }),
-    cost: plan.cost.usd,
-    costBasis: plan.cost.basis,
+    ...costFields(plan.cost),
   };
 }
