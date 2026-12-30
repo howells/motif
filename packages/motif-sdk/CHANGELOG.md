@@ -1,5 +1,17 @@
 # @howells/motif-sdk
 
+## 10.0.1
+
+Released alongside `@howells/motif-cli` 5.13.1.
+
+The SDK README includes tested examples for editing a local photo, checking costs and using `bestOfN()`. The SDK code is unchanged.
+
+### CLI 5.13.1
+
+- `--describe` now reports the correct upper limit of 10 images for `generate`, `vary` and `series gen`. Individual models can have lower limits. Check `ranking[].maxCount` in `motif --describe generate` or `motif --describe vary`.
+- Preset help shows the aspect ratio and resolution when set. Use `--dry-run` to check the pixel dimensions for your model.
+- The bundled guides explain how to read costs, find saved files and resume a queued request.
+
 ## 10.0.0
 
 Released alongside `@howells/motif-cli` 5.13.0.

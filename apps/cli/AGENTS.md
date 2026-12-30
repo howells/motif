@@ -380,7 +380,7 @@ For `--scale`, Topaz and Clarity support 1 to 4, SeedVR 1 to 10 and Crystal 1 to
 
 ## Troubleshooting older scripts
 
-CLI 5.13.0 reports a limit of 4 in the top-level `numImages` schema. Use `ranking[].maxCount` to check the actual limit for each model.
+If your cached `numImages` schema sets a maximum of 4 for all models, update to CLI 5.13.1 or later and run `motif --describe generate` again.
 
 If a script now fails or produces a different result, check which models and options your version supports.
 

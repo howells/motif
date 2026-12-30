@@ -1,6 +1,6 @@
 {
   "name": "@howells/motif-cli",
-  "version": "5.13.0",
+  "version": "5.13.1",
   "description": "Generate and edit images from the terminal with the Motif SDK. Preview requests, check estimated costs and get JSON output.",
   "keywords": [
     "agent-first",

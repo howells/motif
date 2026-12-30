@@ -1,6 +1,6 @@
 {
   "name": "@howells/motif-sdk",
-  "version": "10.0.0",
+  "version": "10.0.1",
   "description": "A Node.js SDK for generating and editing images across models with one API and sensible defaults.",
   "keywords": [
     "fal",
