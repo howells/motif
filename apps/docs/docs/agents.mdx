@@ -1,24 +1,24 @@
 ---
-title: Generate and edit images in Claude Code with Motif
-description: Claude Code can use the Motif CLI to generate a WebP for your site or remove text from a photo. Try both examples without a fal key.
+title: Generate and edit images in Claude Code
+description: Use the Motif skill to make a hero image for your site or remove text from a photo.
 sidebar:
   label: Claude Code and agents
 ---
 
-The skill shows you a free preview of the command, output path and price when known. Making the image uses your fal credits.
+Try both examples with a free dry run. You’ll see the command, the output path and a price estimate if one is available. You only need a fal key when you’re ready to make the image.
 
 For other coding agents, see [JSON output](#json-output), [errors and exit codes](#errors-and-exit-codes) and the [command schema](#read-the-schema).
 
 ## Install the Motif skill
 
-In your project directory, install the command-line tool and add the [Motif skill](https://github.com/howells/motif/tree/main/skills/motif) to this project.
+Run these commands from your project directory to install the CLI and add the [Motif skill](https://github.com/howells/motif/tree/main/skills/motif).
 
 ```sh
 npm install -g @howells/motif-cli
 npx skills add howells/motif --skill motif -a claude-code --project
 ```
 
-Start Claude Code in that directory and type `/motif` to find the skill. If it’s missing, check that the [project skill](https://code.claude.com/docs/en/skills) is at `.claude/skills/motif/SKILL.md` and that `motif --version` works in your terminal.
+Start Claude Code in the same directory and type `/motif`. If the command is missing, check the [skill file](https://code.claude.com/docs/en/skills) at `.claude/skills/motif/SKILL.md` and run `motif --version` in your terminal.
 
 ## Generate a hero image
 
@@ -34,9 +34,11 @@ Here’s the equivalent [generation command](/commands/generate) to try in your 
 motif "amber bottles and a brass dish on a walnut shelf" --aspect 16:9 -o public/hero.webp --dry-run --format json --fields model,cost,costBasis,output
 ```
 
-Check that `output` ends in `public/hero.webp`. A dry run writes no image. In our run, `cost` was `null` and `costBasis` was `unknown` because the model bills by usage. A typical price from Claude is only an example. If you need a firm limit, ask for a fixed-price option and check its plan before approving.
+Check that `output` ends in `public/hero.webp`. The default model charges by usage, so the dry run shows `cost: null` and `costBasis: "unknown"`.
 
-To make the image, [set your fal key](/setup) in the environment where you launch Claude Code. Keep it out of the chat and your source files. Once you approve the cost, ask Claude to run the same command without `--dry-run` and open the saved file.
+A price Claude suggests won’t cap the charge. If you have a fixed budget, ask Claude to try a fixed-price model and check the new estimate before approving.
+
+To generate the image, [set your fal key](/setup) in the terminal where you start Claude Code. Keep the key out of chat and source files. Ask Claude to run the approved command without `--dry-run` and open the saved file.
 
 <div class="docs-pictures docs-pictures-1">
   <figure>
@@ -47,13 +49,11 @@ To make the image, [set your fal key](/setup) in the environment where you launc
       height="787"
       loading="lazy"
     />
-    <figcaption>
-      One result from the shelf prompt. Each run can look different.
-    </figcaption>
+    <figcaption>An example from the prompt above.</figcaption>
   </figure>
 </div>
 
-Once you’ve checked the picture, use the public URL on your page. Adjust the alt text to describe your result.
+Use `/hero.webp` on your page and write alt text that describes the image you saved.
 
 ```html
 <img src="/hero.webp" alt="Amber bottles and a brass dish on a walnut shelf" />
@@ -71,7 +71,7 @@ Save [the printed card](/images/commands/label.jpg) as `label.jpg` in your proje
 motif erase --text label.jpg -o public/blank-card.png --dry-run --format json --fields model,cost,costBasis,output
 ```
 
-Our dry run returned `cost: 0.04` and `costBasis: "projected"`, an estimate of four US cents. Check your own plan before you approve it. A paid edit sends the source photo to fal.
+In this example, `cost: 0.04` and `costBasis: "projected"` mean the edit should cost about four US cents. Check the estimate before you approve the edit. The paid command uploads your photo to fal.
 
 <div class="docs-pictures docs-pictures-2">
   <figure>
@@ -97,60 +97,73 @@ Our dry run returned `cost: 0.04` and `costBasis: "projected"`, an estimate of f
   </figure>
 </div>
 
-The [erase command](/commands/erase) with `--text` removes all lettering and returns a PNG. To keep some words, describe just the part you want to remove instead.
+Use [`erase --text`](/commands/erase) to remove all the lettering. To keep some words, leave out `--text` and describe which words to remove.
 
 ## Recover an interrupted run
 
-If fal accepted the job before the connection dropped, look for a request ID in the error. Ask Claude to run [`motif resume`](/commands/resume) with that ID. Repeating the original command can charge you twice. If you have no ID, check your fal dashboard before trying again.
+If the connection drops, look for a request ID in the error message. Ask Claude to run [`motif resume`](/commands/resume) with that ID to retrieve the result. Repeating the original command can cost you twice. If there’s no ID, check your fal dashboard before trying again.
 
 ## JSON output
 
-Pass `--format json` for one object on stdout. Errors arrive as one object on stderr.
+Use `--format json` to read the result from stdout and any error from stderr. Each is a single JSON object.
 
 ```sh
 motif "amber bottles and a brass dish on a walnut shelf" --dry-run --format json
 ```
 
-The plan names the destination in `output`. After a successful generation, read `images[].path`. For an edit such as `erase`, read `path` for the primary file and `files[].path` for every file saved.
+On a dry run, `output` is the planned file path. Once the command finishes, use the field that matches the command.
+
+| Command | Saved files |
+| --- | --- |
+| `generate` or `vary` | `images[].path` |
+| An edit such as `erase` | `path` for the primary file, `files[].path` for all saved files |
 
 ## Check the plan first
 
-`--dry-run` reports the resolved model, output path and projected cost without spending anything. A `cost` of `null` means the total is unknown. It may stay unknown after a run.
+A dry run is free. Check `cost` and `costBasis` before you approve a request.
 
 ```sh
 motif cutout label.jpg --dry-run --format json --fields cost,costBasis,costRate,output
 ```
 
-The cost fields shown here are in the repository version. CLI 5.12.0 can report zero for compute-priced tools even when the charge is unknown.
+| `costBasis` | How to read `cost` |
+| --- | --- |
+| `projected` | An estimate in US dollars. Some results still show an estimate after the run. |
+| `measured` | An amount reported by fal or calculated from actual usage. Account discounts can change the final charge. |
+| `unknown` | The total is unknown. A `null` cost doesn’t mean the run is free. |
 
-For compute-priced tools, `costRate` gives USD per compute second. Motif uses `billableUnits` from the finished response when fal supplies them. For example, 0.25 compute seconds at $0.000575 costs $0.00014375. Motif never uses the time spent waiting or the length of a video as compute time.
+For models billed by compute time, `costRate` gives the price per compute second. For example, 0.25 compute seconds at $0.000575 per second costs $0.00014375. Use only the `billableUnits` reported by fal for this calculation. Neither the length of a video nor the time you spent waiting tells you how much compute you used.
 
-`costBasis` distinguishes a `projected` estimate from a `measured` amount and an `unknown` total. Measured costs can be list prices before account discounts. The history report keeps new estimates under `costs.projected` and counts unpriced requests under `costs.unknown`. Older amounts can include estimates. An old zero from a tool previously listed at a flat zero reads as unknown when its basis is missing.
+The examples here use the CLI on GitHub. Version 5.12.0 and earlier can show zero when the cost of a compute task is unknown.
+
+In [history](/commands/history), `costs.projected` tracks new estimates and `costs.unknown` counts requests with no known total. Older totals can include estimates. For models previously listed at $0 per call, Motif treats an old zero without a cost basis as unknown.
 
 ## Sizes
 
-Resolution names (`0.5K`, `1K`, `2K`, `4K`, `8K`) are tiers, not exact pixels, and what they mean depends on the model (only Nano Banana 3 takes `8K`). `--dry-run` reports `size` (`{ width, height }`) when Motif asks for an exact size and `null` when the model decides; `motif --describe generate` lists each model's `sizing`.
+The pixel dimensions of `0.5K`, `1K`, `2K`, `4K` and `8K` depend on the model. Only Nano Banana 3 supports `8K`.
+
+For exact dimensions, check `size` in a dry run. You’ll see `{ width, height }` if the request specifies a size, or `null` if the model chooses the dimensions. To compare models, check `sizing` in `motif --describe generate`.
 
 ## Image format
 
-Images come back as PNG unless you ask for another format with `--output-format jpeg|webp` or an `-o` ending `.jpg` or `.webp`. Convert afterwards for anything else.
+PNG is the default when the model supports a choice of formats. For JPEG or WebP, use `--output-format jpeg` or `--output-format webp`. You can also specify the format in the filename, as in `-o public/hero.webp`.
 
 ## Errors and exit codes
 
-The exit code and the error object always agree, so branch on the code.
+Use the exit code to identify the type of failure. For the specific error, read `code` from the JSON object on stderr.
 
-| Exit | Meaning                | Error codes          |
-| ---- | ---------------------- | -------------------- |
-| 0    | Success                |                      |
-| 2    | Invalid input or usage | `INVALID_OPTION`     |
-| 2    | No model can do it     | `NO_MODEL_AVAILABLE` |
-| 3    | Key missing or refused | `MISSING_API_KEY`    |
-| 4    | Not found              | `NO_PREVIOUS`        |
-| 5    | The provider failed    | `TASK_FAILED`        |
+| Exit | Meaning                            | Example error code   |
+| ---- | ---------------------------------- | -------------------- |
+| 0    | Success                            |                      |
+| 2    | Invalid input or usage             | `INVALID_OPTION`     |
+| 2    | No model supports these options    | `NO_MODEL_AVAILABLE` |
+| 3    | Missing or invalid key             | `MISSING_API_KEY`    |
+| 4    | File or previous image unavailable | `NO_PREVIOUS`        |
+| 5    | Provider error                     | `TASK_FAILED`        |
 
 ## Read the schema
 
-Read one command's schema before you call it.
+Use `--describe` to check a command’s options and output fields before writing a script.
 
 ```sh
 motif --describe erase --format json

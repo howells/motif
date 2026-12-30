@@ -92,7 +92,7 @@ export function tasksSchema() {
   return {
     command: "tasks",
     description:
-      "Which command does which job. `tasks` maps a task word to its command; `commands` says when to use each, what to use instead, how to invoke it, and for each Task its Tiers, modes and the Model ids -m accepts.",
+      "Use `tasks` to find a command by keyword. Check `commands` for usage, alternatives, tiers, modes and the model IDs accepted by -m.",
     tasks: TASK_INDEX,
     commands: Object.fromEntries(
       COMMAND_TASKS.map((row) => [

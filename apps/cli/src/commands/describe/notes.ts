@@ -35,8 +35,7 @@ function creativeNotes(options?: { withCamera?: boolean }): Notes {
     options?.withCamera === false ? "the look" : "the look, shot and lens";
   return {
     look: {
-      description:
-        "House look id. Sets the prompt register, and the default model and aspect when none is given",
+      description: "Set the visual style, default model and aspect ratio",
       enum: LOOKS.map((look) => look.id),
       enumDescriptions: Object.fromEntries(
         LOOKS.map((look) => [
@@ -64,7 +63,7 @@ function creativeNotes(options?: { withCamera?: boolean }): Notes {
       type: "string",
     },
     mood: {
-      description: `Light mood id, appended after ${after}. null (or --no-mood) drops any mood, including a Series' pinned one. Flat looks refuse a mood`,
+      description: `Lighting to add after ${after}. Use null or --no-mood to clear the mood, including one saved for a series. Only photographic looks support moods`,
       enum: CREATIVE_TAXONOMY.mood.map((mood) => mood.id),
       enumDescriptions: Object.fromEntries(
         CREATIVE_TAXONOMY.mood.map((mood) => [
@@ -88,11 +87,11 @@ function creativeNotes(options?: { withCamera?: boolean }): Notes {
 function cameraNotes(scope?: "series"): Notes {
   const seriesSuffix =
     scope === "series"
-      ? " (series gen and series run; series create pins look and mood only)"
+      ? ". Set this on series gen or series run. Use series create to save a look and mood"
       : "";
   return {
     shot: {
-      description: `Shot id: where the camera stands, in photographers' terms. Appended after the look${seriesSuffix}. Flat looks refuse a shot`,
+      description: `Framing or camera angle, added after the look${seriesSuffix}. Only photographic looks support shots`,
       enum: CREATIVE_TAXONOMY.shot.map((shot) => shot.id),
       enumDescriptions: Object.fromEntries(
         CREATIVE_TAXONOMY.shot.map((shot) => [
@@ -107,7 +106,7 @@ function cameraNotes(scope?: "series"): Notes {
       type: "string",
     },
     lens: {
-      description: `Lens id: how the camera sees. Appended after the shot${seriesSuffix}. Flat looks refuse a lens`,
+      description: `Add a lens after the shot${seriesSuffix}. Only photographic looks support lenses`,
       enum: CREATIVE_TAXONOMY.lens.map((lens) => lens.id),
       enumDescriptions: Object.fromEntries(
         CREATIVE_TAXONOMY.lens.map((lens) => [
@@ -136,16 +135,16 @@ export const COMMON_NOTES: Notes = {
   open: { default: false, type: "boolean" },
   params: {
     description:
-      "Model-only request fields, sent as given. Needs model. CLI: repeat --param key=value; values parse as JSON when they can",
+      "Set model-specific options with an explicit model. Repeat --param key=value for each option. Values are parsed as JSON when valid and otherwise sent as strings",
     type: "object",
   },
   seed: {
-    description: "Reproducible seed, where the Model takes one",
+    description: "Seed for repeatable results on supported models",
     type: "integer",
   },
   tier: {
     default: "balanced",
-    description: "Trade cost against quality when choosing the Model",
+    description: "Choose a model tier based on cost, speed and quality",
     enum: TIERS,
     type: "string",
   },
@@ -154,7 +153,7 @@ export const COMMON_NOTES: Notes = {
 /** The Model ids `-m` accepts for a command: its Task's, or generation's. */
 export function modelNote(task: Parameters<typeof taskModelIds>[0]): Schema {
   return {
-    description: "Run this Model instead of the ranked choice",
+    description: "Use a specific model",
     enum: taskModelIds(task),
     type: "string",
   };
@@ -187,12 +186,12 @@ export const COMMAND_NOTES: Record<string, Notes> = {
     ephemeral: {
       default: false,
       description:
-        "Save output locally, send X-Fal-Store-IO: 0, skip Motif history, then delete fal request IO payloads when fal returns a request id",
+        "Save the files locally and skip Motif history. Send X-Fal-Store-IO: 0 and delete the inputs and outputs from fal if the response includes a request ID",
       type: "boolean",
     },
     markupImageUrl: {
       description:
-        "Local path of a transparent PNG of annotations (arrows, circles, notes) the size of the first edit image, guiding its edit. Needs editImages; can't join a mask",
+        "Local path to a transparent PNG with arrows, circles or notes. Match the size of the first image in editImages. You can’t combine markup with a mask",
       type: "string",
     },
     maskImageUrl: {
@@ -201,8 +200,7 @@ export const COMMAND_NOTES: Record<string, Notes> = {
     },
     model: {
       ...modelNote("generate"),
-      description:
-        "Run this Model instead of the ranked choice. The SDK resolves every request, this one included",
+      description: "Specify the model to use for this image",
     },
     numImages: {
       default: 1,
@@ -223,12 +221,12 @@ export const COMMAND_NOTES: Record<string, Notes> = {
     },
     outputFormat: {
       description:
-        "Image format: jpeg, png, webp, gif, svg. Default png; an -o extension also asks for one. Refused where the Model cannot make it",
+        "Choose jpeg, png (default), webp, gif or svg. You can also set the format with the -o file extension. The model must support the requested format",
       type: "string",
     },
     preset: {
       description:
-        "Format preset: sets the aspect and, for some, the resolution. CLI: the preset's own flag, such as --og",
+        "Set the aspect ratio and, for some presets, the resolution. Use the preset flag in the CLI, e.g. --og",
       enum: PRESET_IDS,
       type: "string",
     },
@@ -239,7 +237,7 @@ export const COMMAND_NOTES: Record<string, Notes> = {
     resolution: {
       default: "2K",
       description:
-        "Resolution tier, not exact pixels: what it means depends on the Model. Each Model's `sizing` in `--describe tasks` says; `--dry-run` reports the `size` that will be requested.",
+        "Pixel dimensions vary by model. Check `sizing` in `--describe tasks` or use `--dry-run` to see the requested `size`.",
       enum: RESOLUTIONS,
       type: "string",
     },
@@ -255,7 +253,7 @@ export const COMMAND_NOTES: Record<string, Notes> = {
   resume: {
     requestId: {
       description:
-        "The fal request id from a failed run's error: details.requestId, or the id in instance (urn:fal:request:<id>). Omit to list the runs that can be collected",
+        "Request ID from --async, details.requestId or instance (urn:fal:request:<id>). Omit the ID to list pending requests",
       type: "string",
     },
   },
@@ -263,7 +261,8 @@ export const COMMAND_NOTES: Record<string, Notes> = {
     aspect: { default: "1:1", enum: ASPECT_RATIOS, type: "string" },
     count: {
       default: 4,
-      description: "Number of scene prompts/images in a series run",
+      description:
+        "Number of images in the series run, each with its own scene prompt",
       maximum: 24,
       minimum: 1,
       type: "integer",
@@ -276,8 +275,7 @@ export const COMMAND_NOTES: Record<string, Notes> = {
     },
     model: {
       ...modelNote("generate"),
-      description:
-        "Run this Model instead of the ranked choice for every image in the series.",
+      description: "Use this model for every image in the series.",
     },
     numImages: {
       description: "Number of images to generate (series gen)",
@@ -297,17 +295,16 @@ export const COMMAND_NOTES: Record<string, Notes> = {
     resolution: { default: "2K", enum: RESOLUTIONS, type: "string" },
     series: {
       description:
-        "Existing series slug. Omit for series run to auto-create or reuse a series from the theme when generating.",
+        "Slug of an existing series. If you omit the slug, series run creates or reuses a series based on the theme.",
       type: "string",
     },
     stylePrompt: {
       description:
-        "Shared style/tone prompt stored on a series or applied to a series run.",
+        "Style prompt for every image in a saved series or a single run.",
       type: "string",
     },
     theme: {
-      description:
-        'High-level creative brief for series run, e.g. "brutalist architecture".',
+      description: 'Theme for the series, e.g. "brutalist architecture".',
       type: "string",
     },
     ...creativeNotes(),

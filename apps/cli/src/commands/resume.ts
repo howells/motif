@@ -388,22 +388,28 @@ async function resume(
 export function registerResume(program: Command): void {
   program
     .command("resume")
-    .description("Collect a run fal already accepted, and finish it")
+    .description("Retrieve the result of a queued request")
     .argument(
       "[requestId]",
-      "The request id from an --async or failed run; omit to list the runs that can be collected"
+      "Request ID from --async or an error message. Omit the ID to list pending requests"
     )
     .option(
       "-o, --output <file-or-dir>",
-      "Save here instead of where the run was going to"
+      "Save the result to a different file or directory"
     )
-    .option("--dry-run", "Say what would be collected, without contacting fal")
-    .option("--status", "Check a pending run's status once without collecting")
+    .option(
+      "--dry-run",
+      "Show the original command and output path without contacting fal"
+    )
+    .option("--status", "Check progress once without downloading the result")
     .option(
       "--format <format>",
-      "Output format: json, human, ndjson (default: auto-detect from TTY)"
+      "Choose human, json or ndjson. Defaults to human in a terminal and json when piped."
     )
-    .option("--fields <fields>", "Comma-separated fields to include in output")
+    .option(
+      "--fields <fields>",
+      "Select JSON fields by name, separated by commas."
+    )
     .option("--open", "Open the result in a viewer")
     .action(async (requestId: string | undefined, options: ResumeOptions) => {
       await resume(requestId, options);

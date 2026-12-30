@@ -2,7 +2,7 @@
 
 [Motif](https://motif-sdk.dev) · [Node.js SDK guide](https://motif-sdk.dev/docs/sdk)
 
-Public Node SDK for Motif: Task-first image, video and utility work on fal.ai, plus a provider-agnostic image layer.
+Use the same options for size, format and reference images across models. The [CLI](https://motif-sdk.dev/docs/quickstart) uses this SDK, so the same task and settings select the same model.
 
 ## Install
 
@@ -10,9 +10,11 @@ Public Node SDK for Motif: Task-first image, video and utility work on fal.ai, p
 npm install @howells/motif-sdk
 ```
 
-## Run a Task
+## Run a task
 
-The Task client, `createMotif`, is the fal surface: name a Task and, optionally, a Tier, and Motif chooses the Model, builds its request and runs it on fal. `createMotifImage` (`@howells/motif-sdk/image`) is the provider-agnostic generate/edit layer across openrouter, openai, replicate, and fal. See [Image layer](#image-layer-howellsmotif-sdkimage) below.
+Set `FAL_KEY` and use `createMotif()` to run tasks on fal. Motif chooses a model for each task. You can [preview the request](#plan-without-calling-fal) for free before using your fal credits.
+
+To choose a provider and model yourself, see [the image layer](#image-layer-howellsmotif-sdkimage).
 
 ```ts
 import { createMotif } from "@howells/motif-sdk";
@@ -32,47 +34,78 @@ if (result.isErr()) {
 console.log(result.value.model, result.value.files[0]?.url, result.value.cost);
 ```
 
-Every Task function returns `Result<TaskOutput, MotifError>` from `neverthrow` and does not throw for fal request failures; check `isErr()` / `isOk()`.
+Each task returns a `Result<TaskOutput, MotifError>` from `neverthrow`. Check `isErr()` before reading `result.value`. For example, if fal sends invalid JSON, `result.error.code` is `INVALID_RESPONSE`.
 
-Failures stay in the Result, including an invalid JSON response from fal (`INVALID_RESPONSE`). Billable requests (synchronous runs and queue submissions) are sent once and never retried: if fal gives no clear answer (a connection error, a timeout or a 5xx), the error is `SUBMISSION_UNCERTAIN` and says fal may have accepted and may bill for it, so check fal's dashboard before submitting again. Status polls, result fetches and storage calls cannot bill and are retried. Once fal has accepted a queued run, every failure after that carries `requestId` and `details.endpoint`; pass the id to `resume` to wait for the same job.
+### Recover a failed request
 
-## Curated Models and Tiers
+If you get `SUBMISSION_UNCERTAIN`, check your fal dashboard before trying again. A timeout, connection error or HTTP 5xx can happen after fal accepts a paid request. Motif won’t resubmit the request automatically.
 
-Motif uses five image Models: the ones on [Formguide's price and quality frontier](https://formguide.dev/image-editing), where no cheaper Model scores higher on Arena. The list was read on 27 December 2026 and changes only with a release. `TASKS.generate` and `TASKS.vary` expose the current choices, Tiers and evidence in `basis` and `rankedAt`.
+If a status check fails for a queued request that fal has accepted, the error includes `requestId` and `details.endpoint`. Use `motif.resume(task, input, requestId)` with the original task and input to retrieve the result without paying for a second run.
 
-| Tier | Models, first choice first |
+Motif retries status checks, result downloads and storage requests after temporary failures. A rate limit (HTTP 429) also allows a retry because fal declined the request before starting work.
+
+## Curated models and tiers
+
+The five models below were selected using [Formguide’s image rankings](https://formguide.dev/image-editing) on 27 December 2026. At the time, no cheaper model had a higher Arena score. The rankings in Motif change only with a release. See `basis` and `rankedAt` in `TASKS.generate` and `TASKS.vary`.
+
+| Tier | Models in order of preference |
 | --- | --- |
 | `quality` | GPT Image 2.5 Sunburst (`sunburst2.5`) |
 | `balanced` (default) | GPT Image 2.6 Sunburst (`sunburst`), Nano Banana 3 (`banana3`), MAI Image 2.7 (`mai-image-2.7`) |
 | `fast` | Muse Image 2 (`muse-image-2`), $0.01 |
 
-Generating and editing share this order. A request the first choice can't do goes to the next Model that can. Explicit Models, Looks and pins take precedence.
+Generation and editing use the same order. Motif picks the first model in your tier that supports your options. An explicit `model` takes priority, followed by the default model for a look, then a model pinned in your configuration.
 
-Nano Banana 3 takes up to 14 References, makes 1K, 2K, 4K and 8K (the only Model with 8K), takes a `seed` (the only one that does), and always runs through fal's queue. It comes ahead of MAI Image 2.7 for those reasons, though MAI scores slightly higher.
+Nano Banana 3 ranks ahead of MAI Image 2.7 despite a slightly lower Arena score. Of the five models, only Nano Banana 3 supports `seed` and 8K output. You can use up to 14 reference images and choose 1K, 2K, 4K or 8K. All Nano Banana 3 requests go through fal’s queue.
 
-Both Sunbursts take up to 16 References, make 0.5K to 4K, and run at `quality: "high"`; `params: { quality: "max" }` with an explicit `model` overrides it, for about four times the price of a new image. Arena scored 2.6 at medium, not `high`, and its benchmark carries a `note` saying so. Sunburst 2.6 also returns an animated GIF (`outputFormat: "gif"`, with `params.frame_count` and `params.frame_duration_ms`) or, from text, an SVG (`outputFormat: "svg"`), and takes `markup`: a transparent PNG of arrows, circles and notes the size of the image being edited, which guides a vary or an edit with References.
+Both Sunburst models support up to 16 reference images and resolutions from 0.5K to 4K. The default quality is `"high"`. To use `params: { quality: "max" }`, specify the model explicitly. For a new image, `"max"` costs about four times as much. Arena tested Sunburst 2.6 at `"medium"`, as noted in `benchmark.note`.
 
-A plan carries `size`, the exact `{ width, height }` requested (null when the Model decides the pixels), and `modelProfile(id).sizing` says what each resolution tier means for that Model: tiers are not pixel counts. With no `outputFormat`, every Model that takes a format returns PNG (in the spelling its endpoint uses); a Model with no format setting is left alone, and `params.output_format` replaces the default. Asking for a format or markup limits the choice to Models that support it. The direct provider image layer described below has its own adapter capabilities and chooses no Model.
+Sunburst 2.6 also supports animated GIFs (`outputFormat: "gif"` with `params.frame_count` and `params.frame_duration_ms`) and text-to-SVG (`outputFormat: "svg"`). To guide an edit or variation, pass `markup` as a transparent PNG the same size as the source image. Mark the changes with arrows, circles or notes.
 
-Except for Muse Image 2, the generation Models use token billing. Their plans report `cost: { usd: null, basis: "unknown" }`. When fal reports a USD amount, the output carries it as `measured`.
+### Size and format
 
-Compute-priced tools carry the rate even when fal omits usage. For example, `cutout` with BirefNet plans `{ basis: "unknown", usd: null, rate: { kind: "compute-second", usd: 0.000575 } }`. A reported USD amount takes precedence, including zero. Otherwise the finished response's [billable units](https://fal.ai/docs/documentation/model-apis/common-parameters) can supply `cost.billableUnits`. At 0.25 compute seconds the measured amount is $0.00014375. Without usage, `usd` stays `null`. Media duration and elapsed time never stand in for compute seconds.
+Check `size` on the plan for the exact `{ width, height }` requested. A value of `null` means the request leaves the dimensions open. Use `modelProfile(id).sizing` to check which dimensions a resolution such as `2K` represents for each model.
 
-Prices computed only from a request stay `projected`. `measured` includes reported prices and calculations based on actual units or output dimensions. [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/api) reports the list price in `usage.cost`. Your invoice can reflect account discounts.
+PNG is the default for models with a format setting. You can override the default with `outputFormat` or `params.output_format`. When you specify a format or supply markup, Motif considers only models that support your request. The [image layer](#image-layer-howellsmotif-sdkimage) has different options for each provider.
 
-`sumCosts` returns the known subtotal and unpriced count. Keep projected amounts separate when reporting spend. Use `formatCost(usd, "amount")` for a measured result and `formatCost(usd, "total")` for a total.
+### Costs
 
-Pass `onProgress(status, queuePosition)` to hear fal's queue state while a run waits: `"queued"` with its place in line, then `"processing"`, then `"completed"` (or `"failed"`). Passing it sends a generation through fal's queue, since only the queue reports state; a tool that runs synchronously reports nothing. The queue reports state, not a percentage.
+All the generation models except Muse Image 2 charge by the token, so the cost of a dry run is `{ usd: null, basis: "unknown" }`. If fal reports a charge, the result uses that amount, including zero.
 
-Pass `onSubmitted(requestId)` to hear the request id the moment fal's queue accepts the run, before any wait. Keep it: after a restart, `motif.resume(task, input, requestId)` waits for that same job and returns its output, submitting nothing and so paying nothing twice. Passing `onSubmitted` also queues the run; `runsQueued(plan, input)` says whether a run will queue, and only a queued run has an id to resume.
+For models billed by compute time, you can check the rate before a run. For example, here’s the cost on a `cutout` plan using BirefNet.
 
-A caller that cannot keep the input, which may include whole images, keeps the plan instead: `plan` is plain JSON, and `motif.resumePlan(plan, requestId)` reads the same job from it. A body with a placeholder for an image still reads the output and uses the same cost rules as a direct run. A request fal has no record of, because the id is wrong, belongs to another endpoint or has expired, is `REQUEST_NOT_FOUND` (status 404). A job fal reports failed returns fal's own error with `details.jobFailed: true`.
+```json
+{
+  "basis": "unknown",
+  "usd": null,
+  "rate": { "kind": "compute-second", "usd": 0.000575 }
+}
+```
+
+If fal reports [billable units](https://fal.ai/docs/documentation/model-apis/common-parameters) without a dollar amount, Motif multiplies `cost.billableUnits` by the rate. At 0.25 compute seconds the total is $0.00014375. Without a charge or billable units, `usd` stays `null`. Neither the length of a video nor the time spent waiting measures compute usage.
+
+A `projected` cost is an estimate based on the request. A `measured` cost comes from fal or from actual usage, such as the dimensions of an image billed by the megapixel. [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/api) reports the list price in `usage.cost`. Account discounts can affect your invoice.
+
+`sumCosts` returns the known subtotal and the number of unpriced calls. Keep estimates separate from measured costs. Use `formatCost(usd, "amount")` for a single charge and `formatCost(usd, "total")` for a total.
+
+### Queue progress and recovery
+
+Pass `onProgress(status, queuePosition)` to track a request through fal’s queue. You’ll get `"queued"` with a position, then `"processing"` and finally `"completed"` or `"failed"`. There’s no progress percentage. Passing `onProgress` queues image generation. Synchronous tasks don’t report progress.
+
+Pass `onSubmitted(requestId)` to queue a task and save the ID as soon as fal accepts the request. Check `runsQueued(plan, input)` to see whether a task will use the queue. Only queued tasks have a resumable ID.
+
+After a restart, call `motif.resume(task, input, requestId)` with the original task and input. If you saved the plan as JSON, you can use `motif.resumePlan(plan, requestId)` instead. You can replace large images in the saved request body with placeholders. Motif can still fetch the result and apply the same pricing rules.
+
+An incorrect or expired ID, or an ID for a different endpoint, gives `REQUEST_NOT_FOUND` (HTTP 404). If the task failed on fal, you’ll get the provider error with `details.jobFailed: true`.
 
 ## Plan without calling fal
 
-`plan(task, input, { dryRun: true })` resolves the Model and returns the endpoint, body and projected cost with no I/O and no key.
+Use `motif.plan` with `dryRun: true` to check the model, request body, endpoint and estimated cost. Like `motif --dry-run` in the CLI, this works offline without a key.
 
 ```ts
+import { createMotif } from "@howells/motif-sdk";
+
+const motif = createMotif();
 const plan = motif.plan(
   "erase",
   {
@@ -89,14 +122,18 @@ if (plan.isOk()) {
 
 ## Main exports
 
-- `createMotif` - the Task client: one function per Task plus `run`, `plan`, `upload` and `deletePayloads`.
-- `TASKS`, `TASK_IDS`, `TIERS`, `resolveTask`, `modelProfile`, `tierChangesChoice` - the Task registry and Model resolution.
-- `createMotifImage` (`@howells/motif-sdk/image`) - provider-agnostic generate/edit/best-of-N across openrouter, openai, replicate, and fal.
-- `ASPECT_RATIOS`, `RESOLUTIONS`, `FORMAT_PRESETS` - shared sizing metadata.
-- `LOOKS`, `CREATIVE_TAXONOMY`, `enrichPrompt`, `validateCreativeDirection` - house looks, shots, lenses and moods.
-- `formatCost`, `sumCosts` - cost formatting and totals.
-- `getFalKeyFromEnv` - `@howells/envy` backed key parsing.
-- Re-exported `neverthrow` helpers: `ok`, `err`, `Result`, `ResultAsync`.
+| What you want to do | Exports |
+| --- | --- |
+| Run or plan a task on fal | `createMotif` |
+| List tasks and tiers | `TASKS`, `TASK_IDS`, `TIERS` |
+| Check which model a task will use and what the model supports | `resolveTask`, `modelProfile`, `tierChangesChoice` |
+| Choose a provider and model directly | `createMotifImage` from `@howells/motif-sdk/image` |
+| Check sizes and aspect ratios | `ASPECT_RATIOS`, `RESOLUTIONS`, `FORMAT_PRESETS` |
+| Work with looks, shots, lenses and moods | `LOOKS`, `CREATIVE_TAXONOMY`, `enrichPrompt`, `validateCreativeDirection` |
+| Format prices and add up costs | `formatCost`, `sumCosts` |
+| Read `FAL_KEY` from the environment | `getFalKeyFromEnv` |
+
+The client from `createMotif()` includes a method for each task as well as `run`, `plan`, `upload` and `deletePayloads`. The SDK also exports `ok`, `err`, `Result` and `ResultAsync` from `neverthrow`.
 
 ## Common types
 
@@ -106,11 +143,7 @@ if (plan.isOk()) {
 
 ## Image layer (`@howells/motif-sdk/image`)
 
-The provider-agnostic image generation + editing layer, for callers who choose the provider and model themselves. It is an ESM-only subpath export, built on the Vercel AI SDK image interface (`ai`'s `generateImage`).
-
-```bash
-npm install @howells/motif-sdk
-```
+Import `createMotifImage` from `@howells/motif-sdk/image` to use OpenRouter, OpenAI, Replicate or fal directly. This module requires ESM and uses the Vercel AI SDK’s `generateImage` interface.
 
 ```ts
 import { createMotifImage } from "@howells/motif-sdk/image";
@@ -139,20 +172,20 @@ if (edited.isOk()) {
 }
 ```
 
-Both `generate()` and `edit()` return `Result<MotifImageResult, MotifError>`, matching the rest of the SDK — no throws, check `isOk()` / `isErr()`.
+Check `isOk()` or `isErr()` on the `Result<MotifImageResult, MotifError>` from `generate()` and `edit()`.
 
-Four providers are implemented, each reading its own API key from the environment (or a `MotifImageConfig` override):
+Set the environment variable for your provider or supply the key in `MotifImageConfig`.
 
-| Provider | Env var | Notes |
+| Provider | Environment variable | Notes |
 | --- | --- | --- |
-| `openrouter` | `OPENROUTER_API_KEY` | Default provider; Gemini gen + edit through OpenRouter (`google/*`), no masks |
+| `openrouter` | `OPENROUTER_API_KEY` | Default provider. Generate and edit with Gemini (`google/*`). Masks are unsupported. |
 | `openai` | `OPENAI_API_KEY` | GPT Image 2.6 Flare and Sunburst |
 | `replicate` | `REPLICATE_API_TOKEN` | flux-1.1-pro-ultra |
-| `fal` | `FAL_KEY` | fal-hosted adapter |
+| `fal` | `FAL_KEY` | Models hosted on fal |
 
-`generate()` and `edit()` take a provider model id; Task resolution chooses which model to pass, not the image layer. Every result carries a normalised per-call `cost: { usd, source }`. A table price is an estimate. If any call lacks a price, `usd` is `null`. For a split request, `cost.totals` carries measured and projected USD and the unpriced call count.
+Pass the provider’s model ID to `generate()` or `edit()`. Check `cost.usd` and `cost.source` on the result. A source of `"table"` means the price is an estimate. If any call lacks a price, `usd` is `null`. For requests split across calls, `cost.totals` lists measured and estimated subtotals and the number of unpriced calls.
 
-Both `gpt-image-2.6-flare` and `gpt-image-2.6-sunburst` support generation and multi-image editing:
+Both `gpt-image-2.6-flare` and `gpt-image-2.6-sunburst` support generation and multi-image editing.
 
 ```ts
 const image = createMotifImage({ defaultProvider: "openai" });
@@ -167,19 +200,22 @@ const refined = await image.edit({
 });
 ```
 
-These models use token-based billing. Motif has no static per-image estimate for them, so `cost` is `{ usd: null, source: "unknown" }` unless the provider supplies a cost. See the official [Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) and [Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst) model pages. Set quality (`auto`, `low`, `medium`, `high`, `xhigh` or `max`) and `background: "transparent"` through `providerOptions.openai`. The Task client and the CLI run Sunburst on fal as `sunburst`, with up to 16 edit references, masks and transparent backgrounds. Fal generation estimates are `null` (metered).
+[Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) and [Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst) charge by the token. Unless the provider supplies a cost, you’ll see `{ usd: null, source: "unknown" }`. Use `providerOptions.openai` to set quality (`auto`, `low`, `medium`, `high`, `xhigh` or `max`) and `background: "transparent"`.
 
-### Best-of-N with an injectable judge
+In the CLI and `createMotif()`, `sunburst` runs on fal and supports up to 16 reference images, masks and transparent backgrounds. A Sunburst dry run reports `null` for the cost.
 
-`bestOfN()` generates `n` candidates in parallel and picks a winner. It reuses the same options as `generate()` (text→image) or `edit()` (pass `images` for the edit path), plus `n` and an optional `judge`. When a `seed` is given each candidate uses `seed + index`, so the N vary. The judge is a caller-provided function — the layer takes no text-client dependency, so it pairs well with `@howells/ai`'s vision client but does not require it. Omit the judge and candidate 0 wins.
+### Choose the best of several images
+
+Use `bestOfN()` to generate `n` candidates in parallel. Pass the same options as `generate()`, or include `images` for an edit. If you set `seed`, each candidate uses `seed + index`.
+
+Supply a `judge` function to choose between the successful results. You can use any scoring method, including the vision client in `@howells/ai`. Without a judge, you get the first successful result.
 
 ```ts
 const best = await img.bestOfN({
   prompt: "a plain room, bare concrete wall",
   n: 4,
   seed: 100, // candidates get seeds 100, 101, 102, 103
-  // Caller-provided judge: receives the successful candidates + context,
-  // returns the winning index. Wire in @howells/ai here if you want a vision judge.
+  // Return an index into the list of successful candidates.
   judge: async (candidates, context) => {
     // ...score candidates[i].images[0] against context.prompt...
     return { index: 0, reason: "sharpest wall texture" };
@@ -196,7 +232,7 @@ if (best.isOk()) {
 }
 ```
 
-If some candidates fail, the judge sees only the survivors; if all `n` fail, `bestOfN()` returns `Result.err`.
+If all `n` requests fail, `bestOfN()` returns an error result.
 
 ## Testing
 

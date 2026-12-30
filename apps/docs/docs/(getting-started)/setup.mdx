@@ -1,6 +1,6 @@
 ---
 title: Setup and keys
-description: Install the CLI, add your fal key and see how runs are billed.
+description: Connect the CLI to your fal account and check which commands you can run without a key.
 sidebar:
   label: Setup and keys
 ---
@@ -11,22 +11,22 @@ sidebar:
 npm install -g @howells/motif-cli
 ```
 
-This gives you the `motif` command. Run `motif` on its own for help, and `motif <command> --help` for one command.
+Run `motif --help` to list the commands. For help with one command, try `motif erase --help`.
 
 ## Add your fal key
 
-Motif runs its models on [fal](https://fal.ai). Get a key at [fal.ai/dashboard/keys](https://fal.ai/dashboard/keys), then set it in your environment.
+[Create an API key](https://fal.ai/dashboard/keys) and set `FAL_KEY` in the terminal where you run Motif. Image generation and editing use credits from that fal account.
 
 ```sh
-export FAL_KEY=…
+export FAL_KEY="your-fal-key"
 ```
 
-Motif reads the key from your environment and never sends it anywhere but fal. You can also store it as `apiKey` in `~/.motif/config.json`.
-
-A dry run needs no key. `--dry-run` chooses the model and shows the plan and any fixed price without contacting fal, so you can try any command before you have an account.
+You can also save the key as `apiKey` in `~/.motif/config.json`. If you set both, `FAL_KEY` takes priority. Keep your key out of source control.
 
 ## When `FAL_KEY` is needed
 
-Every command that calls fal needs `FAL_KEY`. Local commands (`sheet`, `--history`, `--last`, `--describe`) and `--dry-run` do not.
+You only need a key for requests to fal. If the CLI can’t find a key, the request stops with `MISSING_API_KEY` and exit code 3.
 
-If `FAL_KEY` is missing, the command stops with `MISSING_API_KEY` and exit code 3, and names the variable to set.
+You can [try a dry run](/quickstart) without an account. Add `--dry-run` to preview the request and check the estimated cost when the price is known.
+
+You can also [make a contact sheet](/commands/sheet), [browse your history](/commands/history), [find your last image](/commands/last) and [inspect the CLI schema](/commands/describe) offline.

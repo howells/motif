@@ -1,19 +1,19 @@
 # Field masks, chaining and pagination
 
-Which `--fields` to ask for per workflow, how to chain one command's output path into the next, and how to page through history. Part of the [CLI agent guide](../AGENTS.md).
+Choose the JSON fields you need, pass file paths between commands and browse earlier results. See the [CLI agent guide](../AGENTS.md) for the full list of commands.
 
 ## Where the path is
 
-Field masks are top-level only, so pick the key for the command family:
+Use `--format json` or pipe the result to select top-level keys with `--fields`. For a nested path, select the parent field and extract the path with `jq`.
 
-| Family                       | Where the path is | jq                        |
-| ---------------------------- | ----------------- | ------------------------- |
-| `generate`, `vary`           | `images[].path`   | `jq -r '.images[0].path'` |
-| Every other Task verb        | `path`            | `jq -r .path`             |
-| Any Task verb with `-o dir/` | `files[].path`    | `jq -r '.files[].path'`   |
-| `sheet`                      | `path`            | `jq -r .path`             |
+| Family | Where the path is | jq |
+| --- | --- | --- |
+| `generate`, `vary` | `images[].path` | `jq -r '.images[0].path'` |
+| Every other task command | `path` | `jq -r .path` |
+| Any task command with `-o dir/` | `files[].path` | `jq -r '.files[].path'` |
+| `sheet` | `path` | `jq -r .path` |
 
-A dry run has no `path`. It reports `output`, where the file would go. Each entry in `images` also carries `remoteUrl`, the provider-hosted URL the file came from, which expires.
+For a dry run, read the planned path from `output`. For a saved image, use the local `path`. The `remoteUrl` in each `images` entry expires.
 
 ## Recommended field masks
 
@@ -22,8 +22,8 @@ A dry run has no `path`. It reports `output`, where the file would go. Each entr
 | Generate and confirm | `generate` | `images,cost` |
 | Cost tracking | `generate` or any verb | `model,tier,cost,costBasis,costRate,billableUnits` |
 | Price before running | any, with `--dry-run` | `model,cost,costBasis,costRate,output` |
-| Verb result | any Task verb | `path,cost` |
-| Every file a verb wrote | any Task verb with `-o dir/` | `files` |
+| Saved result | any task command | `path,cost` |
+| All saved files | any task command with `-o dir/` | `files` |
 | Segment geometry only | `segment` | `boxes,scores` |
 | Ask | `ask` | `answer` (also `reasoning`, `objects`, `points`) |
 | History scan | `--history` | `id,prompt,model,cost,costBasis,costRate,billableUnits` |
@@ -31,13 +31,13 @@ A dry run has no `path`. It reports `output`, where the file would go. Each entr
 
 ## Costs in results and history
 
-`cost` is USD or `null`. Read [the cost basis](costs.md#reading-a-cost) before adding an amount to a budget. A compute-priced dry run includes `costRate`. A completed run may also have `billableUnits` when fal reported the quantity used to calculate its cost.
+`cost` is in USD, or `null`. Read [the cost basis](costs.md#reading-a-cost) before adding an amount to a budget. A compute-priced dry run includes `costRate`. A completed run may also have `billableUnits` when fal reported the quantity used to calculate its cost.
 
-In `--history --format json`, `costs.session`, `costs.today` and `costs.allTime` retain recorded amounts. New estimates are separate under `costs.projected` when present. `costs.unknown` counts unpriced requests for the same windows.
+In `--history --format json`, `costs.session`, `costs.today` and `costs.allTime` give recorded amounts. Any new estimates are listed separately under `costs.projected`. `costs.unknown` counts unpriced requests over the same periods.
 
-A multi-image request counts once, with its amount shared across the file entries. A failed download leaves the request in the totals and creates no entry for the missing file. Data-only `ask` and ephemeral runs still leave no history. A series run reports `costs.measured` and `costs.projected` in USD, plus the count `costs.unknown`. Its total is `null` if any scene is unpriced.
+A multi-image request counts once, with its cost shared between the file entries. If a download fails, the request still counts in the totals, but the missing file gets no history entry. Data-only `ask` and ephemeral runs still leave no history. A series run reports `costs.measured` and `costs.projected` in USD, plus the count `costs.unknown`. Its total is `null` if any scene is unpriced.
 
-Older entries may have no basis. Their totals can include estimates. For the 15 tools once listed at a flat zero, an old zero without a basis reads as unknown. Motif leaves the saved row intact. It can only identify those entries while they remain in the last 100 records.
+Older entries may have no `costBasis`, and their totals can include estimates. For the 15 tools once listed at a flat zero, an old zero without a `costBasis` is read as unknown, and the saved row is left unchanged. Motif can only identify these entries while they are among the last 100 records.
 
 ## Examples
 
@@ -47,33 +47,37 @@ motif "sunset over mountains" --tier fast -n 4 --fields images | jq -r '.images[
 
 # generate, then upscale
 IMG=$(motif "a cat" --fields images | jq -r '.images[0].path')
-motif upscale "$IMG" --fields path,size
+motif upscale "$IMG" --format json --fields path,size
 
-# verb, then verb
+# Remove the car, then extend the frame
 ERASED=$(motif erase "the parked car" street.png -o erased.jpg --fields path | jq -r .path)
-motif reframe "$ERASED" --story -o story.png --fields path
+motif reframe "$ERASED" --story -o story.png --format json --fields path
 
 # Recent spend
-motif --history --limit 20 --fields model,cost
+motif --history --limit 20 --format json --fields model,cost
 ```
 
 ## Output format from -o
 
-Images are PNG unless you ask for another format with `--output-format` or an `-o` ending `.jpg`, `.jpeg` or `.webp`; convert afterwards if you need another. An `-o` path ending in `.jpg`, `.jpeg` or `.webp` asks the Model for that format, so the saved file's bytes match its extension; a Model that cannot make it fails with `INVALID_OPTION` instead of saving another format under that name. Files that can only be one type (`.svg`, `.glb`, `.mp4`) take that extension.
+For models with a format setting, PNG is the default. To request another format, pass `--output-format` or use a filename ending in `.jpg`, `.jpeg` or `.webp`. Unsupported formats give `INVALID_OPTION`. Single-format outputs use their own extension, such as `.svg`, `.glb` or `.mp4`.
 
 ## When a paid run could not be recorded
 
-A command that spends checks its history file (and, for `series gen` and `series run`, its series file) before it submits, so an unusable file fails with `CORRUPT_FILE` or `FILE_ACCESS_FAILED` (exit `2`) with nothing spent.
+Before submitting a paid request, Motif checks the history file (and, for `series gen` and `series run`, the series file). An unusable file causes `CORRUPT_FILE` or `FILE_ACCESS_FAILED` (exit `2`) with nothing spent.
 
-If the history or series file fails after the files were saved (the disk filled, or permissions changed mid-run), the run is not reported as a provider failure and the result is not hidden. stdout carries the normal result (paths, `model`, `cost`, `requestId`) with `historyRecorded: false` and a `historyFailure` object (`code`, `message`, `details`); stderr carries one structured error with the same code, and the exit code is that code's (`2`). The files are saved: do not run the command again, it would bill again. `series run` stops after the scene whose recording failed, so no later scene is paid for unrecorded.
+If Motif saves the files but can’t update history, don’t repeat the command. You could pay twice. Check stdout for the saved paths, `model`, `cost` and `requestId`, along with `historyRecorded: false` and a `historyFailure` object (`code`, `message`, `details`).
 
-`generate` and the Task verbs report fal's `requestId` in every result.
+The command also writes an error with the same code to stderr and exits with code `2`. A `series run` stops at that scene, before you pay for any more images.
+
+When fal supplies a request ID, you’ll find `requestId` in the result.
 
 ## Collecting a run fal accepted
 
-When fal's queue accepts a run, Motif writes `~/.motif/pending/<requestId>.json`: the plan the run was made with (its request body with every image replaced by its size) and where the files were going and what history should say. It stores no image. Ephemeral runs write none, because they ask fal to keep nothing; synchronous runs have no request id; `series` scenes finish through their own flow and are not resumable.
+Once fal accepts a queued request, Motif saves a record in `~/.motif/pending/<requestId>.json`. The record includes the plan, output paths and history details. Each image in the request body is replaced by its size.
 
-If the run then fails after fal accepted it, the error carries `instance` (`urn:fal:request:<id>`), `details.requestId`, and a suggestion with the exact command:
+You can’t resume synchronous requests, ephemeral requests or individual scenes in a series. Motif skips the pending record for these runs.
+
+If the connection drops after fal accepts the request, check `instance` (`urn:fal:request:<id>`) and `details.requestId` for the ID. Look in `suggestions` for the command to resume.
 
 ```json
 {
@@ -87,9 +91,15 @@ If the run then fails after fal accepted it, the error carries `instance` (`urn:
 }
 ```
 
-`motif resume <requestId>` then waits for that job and finishes it through the same save, history and report code as the original command: same file names, `-o` honoured as originally given (or replaced by `-o` here), PNG default, one history entry and the same JSON, with `requestId`. Once the files are saved and recorded the pending record is removed, so running `resume` again is `PENDING_RUN_NOT_FOUND` and history is not recorded twice. `--dry-run` reports `command`, `requestId`, `resumes` (the original command), `task`, `model`, `output` and `submittedAt` without contacting fal or needing a key; `--format`, `--fields` and `--open` work as on any command. With no id, `motif resume` lists `pending` (`requestId`, `command`, `task`, `model`, `output`, `submittedAt`) and `total`.
+`motif resume <requestId>` waits for the original request, saves the files and records the result in history once. You get the same filenames, default PNG format and JSON fields, including `requestId`. Pass `-o` to change the destination.
 
-If the files were saved but could not all be written or recorded, the pending record is already removed and the existing recovery applies: `FILES_NOT_SAVED` lists each file's `remoteUrl`.
+Once the result is saved and recorded, Motif removes the pending record. A second `resume` for the same ID gives `PENDING_RUN_NOT_FOUND`.
+
+With `--dry-run` you can check `command`, `requestId`, `resumes` (the original command), `task`, `model`, `output` and `submittedAt` offline without a key. Use `--format`, `--fields` and `--open` as usual.
+
+Run `motif resume` without an ID to list pending requests. The JSON includes `total` and a `pending` array with `requestId`, `command`, `task`, `model`, `output` and `submittedAt` for each request.
+
+If saving a file or updating history fails after retrieval, the pending record is already gone. For `FILES_NOT_SAVED`, check `details.failed` for any available download URLs (`remoteUrl`).
 
 ## Pagination
 

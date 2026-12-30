@@ -66,19 +66,19 @@ export const COMMAND_TASKS: readonly CommandTask[] = [
     usage: 'motif "prompt"',
     summary: "make an image from a prompt",
     whenToUse:
-      "Make a new image from a text prompt, or change an image by passing it with -e and describing the result.",
+      "Generate a new image from a prompt or pass a reference with -e to edit an image.",
     notFor: TASKS.generate.notFor,
     tasks: ["create", "draw", "edit", "illustrate", "make", "render"],
     inHelp: true,
   },
-  verbRow("vary", "variations of an image", [
+  verbRow("vary", "make variations of an image", [
     "alternatives",
     "remix",
     "variant",
     "variation",
     "variations",
   ]),
-  verbRow("erase", "remove something, fill the gap", [
+  verbRow("erase", "remove an object and fill the gap", [
     "cleanup",
     "delete",
     "erase-object",
@@ -102,12 +102,12 @@ export const COMMAND_TASKS: readonly CommandTask[] = [
     "resize",
     "uncrop",
   ]),
-  verbRow("upscale", "make it larger", [
+  verbRow("upscale", "enlarge an image or video", [
     "enlarge",
     "hi-res",
     "super-resolution",
   ]),
-  verbRow("restore", "fix noise, blur, damage, colour", [
+  verbRow("restore", "fix noise, blur, damage or colour", [
     "colorize",
     "colourise",
     "deblur",
@@ -116,22 +116,22 @@ export const COMMAND_TASKS: readonly CommandTask[] = [
     "repair",
     "sharpen",
   ]),
-  verbRow("relight", "relight to a described light or a mood", [
+  verbRow("relight", "change the lighting in a photo", [
     "light",
     "lighting",
     "shadows",
   ]),
-  verbRow("restyle", "redraw in a reference's style", [
+  verbRow("restyle", "match the style of a reference image", [
     "style-transfer",
     "stylise",
     "stylize",
   ]),
-  verbRow("segment", "mask or cut out a named thing", [
+  verbRow("segment", "mask or cut out an object", [
     "cut-out",
     "mask",
     "select",
   ]),
-  verbRow("ask", "caption, count, find or ask", [
+  verbRow("ask", "ask a question about an image", [
     "caption",
     "count",
     "describe-image",
@@ -152,31 +152,30 @@ export const COMMAND_TASKS: readonly CommandTask[] = [
     "vector",
     "vectorise",
   ]),
-  verbRow("map", "depth, edge, normal or pose map", [
+  verbRow("map", "map depth, edges, normals or pose", [
     "control-map",
     "depth",
     "edges",
     "normals",
     "pose",
   ]),
-  verbRow("material", "PBR maps from a surface photo", [
+  verbRow("material", "create PBR maps from a surface photo", [
     "pbr",
     "roughness",
     "surface",
   ]),
-  verbRow("tile", "a seamlessly tiling texture", [
+  verbRow("tile", "create a seamless texture", [
     "pattern",
     "seamless",
     "texture",
     "tiling",
   ]),
-  verbRow("mesh", "a textured 3D mesh, rigged with --rig", [
-    "3d",
-    "glb",
-    "model-3d",
-    "rig",
+  verbRow("mesh", "build a textured 3D mesh", ["3d", "glb", "model-3d", "rig"]),
+  verbRow("try-on", "preview clothing on a person", [
+    "dress",
+    "outfit",
+    "wear",
   ]),
-  verbRow("try-on", "dress a person in a garment", ["dress", "outfit", "wear"]),
   verbRow("animate", "turn an image into a video", [
     "clip",
     "motion",
@@ -186,55 +185,54 @@ export const COMMAND_TASKS: readonly CommandTask[] = [
   {
     command: "sheet",
     usage: "motif sheet <images...>",
-    summary: "a captioned contact sheet",
+    summary: "make a contact sheet",
     whenToUse:
-      "Compare several saved images side by side on one captioned grid, from files or the last few generations.",
+      "Arrange saved files or recent results on a contact sheet with captions.",
     notFor:
-      "Making the images (generate or series run), or combining images into one new picture (generate with several -e).",
+      "Use generate or series run to create images. To combine several references into one scene, repeat -e with a prompt.",
     tasks: ["collage", "compare", "contact-sheet", "grid", "montage"],
     inHelp: true,
   },
   {
     command: "resume",
     usage: "motif resume [requestId]",
-    summary: "collect a run fal already accepted",
+    summary: "retrieve a queued result",
     whenToUse:
-      "Collect a run that fal accepted into its queue but Motif could not finish, from the request id in its error, without paying for it twice.",
+      "Use the request ID from --async or an error to retrieve a queued result without submitting a second request.",
     notFor:
-      "Running again (the original command, which submits and bills a new run), or a run Motif did not submit.",
+      "Only requests queued through Motif can be resumed. Repeating the original command starts a new paid request.",
     tasks: ["recover", "retrieve"],
     inHelp: true,
   },
   {
     command: "series run",
     usage: 'motif series run "theme"',
-    summary: "a consistent set from a theme",
+    summary: "generate a series from a theme",
     whenToUse:
-      "Make a set of related images that share one style from a single theme, such as six brutalist buildings.",
+      "Generate a set of images in one style from a theme, such as six brutalist buildings.",
     notFor:
-      "One image (generate), several takes of the same prompt (generate with -n), or variations of an image (vary).",
+      "Use generate for a single image, generate with -n for several images from one prompt, or vary for variations of an existing image.",
     tasks: ["batch", "consistent", "multi", "set", "themed"],
     inHelp: true,
   },
   {
     command: "series",
     usage: "motif series <subcommand>",
-    summary: "a reusable style and references",
+    summary: "save a style and reference images",
     whenToUse:
-      "Keep a named style with reference images, a pinned look and mood, and its own history, so later images match it.",
+      "Save a style, reference images, a look and a mood for later images in the same series. Each series has its own history.",
     notFor:
-      "A one-off themed set (series run creates or reuses a series for you), or a house register for one image (generate with --look).",
+      "Use series run for a set of images from a theme, or generate with --look for a single image.",
     tasks: ["album", "character", "collection", "project", "references"],
     inHelp: true,
   },
   {
     command: "studio",
     usage: "motif studio",
-    summary: "interactive terminal studio",
+    summary: "open Motif Studio in the terminal",
     whenToUse:
       "Browse, generate and review images interactively in a terminal.",
-    notFor:
-      "Agents and scripts, which call the commands directly with --format json.",
+    notFor: "In scripts, call the commands directly with --format json.",
     tasks: ["gui", "interactive", "tui", "ui"],
     inHelp: true,
   },
@@ -243,18 +241,17 @@ export const COMMAND_TASKS: readonly CommandTask[] = [
     usage: "motif --last",
     summary: "show the last generation",
     whenToUse: "Find the path, prompt and cost of the most recent generation.",
-    notFor: "Older generations (history).",
+    notFor: "Use --history to browse older results.",
     tasks: ["latest", "previous", "recent"],
     inHelp: false,
   },
   {
     command: "history",
     usage: "motif --history",
-    summary: "list past generations and spend",
-    whenToUse:
-      "List past generations with their paths, prompts and costs, and see what has been spent.",
+    summary: "review past requests and costs",
+    whenToUse: "Review previous prompts, output files and costs.",
     notFor:
-      "Only the most recent generation (last), or one series' images (motif series history <slug>).",
+      "Use --last for the latest result or motif series history <slug> for one series.",
     tasks: ["cost", "log", "past", "spend"],
     inHelp: false,
   },
@@ -263,8 +260,8 @@ export const COMMAND_TASKS: readonly CommandTask[] = [
     usage: "motif --describe [command]",
     summary: "print the CLI schema as JSON",
     whenToUse:
-      "Look up commands, flags, enums, Tiers and the Model ids -m accepts, as JSON, before building a command.",
-    notFor: "The task routing alone (motif --describe tasks).",
+      "Check the available flags, values, tiers and model IDs for a command in JSON.",
+    notFor: "Use motif --describe tasks to find the command for a task.",
     tasks: ["capabilities", "models", "schema"],
     inHelp: false,
   },
@@ -275,7 +272,7 @@ export const COMMAND_TASKS: readonly CommandTask[] = [
     whenToUse:
       "Look up what an error code means, whether retrying can help, and how to recover.",
     notFor:
-      "The error from a failed call, which already carries its code, details and suggestions on stderr.",
+      "For a failed request, check stderr for the error code, details and suggestions.",
     tasks: ["error", "exit-codes", "troubleshoot"],
     inHelp: false,
   },
@@ -437,13 +434,13 @@ export function helpTaskList(): string {
     ),
     "  When to use each, and what to use instead: motif --describe tasks",
     "",
-    "Looks, a house style added to the prompt: --look <id>",
+    "Looks (--look <id>)",
     ...idLines(LOOKS.map((look) => look.id)),
-    "Shots, where the camera stands: --shot <id>",
+    "Framing and camera angle (--shot <id>)",
     ...idLines(CREATIVE_TAXONOMY.shot.map((shot) => shot.id)),
-    "Lenses, how the camera sees: --lens <id>",
+    "Lenses (--lens <id>)",
     ...idLines(CREATIVE_TAXONOMY.lens.map((lens) => lens.id)),
-    "Moods, the light for photographic looks: --mood <id>",
+    "Lighting (--mood <id>)",
     ...idLines(CREATIVE_TAXONOMY.mood.map((mood) => mood.id)),
   ].join("\n");
 }

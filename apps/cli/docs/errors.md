@@ -1,10 +1,10 @@
 # Error catalogue
 
-Every error code the CLI can emit, grouped by where it comes from. Part of the [CLI agent guide](../AGENTS.md), which carries the exit codes and the common recoveries. For what each code means, whether a retry can help and how to recover, run `motif --describe errors --format json`.
+This [CLI agent guide](../AGENTS.md) lists error codes by source. For each code, `motif --describe errors --format json` explains the cause, whether to retry and how to recover.
 
 ## Envelope
 
-In JSON mode, errors are written to stderr as one object:
+In JSON mode, Motif writes one error object to stderr. Here’s the response for an unknown option.
 
 ```json
 {
@@ -30,10 +30,12 @@ In JSON mode, errors are written to stderr as one object:
 
 ## Task errors
 
-`NO_MODEL_AVAILABLE` exits `2`: no Model can do what the request asks. Its `details` say why and what would fix it.
+### `NO_MODEL_AVAILABLE`
 
-- `blockedBy` is what ruled the Models out: a capability the request needs (`seed`, `mask`, `transparency`, `references`, `video`, `rig` and the rest), `key` for a missing API key, or `mode`.
-- `unblockedBy` lists the fixes that would work: `model` (name one with `-m`), `key` (set it; `missingKey` names the variable), `option` (drop the option) or `input` (supply the input, such as a mask).
+No model supports the combination of inputs and options you requested (exit `2`). Check two fields in `details`.
+
+- `blockedBy` identifies the missing capability (such as `seed`, `mask`, `transparency`, `references`, `video` or `rig`), a missing API key (`key`) or the selected `mode`.
+- `unblockedBy` lists possible fixes. Choose a `model` with `-m`, set the `key` named by `missingKey`, remove an `option` or supply an `input` such as a mask.
 
 ```json
 {
@@ -47,22 +49,65 @@ In JSON mode, errors are written to stderr as one object:
 }
 ```
 
-`UNKNOWN_MODEL` exits `2`: `-m` names something that isn't a Model for this Task. `details.blockedBy` is `unknown-model`, `unblockedBy` is `["model"]`, and the message lists the Models the Task accepts.
+### `UNKNOWN_MODEL`
 
-`TASK_FAILED` exits `5`: the Model ran and the provider failed, or returned nothing to save. `details.task` and `details.model` name what ran, and `instance` (`urn:fal:request:<id>`) names the run at fal whenever fal had accepted it. A failure after fal accepted a queued run (a poll that kept failing, a timeout) says the run may still finish and be billed, and its `suggestions` give the exact command that collects it, `motif resume <id>`; run that instead of the original command, which would bill a second run (see [collecting a run](output.md#collecting-a-run-fal-accepted)). A job fal itself reports failed carries fal's own message, `details.model` and `details.task`, and offers nothing to resume.
+The model you specified with `-m` isn’t available for this task (exit `2`). The error lists the available models. In `details`, `blockedBy` is `unknown-model` and `unblockedBy` is `["model"]`.
 
-`SUBMISSION_UNCERTAIN` exits `5` and `is_retriable` is `false`: fal did not confirm a request that can bill (a connection error, a timeout or a 5xx before any answer). fal may have accepted it and may bill for it, so Motif sends a billable request once and never resends it, and neither should you: check fal's dashboard first. There is no request id to resume: a synchronous run never has one, and a queue submission that went unanswered gave none, so `motif resume` cannot collect it. Status polls and result fetches, which cannot bill, are retried.
+### `TASK_FAILED`
 
-`INVALID_RESPONSE` exits `5` and `is_retriable` is `false`: fal's answer was not the JSON it should be. When fal had already accepted the run, `instance` is `urn:fal:request:<id>` and `details.requestId` and `details.endpoint` name it; it may still finish and be billed. When the run was queued its `suggestions` name `motif resume <id>`; a synchronous run has no id to resume, so look the request up in fal's dashboard instead of running the command again.
+The provider reported a failure or returned no usable output (exit `5`). Check `details.task` and `details.model`. If fal supplied a request ID, `instance` has the form `urn:fal:request:<id>`.
 
-`REQUEST_NOT_FOUND` exits `4` (status `404`): `motif resume` asked fal for a request and fal has no record of it. The id is wrong, it belongs to another endpoint, or fal no longer keeps the result of a finished run. `details.requestId` and `details.endpoint` name it. The pending record is removed, because the run can no longer be collected; running the original command again makes, and bills, a new run.
+If status checks time out after fal accepts a queued request, the run may still finish and incur a charge. Look for `motif resume <id>` in `suggestions`. [Resume the original request](output.md#collecting-a-run-fal-accepted) to avoid paying for another one.
 
-`PENDING_RUN_NOT_FOUND` exits `4` (status `404`): `motif resume <id>` names a run Motif has no pending record of, because it was not submitted by this Motif, it was already collected, or it was never resumable (a synchronous run, an ephemeral run, a `series` scene). `motif resume` with no id lists the runs it can collect. Nothing was sent to fal.
+If fal confirms the request failed, the error includes fal’s message, `details.model` and `details.task`. There’s no result to retrieve.
 
-`FILES_NOT_SAVED` exits `5`: the run finished and may have been billed, but some returned files could not be written (a failed download, a full disk). stdout carries the result for the files that were saved, which are also recorded in history, plus `failed`: one entry per file that was not (`path`, `message`, and `remoteUrl`, the provider URL to fetch it from before it expires). `instance` and `details.failed` carry the same, and the request id. Do not run the command again; fetch the URL. The output directory is checked (created if needed, and writable) before anything is submitted, so a bad `-o` fails with `INVALID_OUTPUT_PATH` and nothing spent.
+### `SUBMISSION_UNCERTAIN`
 
-`CORRUPT_FILE` exits `2` (status `422`): `~/.motif/config.json`, `.motifrc`, `~/.motif/history.json` or a series' `series.json` exists but is not valid JSON or has the wrong shape. `details.path` names the file. Motif never overwrites such a file, so nothing is lost; repair it or move it away, then run the command again. A missing file is not an error: it means default config or empty history. Motif checks these files before a command that spends submits anything, so a corrupt file fails with nothing billed; see [what happens when a paid run cannot be recorded](output.md#when-a-paid-run-could-not-be-recorded). `series list` fails the same way when any one series file is unusable.
+Check fal’s dashboard before trying again. A timeout, connection error or HTTP 5xx interrupted the submission. The request may already be running and you may be charged (exit `5`, `is_retriable: false`).
 
-`FILE_ACCESS_FAILED` exits `2` (status `422`): the operating system would not let Motif read or write a file it keeps (`~/.motif/config.json`, `.motifrc`, history or a series file), for instance a directory where the file should be or no permission. `details.path` names it, `details.operation` is `read` or `write`, and `details.cause` is the system's error name (`EACCES`, `EISDIR`...). Nothing was changed; fix the permissions or what stands at that path, then run the command again.
+There’s no confirmed request ID for `motif resume`. Motif won’t resubmit an uncertain request. Status checks and result downloads are safe to retry automatically.
 
-`TRANSPARENCY_MISSING` is explained with transparency in [generate and vary](generate.md#transparency).
+### `INVALID_RESPONSE`
+
+The JSON from fal was invalid or had an unexpected shape (exit `5`, `is_retriable: false`). The request may still finish and incur a charge.
+
+For a queued request that fal accepted, check `instance` (`urn:fal:request:<id>`), `details.requestId` and `details.endpoint`. Run `motif resume <id>` as shown in `suggestions`. For a synchronous request, check fal’s dashboard before trying again.
+
+### `REQUEST_NOT_FOUND`
+
+When you run `motif resume`, fal can’t find the request (exit `4`, status `404`). Check `details.requestId` and `details.endpoint`. The ID may be incorrect, belong to another endpoint or refer to a result that has expired.
+
+Motif removes the pending record. Repeating the original command starts a new paid request.
+
+### `PENDING_RUN_NOT_FOUND`
+
+Motif can’t find a local record for `motif resume <id>` (exit `4`, status `404`). No request went to fal. Run `motif resume` without an ID to list pending requests.
+
+Check whether you submitted the request on another machine or already retrieved the result. Synchronous requests, ephemeral requests and individual scenes in a series have no pending record.
+
+### `FILES_NOT_SAVED`
+
+Download the missing files before the URLs expire. The request finished and may have been billed, but a download or file write failed (exit `5`). Don’t rerun the command.
+
+- On stdout, the result lists saved files and a `failed` entry for each missing file. Each entry has `path`, `message` and, when available, a `remoteUrl` for the download. Motif records saved files in history.
+- On stderr, `details.failed` lists the same failures. If fal supplied a request ID, `instance` contains that ID.
+
+Motif creates the output directory if necessary and checks write access before submitting a request. An invalid `-o` fails with `INVALID_OUTPUT_PATH` before you spend credits.
+
+### `CORRUPT_FILE`
+
+Check `details.path` for a file with invalid JSON or an unexpected structure (exit `2`, status `422`). Possible files include `~/.motif/config.json`, `.motifrc`, `~/.motif/history.json` and a series’ `series.json`.
+
+Motif leaves the file untouched. Repair or move the file before trying again. A missing config or history file is fine. Motif uses the defaults or starts with an empty history.
+
+Motif checks these files before a paid request. The checks can also stop `series list` if any series file is unreadable. If the error occurred while recording a completed request, [check the saved result](output.md#when-a-paid-run-could-not-be-recorded) before you retry.
+
+### `FILE_ACCESS_FAILED`
+
+Motif couldn’t read or write a config, history or series file (exit `2`, status `422`). Check `details.path` for the file, `details.operation` for `read` or `write` and `details.cause` for the system error, such as `EACCES` or `EISDIR`.
+
+Check permissions and make sure the path points to a file. If the command already saved an image, [check the result](output.md#when-a-paid-run-could-not-be-recorded) before you retry.
+
+### `TRANSPARENCY_MISSING`
+
+See [how Motif checks a transparent background](generate.md#transparency).

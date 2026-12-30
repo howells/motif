@@ -1,38 +1,29 @@
 # Motif
 
-Motif is a CLI and Node SDK for image and video work on fal.ai, organised by Task so people and agents can inspect a plan before spending credits.
+Motif is a Node.js SDK and CLI for generating and editing images and video on fal. You can preview the model, request and estimated cost before spending credits.
 
 ## Language
 
-**Task**: One job Motif does to or with an image, named for its outcome (erase, reframe, relight). Motif chooses the Model that performs it. _Avoid_: Function, capability, tool, job
-
-**Model**: The provider endpoint that performs a Task. Motif chooses it; the user names one only to override that choice. _Avoid_: Tool, engine, endpoint
-
-**Tier**: How far a Task trades cost and speed for quality: fast, balanced or quality. It moves Motif's choice along that Task's ranked Models. _Avoid_: Quality, mode, speed
-
-**Source**: The image or video a Task changes, such as the photo erase works on. Generate makes a new image, so it has no Source. _Avoid_: Input, original
-
-**Reference**: An image that guides a Task without being changed: tagged and attached to a Series, or passed with one request. _Avoid_: Edit image, sample, input image
-
-**Series**: A named style, set of References and local output history shared across related images. _Avoid_: Project, collection, album
-
-**Series Run**: A finite batch of planned generations created from one Theme inside a Series. _Avoid_: Batch, campaign
-
-**Theme**: The user's high-level creative brief for a Series Run. _Avoid_: Prompt, style prompt
-
-**Scene Prompt**: The per-image instruction generated from a Theme or supplied by the user. _Avoid_: Prompt, when referring to one image inside a series
-
-**Look**: A named house visual register (medium, finish, exclusions, and optional default framing or lens) that Motif adds to a prompt, carrying its own default Model and aspect ratio. Only Motif defines Looks. _Avoid_: Style, preset, recipe
-
-**Shot**: A named camera position or framing (`close-up`, `full`, `wide`, `low-angle`, `high-angle`, `overhead`), one per image, replacing any default framing a photographic Look carries. Flat Looks refuse a Shot. _Avoid_: Angle, composition
-
-**Lens**: A named optical focal length or macro treatment (`24mm`, `35mm`, `85mm`, `135mm`, `macro`), replacing any default lens or depth-of-field wording a photographic Look carries. Flat Looks refuse a Lens. _Avoid_: Focal length, camera
-
-**Mood**: A named light condition, added alongside a photographic Look or applied to an existing image by relighting it. Flat Looks refuse a Mood. _Avoid_: Lighting, atmosphere
+| Term | Meaning | Terms to avoid |
+| --- | --- | --- |
+| **Task** | An action such as `erase`, `reframe` or `relight`. Motif selects a model for each task. | Function, capability, tool, job |
+| **Model** | The provider endpoint Motif calls to perform a task. You can override Motif’s choice with a model ID. | Tool, engine, endpoint |
+| **Tier** | A choice of `fast`, `balanced` or `quality`. The tier determines which models Motif considers first, based on cost, speed and quality. | Quality, mode, speed |
+| **Source** | The image or video you want to change, such as a photo with an object to erase. Generating an image from text requires no source. | Input, original |
+| **Reference** | An image that guides the result and stays unchanged. You can pass a reference with a request or save a tagged reference for a series. | Edit image, sample, input image |
+| **Series** | A named group of related images with a shared style, reference images and local history. | Project, collection, album |
+| **Series Run** | A request to generate a specific number of images from one theme in a series. | Batch, campaign |
+| **Theme** | The subject or idea for a series run, such as “brutalist architecture”. | Prompt, style prompt |
+| **Scene Prompt** | The instructions for one image in a series. You can write a scene prompt or let Motif generate one from the theme. | “prompt” on its own when referring to one image inside a series. |
+| **Look** | A built-in visual style such as `editorial` or `still-life`. Each look adds details to the prompt about the medium, finish and what to leave out. Some looks also specify framing or a lens. Every look has a default model and aspect ratio. | Style, preset, recipe |
+| **Shot** | The framing and camera angle for one image. Choose `close-up`, `full`, `wide`, `low-angle`, `high-angle` or `overhead` to override the framing in a photographic look. | Angle, composition |
+| **Lens** | A focal length (`24mm`, `35mm`, `85mm` or `135mm`) or `macro` for close-ups. Your choice replaces the default lens and depth of field in a photographic look. | Focal length, camera |
+| **Mood** | The lighting for a scene, such as window light or an overcast sky. You can set a mood with a photographic look or relight an existing image. | Lighting, atmosphere |
 
 ## Relationships
 
-- Every Task ranks its Models; Motif uses the highest-ranked Model that can do what the request asks for at the chosen Tier. What the prompt says never affects the choice; whether there is a prompt, and any other option, can rule out a Model that cannot take it.
-- An explicit Model overrides the ranking, and a Look's Model comes before the Task's ranking, so a Tier has no effect on a Look.
-- A Series has no Model of its own, and can pin one Look and one Mood for every generation in it; Shot and Lens are passed per call on `series gen` and `series run`.
-- Motif knows images, words and settings, never what product is in a picture. Whoever calls Motif keeps product identity, true size and samples.
+- Each task has a model ranking. Motif chooses the highest-ranked model in your tier that supports your settings. The choice depends on whether you supply a prompt and which options you select. The words in the prompt don’t influence the ranking.
+- A model you name takes priority over the default model for a look. Both take priority over the tier ranking.
+- The `object`, `surface`, `abstract` and `illustration` looks don’t support shots, lenses or moods.
+- A series can save a look and a mood for every image. Choose the shot and lens separately for each `series gen` or `series run` request. The series has no model of its own.
+- Motif handles images, prompts and settings. The calling app or user tracks product identity, physical dimensions and samples.

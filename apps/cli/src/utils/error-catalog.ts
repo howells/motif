@@ -76,8 +76,8 @@ export const ERROR_CATALOG = {
   }),
   FILES_NOT_SAVED: metadata("FILES_NOT_SAVED", 502, {
     suggestions: [
-      "The run finished and may have been billed. Avoid resubmitting it",
-      "stdout lists the files that were saved; details.failed lists each file that was not, with the provider URL to fetch it from, and details.requestId names the run at fal",
+      "The request finished and may have been billed. Don’t run the command again",
+      "Check stdout for saved files and details.failed for missing files and any download URLs. If fal supplied a request ID, look in instance",
     ],
   }),
   INVALID_EDIT_PATH: metadata("INVALID_EDIT_PATH", 400),
@@ -93,8 +93,8 @@ export const ERROR_CATALOG = {
   }),
   INVALID_RESPONSE: metadata("INVALID_RESPONSE", 502, {
     suggestions: [
-      "details.requestId and details.endpoint name the run when fal had accepted it; it may still finish and be billed, so do not submit the same command again",
-      "A synchronous run has no request id to resume; look in fal's dashboard",
+      "Don’t resubmit a queued request. Check details.requestId and details.endpoint. The original request may still finish and incur a charge",
+      "For a synchronous request, check fal’s dashboard before trying again",
     ],
   }),
   INVALID_STDIN: metadata("INVALID_STDIN", 400, {

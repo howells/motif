@@ -1,6 +1,6 @@
 ---
 title: Shots and lenses
-description: A shot places the camera. A lens sets how it sees.
+description: Choose a shot to frame the scene and a lens to control perspective and depth of field.
 sidebar:
   label: Shots and lenses
 ---
@@ -8,7 +8,7 @@ sidebar:
 <figure class="docs-camera-hero">
   <img
     src="/images/shots/hero.jpg"
-    alt="A potter seated at a wheel in a whitewashed studio, seen wide as low sun streams through a tall window on the left"
+    alt="A potter at the wheel in a whitewashed studio, with sunlight from a tall window on the left"
     width="2016"
     height="1344"
     loading="eager"
@@ -21,13 +21,13 @@ motif "a potter shaping a bowl at the wheel in a small whitewashed studio" --sho
 
 ## Shots
 
-The same prompt from six camera positions. One shot per image.
+Try `--shot wide` to show the studio or `--shot close-up` to focus on the potter’s hands. Choose one shot per image.
 
 <div class="docs-shots">
   <figure>
     <img
       src="/images/shots/close-up.jpg"
-      alt="Clay-coated hands shaping a bowl rim filling the frame"
+      alt="Close-up of clay-covered hands shaping the rim of a bowl"
       width="1008"
       height="672"
       loading="lazy"
@@ -100,13 +100,13 @@ The same prompt from six camera positions. One shot per image.
 
 ## Lenses
 
-The same prompt on five lenses, beside the prompt with no lens.
+At 24mm you can see the whole studio. At 135mm the potter’s hands fill the frame and the background blurs.
 
 <div class="docs-lenses">
   <figure>
     <img
       src="/images/lenses/none.jpg"
-      alt="The potter's hands on the bowl with no lens flag set"
+      alt="The potter’s hands on the bowl, with the wheel below"
       width="1008"
       height="672"
       loading="lazy"
@@ -142,7 +142,7 @@ The same prompt on five lenses, beside the prompt with no lens.
   <figure>
     <img
       src="/images/lenses/85mm.jpg"
-      alt="Compressed 85mm view of the hands and bowl with the background shelves dissolved in blur"
+      alt="Hands shaping the bowl, with the studio shelves out of focus"
       width="1008"
       height="672"
       loading="lazy"
@@ -154,7 +154,7 @@ The same prompt on five lenses, beside the prompt with no lens.
   <figure>
     <img
       src="/images/lenses/135mm.jpg"
-      alt="Compressed 135mm telephoto framing of the potter's clay-coated hands and bowl with the window and shelves behind completely dissolved into bokeh"
+      alt="A tight view of the potter’s hands and bowl against a blurred window and shelves"
       width="1008"
       height="672"
       loading="lazy"
@@ -166,7 +166,7 @@ The same prompt on five lenses, beside the prompt with no lens.
   <figure>
     <img
       src="/images/lenses/macro.jpg"
-      alt="Extreme macro view of wet clay ridges and slip trails on the side of the spinning bowl filling the frame, the potter's hands behind dissolved in blur"
+      alt="Ridges of wet clay on the spinning bowl, with the potter’s hands out of focus"
       width="1008"
       height="672"
       loading="lazy"
@@ -177,6 +177,8 @@ The same prompt on five lenses, beside the prompt with no lens.
   </figure>
 </div>
 
-Use `--shot` and `--lens` with [generate](/commands/generate), [series gen](/commands/series) and [series run](/commands/series), on their own or alongside a photographic look and mood on [Looks and moods](/looks-and-moods). When set, a shot or lens replaces the default framing or lens carried by `interior`, `architectural`, `portrait` and `editorial`.
+Use `--shot` and `--lens` together or separately with [generate](/commands/generate) or with [series gen and series run](/commands/series).
 
-Object, Surface, Abstract and Illustration take no shot or lens.
+If you’re using a [photographic look](/looks-and-moods), your choices override the defaults. For example, `--look interior` uses a 35mm lens at eye level. Add `--shot overhead` to change the viewpoint and keep the 35mm lens.
+
+The Object, Surface, Abstract and Illustration looks don’t support `--shot` or `--lens`.

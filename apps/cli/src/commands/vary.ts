@@ -161,15 +161,15 @@ export function registerVary(program: Command): void {
     .argument("[image]")
     .option(
       "--prompt <text>",
-      "Describe the variations (default: the source's prompt)"
+      "Describe the changes (defaults to the original prompt)"
     )
     .option("-n, --num <count>", "Number of variations (default 1)")
-    .option("--look <id>", "House look id, e.g. editorial")
-    .option("--mood <id>", "Light mood id, e.g. overcast")
-    .option("--no-mood", "Drop any mood")
+    .option("--look <id>", "Visual style, e.g. editorial")
+    .option("--mood <id>", "Lighting, e.g. overcast")
+    .option("--no-mood", "Ignore any lighting mood")
     .option(
       "--markup <path>",
-      "A transparent PNG the size of the image, with arrows, circles and notes guiding the edit"
+      "Guide the edit with a transparent PNG the same size as the source image"
     );
   withCommonOptions(command).action(async (image: string | undefined) => {
     await vary(image, command.opts<VaryOptions>(), await loadConfig());

@@ -14,7 +14,7 @@ const GITHUB = "https://github.com/howells/motif";
 export default defineConfig({
   agents: {
     llmsTxt: {
-      details: `Use Motif to generate and edit images or short videos. Install the CLI with \`npm install -g @howells/motif-cli\` or use the \`@howells/motif-sdk\` package. Check the plan and any available price with \`--dry-run\` before spending. To inspect a repeating pattern locally, use the [seamless texture checker](${SITE}/seamless-texture-checker).`,
+      details: `Install the Node.js SDK with \`npm install @howells/motif-sdk\` or the CLI with \`npm install -g @howells/motif-cli\`. Add \`--dry-run\` to a CLI command to preview the request and estimated cost for free. A null cost means the total is unknown. To inspect a repeating pattern locally, use the [seamless texture checker](${SITE}/seamless-texture-checker).`,
     },
     // The MCP server is a live endpoint, so it needs a server adapter. This
     // site is static, so it stays off; llms.txt and the raw Markdown mirror
@@ -26,7 +26,7 @@ export default defineConfig({
     site: SITE,
   },
   description:
-    "Install Motif, add a fal key, and make, edit and inspect images from your terminal.",
+    "Motif gives you one API for generating and editing images across models. The Node.js SDK and CLI share the same defaults for model, size and format.",
   feedback: false,
   footer: {
     copyright: "Motif documentation",

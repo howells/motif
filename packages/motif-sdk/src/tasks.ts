@@ -154,7 +154,8 @@ export const TASKS = {
       { model: "kling", tier: "balanced" },
       { model: "kling-turbo", tier: "fast" },
     ],
-    notFor: "A still image (generate), or variations of one (vary).",
+    notFor:
+      "Use generate for still images or vary for variations on an existing image.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
     summary: "Turn a still image into a short video clip.",
@@ -164,10 +165,13 @@ export const TASKS = {
       "Hand-ranked. Moondream answers questions, captions, detects and points, and reads text when told to; the NSFW classifier answers the safety question.",
     modes: [
       { id: "caption", summary: "Write a caption for the image." },
-      { id: "detect", summary: "Return bounding boxes for a named thing." },
+      {
+        id: "detect",
+        summary: "Find the bounding box of each matching object.",
+      },
       {
         id: "point",
-        summary: "Return a point on every instance of a named thing.",
+        summary: "Mark a point on each matching object.",
       },
       {
         id: "read",
@@ -175,7 +179,7 @@ export const TASKS = {
           "Transcribe the text in this image exactly as printed, one line per printed line. Output only the transcription, with no description of the image. If the image has no text, output only: No text found.",
         summary: "Transcribe the text in the image.",
       },
-      { id: "safe", summary: "Say whether the image is safe for work." },
+      { id: "safe", summary: "Check whether the image is safe for work." },
     ],
     models: [
       { model: "moondream-query", tier: "balanced" },
@@ -185,11 +189,11 @@ export const TASKS = {
       { mode: "read", model: "moondream-query", tier: "balanced" },
       { mode: "safe", model: "nsfw", tier: "balanced" },
     ],
-    notFor: "Pixel masks of a named thing (segment).",
+    notFor: "Use segment for a mask of an object.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
     summary:
-      "Answer a question about an image, caption it, count or find things in it.",
+      "Ask a question about an image, generate a caption, or find and count objects.",
   },
   cutout: {
     basis:
@@ -203,7 +207,7 @@ export const TASKS = {
       { model: "bria-video-rmbg", tier: "balanced" },
     ],
     notFor:
-      "Cutting one named thing out of a scene, such as the chair in a room (segment), or taking an object out and filling the gap (erase).",
+      "Use segment to isolate one object, such as a chair in a room. Use erase to remove the chair and fill the gap.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
     summary:
@@ -219,7 +223,7 @@ export const TASKS = {
       { id: "text", summary: "Remove all rendered text." },
       {
         id: "with",
-        summary: "Fill the masked region with something described in words.",
+        summary: "Describe what should replace the masked area.",
       },
     ],
     models: [
@@ -248,7 +252,8 @@ export const TASKS = {
       },
     ],
     needsPrompt: true,
-    notFor: "The whole background (cutout), or extending the canvas (reframe).",
+    notFor:
+      "Use cutout to remove the background or reframe to extend the canvas.",
     rankedAt: "2026-12-28",
     rankedFrom: "hand",
     summary:
@@ -260,12 +265,11 @@ export const TASKS = {
     models: GENERATION_MODELS_RANKED,
     needsPrompt: true,
     notFor:
-      "Variations of an image you already have (vary), or a consistent set of images (series run).",
+      "Use vary for variations on one image or series run for different scenes in the same style.",
     rankedAt: IMAGE_RANKED_AT,
     rankedFrom: "hand",
     sourceless: true,
-    summary:
-      "Make an image from a prompt, or change an image you pass as a reference.",
+    summary: "Generate a new image or edit a reference image with a prompt.",
   },
   layers: {
     basis:
@@ -283,7 +287,7 @@ export const TASKS = {
       { mode: "text", model: "ideogram-layerize-text", tier: "balanced" },
     ],
     notFor:
-      "Masking one named thing (segment), or removing the background (cutout).",
+      "Use segment for a mask of one object or cutout to remove the background.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
     summary: "Split an image into transparent layers.",
@@ -298,7 +302,7 @@ export const TASKS = {
         id: "lines",
         summary: "Straight line segments, for architecture and interiors.",
       },
-      { id: "metric", summary: "Metric depth, in real distances." },
+      { id: "metric", summary: "Estimate depth in metric units." },
       { id: "normals", summary: "A surface normal map." },
       { id: "pose", summary: "Body, hand and face pose skeletons." },
       { id: "scribble", summary: "A scribble-style map." },
@@ -319,8 +323,7 @@ export const TASKS = {
       { mode: "scribble", model: "scribble", tier: "balanced" },
       { mode: "segments", model: "sam-preprocessor", tier: "balanced" },
     ],
-    notFor:
-      "Masks of a named thing (segment), or PBR material maps (material).",
+    notFor: "Use segment for an object mask or material for PBR maps.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
     summary:
@@ -340,7 +343,7 @@ export const TASKS = {
       { mode: "extract", model: "patina-extract", tier: "balanced" },
     ],
     notFor:
-      "A seamless texture without PBR maps (tile), or depth and normals of a scene (map).",
+      "Use tile for a seamless texture or map for the depth and normals of a scene.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
     summary:
@@ -363,7 +366,7 @@ export const TASKS = {
       { mode: "body", model: "sam3-3d-body", tier: "balanced" },
       { mode: "objects", model: "sam3-3d-objects", tier: "balanced" },
     ],
-    notFor: "A flat image of an object (generate), or depth of a scene (map).",
+    notFor: "Use generate for a still image or map for a depth map.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
     summary: "Make a textured 3D mesh from one image.",
@@ -384,11 +387,10 @@ export const TASKS = {
       { mode: "margin", model: "flux-outpaint", tier: "balanced" },
       { mode: "sizes", model: "smart-resize", tier: "balanced" },
     ],
-    notFor: "A new image at a given ratio (generate with a ratio).",
+    notFor: "Use generate with an aspect ratio to create a new image.",
     rankedAt: "2026-12-28",
     rankedFrom: "hand",
-    summary:
-      "Extend or recut an image to a new aspect ratio, generating the new edges.",
+    summary: "Change the aspect ratio and fill in the new edges.",
   },
   relight: {
     basis:
@@ -409,10 +411,11 @@ export const TASKS = {
       { mode: "even", model: "lighting-restoration", tier: "balanced" },
       { mode: "flat", model: "remove-lighting", tier: "balanced" },
     ],
-    notFor: "Regenerating the scene in a new light (generate with a mood).",
+    notFor:
+      "Use generate with a mood to create a new scene with specific lighting.",
     rankedAt: "2026-12-24",
     rankedFrom: "hand",
-    summary: "Change the light in a photo without regenerating it.",
+    summary: "Change the lighting in a photo.",
     takesMood: true,
   },
   restore: {
@@ -440,7 +443,7 @@ export const TASKS = {
       { mode: "softness", model: "topaz-sharpen", tier: "balanced" },
       { mode: "tone", model: "topaz-adjust", tier: "balanced" },
     ],
-    notFor: "Making an image larger (upscale).",
+    notFor: "Use upscale to increase the resolution.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
     summary:
@@ -456,7 +459,7 @@ export const TASKS = {
       { model: "banana3", tier: "balanced" },
       { model: "muse-image-2", tier: "fast" },
     ],
-    notFor: "A house style kept across images (generate with a look).",
+    notFor: "Use generate with --look to apply a built-in look across images.",
     oneReference: true,
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
@@ -482,10 +485,10 @@ export const TASKS = {
       { mode: "rle", model: "sam3-video-rle", tier: "balanced" },
     ],
     notFor:
-      "The background behind the subject (cutout), or boxes without masks (ask detect).",
+      "Use cutout to remove the background or ask --detect for bounding boxes.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
-    summary: "Mask or cut out a named thing in an image or video.",
+    summary: "Mask or cut out an object in an image or video.",
   },
   tile: {
     basis:
@@ -500,15 +503,16 @@ export const TASKS = {
       { model: "ideogram-tiling", sourceOptional: true, tier: "balanced" },
       { mode: "upscale", model: "seedvr-seamless", tier: "balanced" },
     ],
-    notFor: "PBR maps of a surface (material).",
+    notFor: "Use material to make PBR maps from a surface photo.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
-    summary: "Make a seamlessly tiling texture.",
+    summary: "Create a seamless texture.",
   },
   "try-on": {
     basis: "Hand-ranked. One Model: Google's virtual try-on.",
     models: [{ model: "virtual-try-on", tier: "balanced" }],
-    notFor: "Changing clothes by description (generate with a reference).",
+    notFor:
+      "Use generate with a reference photo to describe a new outfit in words.",
     oneReference: true,
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
@@ -518,10 +522,10 @@ export const TASKS = {
     basis:
       "Hand-ranked. Topaz Precision and Topaz Image lead quality for fidelity at $0.003/MP; Clarity stays the balanced default it was as --up; Crystal is fast. SeedVR is the balanced second. Topaz Transparent is the only Model that keeps alpha. Generative and creative modes invent detail. Topaz Video upscales video.",
     modes: [
-      { id: "creative", summary: "Reimagine detail as it enlarges." },
+      { id: "creative", summary: "Add new details while enlarging the image." },
       {
         id: "generative",
-        summary: "Synthesise plausible detail as it enlarges.",
+        summary: "Generate realistic detail while enlarging the image.",
       },
     ],
     models: [
@@ -535,11 +539,10 @@ export const TASKS = {
       { mode: "creative", model: "topaz-creative", tier: "balanced" },
       { mode: "generative", model: "topaz-generative", tier: "balanced" },
     ],
-    notFor:
-      "Fixing noise, softness or colour without changing the size (restore).",
+    notFor: "Use restore to fix noise, blur or colour at the original size.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
-    summary: "Make an image or video larger without losing detail.",
+    summary: "Increase the resolution of an image or video.",
   },
   vectorize: {
     basis:
@@ -548,7 +551,7 @@ export const TASKS = {
       { model: "recraft-vectorize", tier: "balanced" },
       { model: "image2svg", tier: "fast" },
     ],
-    notFor: "Drawing a new image from a prompt (generate).",
+    notFor: "Use generate to draw a new image from a prompt.",
     rankedAt: HAND_RANKED_AT,
     rankedFrom: "hand",
     summary: "Trace a raster image to a clean SVG.",
@@ -558,10 +561,10 @@ export const TASKS = {
     generationModels: true,
     models: EDITING_MODELS_RANKED,
     notFor:
-      "A specific change to an image described in words (generate with a reference), or a set of different scenes in one style (series run).",
+      "Use generate with a reference for a specific edit, or series run for different scenes in one style.",
     rankedAt: IMAGE_RANKED_AT,
     rankedFrom: "hand",
-    summary: "Make variations of an image you already have.",
+    summary: "Create variations of an image.",
   },
 } as const satisfies Record<string, TaskDefinition>;
 

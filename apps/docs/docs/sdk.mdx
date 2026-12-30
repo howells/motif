@@ -1,11 +1,11 @@
 ---
 title: SDK
-description: "Run the same Motif tasks from Node with @howells/motif-sdk, with automatic model choice and dry-run plans."
+description: Generate and edit images in Node.js with the same API across image models.
 sidebar:
   label: SDK
 ---
 
-`@howells/motif-sdk` is the Node SDK for Motif: task-first image, video and utility work on fal, plus a provider-agnostic image layer. The CLI uses it directly, so a CLI command and its SDK method choose the same model.
+Set the size, format and reference images for your task. Motif picks a model that supports those options, or you can choose one yourself. The [CLI](/quickstart) uses the same SDK and defaults.
 
 ## Install
 
@@ -15,7 +15,7 @@ npm install @howells/motif-sdk
 
 ## Run a task
 
-The task client, `createMotif`, is the fal surface. Name a task and, optionally, a tier, and Motif chooses the model, builds its request and runs it on fal.
+Set [`FAL_KEY`](/setup) in your environment and call `generate` to create an image. This uses your fal credits. To check the request for free, [start with a dry run](#plan-without-calling-fal).
 
 ```ts
 import { createMotif } from "@howells/motif-sdk";
@@ -35,18 +35,27 @@ if (result.isErr()) {
 console.log(result.value.model, result.value.files[0]?.url, result.value.cost);
 ```
 
-Every task function returns a `Result` from `neverthrow` and does not throw for fal request failures. Check `isErr()` or `isOk()`.
+Each task returns a `Result<TaskOutput, MotifError>` from `neverthrow`. Check `isErr()` before reading `result.value`. For example, if fal sends invalid JSON, `result.error.code` is `INVALID_RESPONSE`.
 
-Failures stay in the Result, including an invalid JSON response from fal (`INVALID_RESPONSE`). Billable requests (synchronous runs and queue submissions) are sent once and never retried: if fal gives no clear answer (a connection error, a timeout or a 5xx), the error is `SUBMISSION_UNCERTAIN` and warns that fal may have accepted and may bill for it, so check fal's dashboard before submitting again. Status polls, result fetches and storage calls cannot bill and are retried. Once fal has accepted a queued run, every failure after that carries `requestId` and `details.endpoint`; pass the ID to `resume` to wait for the same job.
+### Recover a failed request
+
+If you get `SUBMISSION_UNCERTAIN`, check your fal dashboard before trying again. A timeout, connection error or HTTP 5xx can happen after fal accepts a paid request. Motif won’t resubmit the request automatically.
+
+If a status check fails for a queued request that fal has accepted, the error includes `requestId` and `details.endpoint`. Use `motif.resume(task, input, requestId)` with the original task and input to retrieve the result without paying for a second run.
+
+Motif retries status checks, result downloads and storage requests after temporary failures. A rate limit (HTTP 429) also allows a retry because fal declined the request before starting work.
 
 ## Plan without calling fal
 
-`plan(task, input, { dryRun: true })` resolves the model and returns the endpoint, body and projected cost with no network call and no key. It is the SDK's form of `--dry-run`.
+Use `motif.plan` with `dryRun: true` to check the model, request body, endpoint and estimated cost. Like `motif --dry-run` in the CLI, this works offline without a key.
 
 ```ts
+import { createMotif } from "@howells/motif-sdk";
+
+const motif = createMotif();
 const plan = motif.plan(
-  "erase",
-  { image: "https://example.com/room.png", prompt: "the chair" },
+  "cutout",
+  { image: "https://example.com/vase.jpg" },
   { dryRun: true }
 );
 
@@ -55,13 +64,13 @@ if (plan.isOk()) {
 }
 ```
 
-`plan.size` is the exact `{ width, height }` the request asks for, or `null` when the model decides. `modelProfile(id).sizing` says what each resolution tier means for a model.
+`plan.value.size` gives the requested dimensions in pixels as `{ width, height }`, or `null` if the request leaves the size open. Check `modelProfile(id).sizing` to see how a model interprets a resolution like `2K`.
 
-With no `outputFormat`, every model that takes a format returns PNG; pass `outputFormat` for another, or convert afterwards.
+If the model supports a choice of formats, PNG is the default. Set `outputFormat` to request a different format.
 
-The examples below use the repository version. SDK 9.2.0 can report zero for compute-priced tools even when the charge is unknown.
+### Read the cost
 
-A plan can return `cost: { usd: null, basis: "unknown" }`. For compute-priced tools, `cost.rate` gives the price of one compute second. This is a BirefNet dry run.
+The example above uses BirefNet to remove the background. The [SDK on GitHub](https://github.com/howells/motif/tree/main/packages/motif-sdk) returns the following `plan.value.cost`. Version 9.2.0 on npm can show zero when the cost is unknown.
 
 ```json
 {
@@ -71,37 +80,46 @@ A plan can return `cost: { usd: null, basis: "unknown" }`. For compute-priced to
 }
 ```
 
-A reported USD amount takes precedence, including zero. Otherwise, Motif can calculate a measured amount from `cost.billableUnits` and the rate, or from actual output dimensions for megapixel pricing. A missing compute quantity leaves the amount unknown. A price based only on the request stays `projected`.
+`rate.usd` is the price per compute second. The total (`usd`) is `null` because the dry run can’t predict how much compute the model will use.
 
-A measured cost can differ from the invoice. For instance, [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/api) reports the list price before account discounts.
+After the run, Motif uses the charge fal reports, including an explicit zero. If fal reports only the number of compute seconds, Motif multiplies `cost.billableUnits` by the rate. Otherwise the total stays unknown.
+
+A `projected` cost is an estimate based on the request. A `measured` cost comes from fal or from actual usage, such as the dimensions of an image billed by the megapixel. Account discounts can still affect your invoice. For example, [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/api) reports the list price.
 
 ## Tiers
 
-Each task ranks its models by tier. `balanced` is the default. `TASKS.generate` and `TASKS.vary` expose the current choices, and explicit models, looks and pins take precedence over the ranking.
+For generation and editing, Motif starts with the first model in your tier that supports the options you chose. The default tier is `balanced`.
 
-| Tier       | Models, first choice first                           |
+| Tier       | Models in order of preference                        |
 | ---------- | ---------------------------------------------------- |
 | `quality`  | GPT Image 2.5 Sunburst                               |
 | `balanced` | GPT Image 2.6 Sunburst, Nano Banana 3, MAI Image 2.7 |
 | `fast`     | Muse Image 2                                         |
 
-Generating and editing share this order.
+An explicit `model` takes priority, followed by the model for a [look](/looks-and-moods), then a model pinned in your configuration. Check `TASKS.generate` and `TASKS.vary` for the rankings in your installed version.
 
 ## Main exports
 
-- `createMotif`: the task client, with one function per task plus `run`, `plan`, `upload` and `deletePayloads`.
-- `TASKS`, `TASK_IDS`, `TIERS`, `resolveTask`, `modelProfile`, `tierChangesChoice`: the task registry and model resolution.
-- `createMotifImage` from `@howells/motif-sdk/image`: generate, edit and best-of-N across OpenRouter, OpenAI, Replicate and fal.
-- `ASPECT_RATIOS`, `RESOLUTIONS`, `FORMAT_PRESETS`: shared sizing metadata.
-- `LOOKS`, `CREATIVE_TAXONOMY`, `enrichPrompt`, `validateCreativeDirection`: the house looks, shots, lenses and moods.
-- `formatCost`, `sumCosts`: cost formatting and totals.
-- `getFalKeyFromEnv`: key parsing.
+| What you want to do | Exports |
+| --- | --- |
+| Run or plan a task on fal | `createMotif` |
+| List tasks and tiers | `TASKS`, `TASK_IDS`, `TIERS` |
+| Check which model a task will use and what the model supports | `resolveTask`, `modelProfile`, `tierChangesChoice` |
+| Choose a provider and model directly | `createMotifImage` from `@howells/motif-sdk/image` |
+| Check sizes and aspect ratios | `ASPECT_RATIOS`, `RESOLUTIONS`, `FORMAT_PRESETS` |
+| Work with looks, shots, lenses and moods | `LOOKS`, `CREATIVE_TAXONOMY`, `enrichPrompt`, `validateCreativeDirection` |
+| Format prices and add up costs | `formatCost`, `sumCosts` |
+| Read `FAL_KEY` from the environment | `getFalKeyFromEnv` |
+
+The client from `createMotif()` has a method for each task. Use `run(task, input)` when you have the task name as a string. The client also includes `plan`, `upload` and `deletePayloads`.
 
 ## The image layer
 
-`createMotifImage` is for callers who choose the provider and model themselves. It is built on the Vercel AI SDK image interface, and every result carries a per-call `cost`. Check for `cost.usd === null` when usage is missing. `source: "table"` indicates an estimate. A partial batch keeps its measured and projected subtotals and unknown count in `cost.totals`.
+To choose the provider and model yourself, import `createMotifImage` from `@howells/motif-sdk/image`. This client uses the Vercel AI SDK image interface and supports generation, editing and best-of-N selection.
 
-| Provider     | Env var               |
+Check `cost.usd` on each result. A value of `null` means the total is unknown. A `source` of `"table"` means the price is an estimate. For a batch with missing prices, `cost.totals` lists the measured and estimated subtotals separately and counts the unpriced calls.
+
+| Provider     | Environment variable  |
 | ------------ | --------------------- |
 | `openrouter` | `OPENROUTER_API_KEY`  |
 | `openai`     | `OPENAI_API_KEY`      |

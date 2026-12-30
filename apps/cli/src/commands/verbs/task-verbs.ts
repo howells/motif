@@ -241,19 +241,19 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     modes: [
       { description: "Caption the image", mode: "caption" },
       {
-        description: "Return boxes around this thing",
+        description: "Find the bounding box of each matching object",
         mode: "detect",
         value: "thing",
         valueIsPrompt: true,
       },
       {
-        description: "Return a point on every instance of this thing",
+        description: "Mark a point on each matching object",
         mode: "point",
         value: "thing",
         valueIsPrompt: true,
       },
       { description: "Transcribe the text in the image", mode: "read" },
-      { description: "Say whether the image is safe for work", mode: "safe" },
+      { description: "Check whether the image is safe for work", mode: "safe" },
     ],
     promptFirst: (mode) => mode === undefined,
     quiet: true,
@@ -307,13 +307,13 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     },
     modes: [
       {
-        description: "Remove whatever falls inside these boxes, in pixels",
+        description: "Erase the areas inside the boxes. Use pixel coordinates",
         mode: "boxes",
         value: "x,y,w,h;...",
       },
       { description: "Remove all rendered text", mode: "text" },
       {
-        description: "Fill the masked region with this, described in words",
+        description: "Describe what should replace the masked area",
         mode: "with",
         value: "fill",
         valueIsPrompt: true,
@@ -351,7 +351,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
       command
         .option(
           "--layer <text>",
-          "Describe one layer; repeat 3 to 6 times, background first",
+          "Describe 3 to 6 layers, starting with the background. Repeat --layer for each",
           collect
         )
         .option("--prompt <text>", "Describe the layers to separate")
@@ -372,7 +372,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
       { description: "A soft edge map", mode: "edges" },
       { description: "A line-art map", mode: "lineart" },
       { description: "Straight line segments", mode: "lines" },
-      { description: "Metric depth, in real distances", mode: "metric" },
+      { description: "Estimate depth in metric units", mode: "metric" },
       { description: "A surface normal map", mode: "normals" },
       { description: "Body, hand and face pose skeletons", mode: "pose" },
       { description: "A scribble-style map", mode: "scribble" },
@@ -388,7 +388,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     command: "material",
     modes: [
       {
-        description: "Extract a tiling material from this region",
+        description: "Describe the area to use for a tiling material",
         mode: "extract",
         value: "region",
         valueIsPrompt: true,
@@ -407,7 +407,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     modes: [
       { description: "Reconstruct a human body", mode: "body" },
       {
-        description: "Reconstruct every instance of one named object",
+        description: "Build a mesh for each object matching the description",
         mode: "objects",
         value: "object",
         valueIsPrompt: true,
@@ -482,7 +482,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     options: (command) =>
       command
         .addOption(
-          new Option("--mood <id>", "Relight to a house mood").choices(MOOD_IDS)
+          new Option("--mood <id>", "Choose a lighting mood").choices(MOOD_IDS)
         )
         .option("--mask <path>", "Mask image: white marks what to relight"),
     promptFirst: (mode) => mode === undefined,
@@ -568,9 +568,12 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
       };
     },
     modes: [
-      { description: "Reimagine detail as it enlarges", mode: "creative" },
       {
-        description: "Synthesise plausible detail as it enlarges",
+        description: "Add new details while enlarging the image",
+        mode: "creative",
+      },
+      {
+        description: "Generate realistic detail while enlarging the image",
         mode: "generative",
       },
     ],
@@ -592,7 +595,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     options: (command) =>
       command.option(
         "--garment <image>",
-        "The garment to dress the person in",
+        "Photo of the garment to try on",
         once("garment")
       ),
     promptFirst: never,

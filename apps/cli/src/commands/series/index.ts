@@ -29,12 +29,15 @@ import { cmdRun } from "./run";
 export function registerSeries(root: Command): void {
   const program = root
     .command("series")
-    .description("Manage image series for consistent styling")
+    .description("Save a style and reference images for a series")
     .option(
       "--format <format>",
-      "Output format: json, human, ndjson (default: auto-detect from TTY)"
+      "Choose human, json or ndjson. Defaults to human in a terminal and json when piped."
     )
-    .option("--fields <fields>", "Comma-separated fields to include in output");
+    .option(
+      "--fields <fields>",
+      "Select JSON fields by name, separated by commas."
+    );
   const emitOpts = (): EmitOptions => {
     const { fields, format } = program.opts<{
       fields?: string;
@@ -47,12 +50,12 @@ export function registerSeries(root: Command): void {
     .command("create <name>")
     .description("Create a new series")
     .option("--from <image>", "Initial style reference image")
-    .option("--style <prompt>", "Style prompt prefix for all generations")
-    .option("--look <id>", "Pin a house look for every image, e.g. editorial")
-    .option("--mood <id>", "Pin a light mood for every image, e.g. overcast")
+    .option("--style <prompt>", "Add this style to the start of every prompt")
+    .option("--look <id>", "Default look for the series, e.g. editorial")
+    .option("--mood <id>", "Default lighting for the series, e.g. overcast")
     .option(
       "-a, --aspect <ratio>",
-      "Default aspect ratio (default: the look's)"
+      "Aspect ratio for the series (defaults to the chosen look’s ratio)"
     )
     .option("-r, --resolution <res>", "Default resolution")
     .action(async (name: string, opts: Parameters<typeof cmdCreate>[1]) => {
@@ -101,23 +104,26 @@ export function registerSeries(root: Command): void {
 
   program
     .command("gen <slug> <prompt>")
-    .description("Generate an image in a series with consistent styling")
+    .description("Add an image to the series using the saved style")
     .option(
       "--refs <tags>",
-      "Comma-separated ref tags to include (default: all)"
+      "Choose reference images by tag, separated by commas (default all)"
     )
     .option("-a, --aspect <ratio>", "Aspect ratio (overrides series default)")
     .option("-r, --resolution <res>", "Resolution (overrides series default)")
     .option("-m, --model <model>", "Model (overrides series default)")
     .option("-o, --output <file>", "Output filename")
     .option("-n, --num <count>", "Number of images")
-    .option("--look <id>", "House look id, e.g. editorial")
-    .option("--shot <id>", "Shot id, e.g. low-angle")
-    .option("--lens <id>", "Lens id, e.g. 85mm")
-    .option("--mood <id>", "Light mood id, e.g. overcast")
-    .option("--no-mood", "Drop any mood, including the series' pinned one")
+    .option("--look <id>", "Visual style, e.g. editorial")
+    .option("--shot <id>", "Framing or camera angle, e.g. low-angle")
+    .option("--lens <id>", "Lens, e.g. 85mm")
+    .option("--mood <id>", "Lighting, e.g. overcast")
+    .option("--no-mood", "Ignore the lighting mood saved for this series")
     .option("--open", "Open the result in a viewer")
-    .option("--dry-run", "Plan and price the call without running it")
+    .option(
+      "--dry-run",
+      "Preview the request and any estimated cost without calling fal"
+    )
     .action(
       async (
         slug: string,
@@ -130,25 +136,28 @@ export function registerSeries(root: Command): void {
 
   program
     .command("run <theme>")
-    .description("Plan and generate a themed multi-image series run")
+    .description("Generate a series of images from one theme")
     .option("-c, --count <n>", "Number of images to generate", "4")
-    .option("--series <slug>", "Existing series to run inside")
-    .option("--style <prompt>", "Shared style prompt for the run")
+    .option("--series <slug>", "Add these images to an existing series")
+    .option("--style <prompt>", "Describe the style to use for every image")
     .option(
       "--refs <tags>",
-      "Comma-separated ref tags to include from an existing series"
+      "Choose reference images by tag, separated by commas"
     )
     .option("-a, --aspect <ratio>", "Aspect ratio")
     .option("-r, --resolution <res>", "Resolution")
     .option("-m, --model <model>", "Model")
-    .option("--tier <tier>", `Trade cost against quality: ${TIERS.join(", ")}`)
-    .option("--look <id>", "House look id, e.g. editorial")
-    .option("--shot <id>", "Shot id, e.g. low-angle")
-    .option("--lens <id>", "Lens id, e.g. 85mm")
-    .option("--mood <id>", "Light mood id, e.g. overcast")
-    .option("--no-mood", "Drop any mood, including the series' pinned one")
+    .option("--tier <tier>", `Choose a tier (${TIERS.join(", ")})`)
+    .option("--look <id>", "Visual style, e.g. editorial")
+    .option("--shot <id>", "Framing or camera angle, e.g. low-angle")
+    .option("--lens <id>", "Lens, e.g. 85mm")
+    .option("--mood <id>", "Lighting, e.g. overcast")
+    .option("--no-mood", "Ignore the lighting mood saved for this series")
     .option("--open", "Open the result in a viewer")
-    .option("--dry-run", "Plan and price the run without running it")
+    .option(
+      "--dry-run",
+      "Preview the scenes and estimated cost without calling fal"
+    )
     .action(async (theme: string, opts: Parameters<typeof cmdRun>[1]) => {
       await cmdRun(theme, opts, emitOpts());
     });

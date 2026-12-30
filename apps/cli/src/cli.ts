@@ -115,32 +115,35 @@ export function registerGenerate(program: Command, parseFormat: OutputFormat) {
     // Agent-first global flags
     .option(
       "--format <format>",
-      "Output format: json, human, ndjson (default: auto-detect from TTY)"
+      "Choose human, json or ndjson. Defaults to human in a terminal and json when piped."
     )
     .option(
       "--fields <fields>",
-      "Comma-separated fields to include in output (e.g. --fields id,cost,path)"
+      "Select JSON fields by name, separated by commas."
     )
-    .option("--dry-run", "Plan and price the call without running it")
+    .option(
+      "--dry-run",
+      "Preview the request and any estimated cost without calling fal"
+    )
     .option(
       "--async",
-      "Submit to the queue and return a request id without waiting (collect with motif resume)"
+      "Queue the request and return its ID. Use motif resume to get the result"
     )
     .option(
       "--ephemeral",
       "Save locally, then delete inputs and outputs from fal"
     )
     // Model choice
-    .option("--tier <tier>", `Trade cost against quality: ${TIERS.join(", ")}`)
-    .option("-m, --model <id>", "Run this model instead of the ranked choice")
+    .option("--tier <tier>", `Choose a tier (${TIERS.join(", ")})`)
+    .option("-m, --model <id>", "Use a specific model")
     .option(
       "--param <key=value>",
-      "A model-only request field; repeat for more. Needs -m",
+      "Set a model-specific option. Requires -m. Repeat for each option",
       collectRepeatable
     )
     .option(
       "-e, --edit <file>",
-      "Reference image for editing; repeat for more (-e a.png -e b.png)",
+      "Add a reference image. Repeat -e for each image",
       collectRepeatable
     )
     .option(
@@ -157,26 +160,32 @@ export function registerGenerate(program: Command, parseFormat: OutputFormat) {
     .option("--mask <path>", "Mask image for an edit with -e")
     .option(
       "--markup <path>",
-      "Markup for an edit with -e: a transparent PNG of arrows, circles and notes"
+      "Guide an edit with a transparent PNG of arrows, circles or notes. Requires -e"
     )
     .option("--last", "Show the last generation")
     .option("--open", "Open the result in a viewer")
-    .option("--seed <n>", "Reproducible generation seed")
+    .option("--seed <n>", "Set a seed for repeatable results")
     .option(
       "--output-format <format>",
       "Image format: jpeg, png, webp, gif, svg (default: png)"
     )
     // Creative direction
-    .option("--look <id>", "House look id, e.g. editorial")
-    .option("--shot <id>", "Shot id, e.g. low-angle")
-    .option("--lens <id>", "Lens id, e.g. 85mm")
-    .option("--mood <id>", "Light mood id, e.g. overcast")
-    .option("--no-mood", "Drop any mood, including one from stdin JSON")
+    .option("--look <id>", "Visual style, e.g. editorial")
+    .option("--shot <id>", "Framing or camera angle, e.g. low-angle")
+    .option("--lens <id>", "Lens, e.g. 85mm")
+    .option("--mood <id>", "Lighting, e.g. overcast")
+    .option(
+      "--no-mood",
+      "Ignore the lighting mood, including any set in the JSON input"
+    )
     // Introspection & history
-    .option("--describe [command]", "Show CLI schema as JSON (for agents)")
+    .option(
+      "--describe [command]",
+      "List commands, options and output fields as JSON"
+    )
     .option("--history", "Show generation history")
-    .option("--limit <n>", "History: number of entries (default 10)")
-    .option("--offset <n>", "History: skip first N entries");
+    .option("--limit <n>", "Number of history entries to show (default 10)")
+    .option("--offset <n>", "Number of history entries to skip");
 
   // Surplus positionals led by a task word, such as
   // `motif remove "the car" x.png`, name the command that word means.

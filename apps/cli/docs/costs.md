@@ -1,18 +1,22 @@
 # Cost reference
 
-Use `--dry-run --fields model,cost,costBasis,costRate` for the chosen Model. Motif uses the rates in the installed SDK. A dry run makes no network request. See the [CLI agent guide](../AGENTS.md).
+Add `--dry-run --format json --fields model,cost,costBasis,costRate` to preview the model and estimated cost. The rates come from the installed SDK, so no network request is needed. See the [CLI agent guide](../AGENTS.md).
 
 ## Reading a cost
 
-| `costBasis` | Means |
+| `costBasis` | Meaning |
 | --- | --- |
-| `projected` | An estimate from the request, even when it is retained after the run |
+| `projected` | An estimate based on the request, even after the run finishes |
 | `measured` | A USD amount reported by fal or calculated from actual billed units or output dimensions |
 | `unknown` | `cost` is `null`. Keep the run in the count of unpriced requests |
 
-A reported USD amount takes precedence, including an explicit zero. For models billed by compute time, `costRate` gives USD per compute second. Motif multiplies that rate by `billableUnits` only when fal returns the quantity in the finished response. For example, 0.25 compute seconds at $0.000575 costs $0.00014375. If usage is missing the total stays unknown. Clip length, queue time and elapsed time cannot supply compute seconds.
+Motif uses the dollar amount fal reports, including an explicit zero. When the model charges by compute time, `costRate` gives the price per compute second. If fal supplies `billableUnits` without a dollar amount, Motif multiplies the units by the rate.
 
-The compute rates below were checked against [fal's pricing API](https://fal.ai/docs/documentation/model-apis/pricing) on 29 December 2026. The [response header](https://fal.ai/docs/documentation/model-apis/common-parameters) uses each endpoint's own units. Only a model priced at $1 per unit reports dollar amounts directly in that header. A measured amount can be a list price. For example, [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/api) reports `usage.cost` before account discounts. Use fal's billing records for the final invoice.
+For example, 0.25 compute seconds at $0.000575 per second costs $0.00014375. If neither the charge nor the billable units are available, the total stays unknown. Don’t use clip length, queue time or elapsed time as compute time.
+
+The compute rates below come from [fal’s pricing API](https://fal.ai/docs/documentation/model-apis/pricing), checked on 29 December 2026. The [response header](https://fal.ai/docs/documentation/model-apis/common-parameters) gives billable units. Only a model priced at $1 per unit has a dollar cost equal to that number.
+
+A measured amount can reflect the list price. For example, [Nano Banana 3](https://fal.ai/models/google/nano-banana-3/api) reports `usage.cost` before account discounts. Check fal’s billing records for the final charge.
 
 ## generate and vary
 
@@ -24,7 +28,7 @@ The compute rates below were checked against [fal's pricing API](https://fal.ai/
 | `mai-image-2.7` | balanced | Metered | 5 references, 1K/2K, transparency. ~$0.08 (1K) or ~$0.14 (2K) square; an edit keeps the source's size, ~$0.045 at 1024x1024 |
 | `muse-image-2` | fast | $0.01 | 10 references. Any aspect from 1:4 to 4:1 at about 2.4 MP |
 
-All five generate and edit. A metered Model can still have an unknown total after a run if fal omits the charge. Bigger sizes, more references and `quality=max` cost more.
+All five models support generation and editing. If fal omits the charge for a metered model, the total stays unknown after the run. Larger images, more references and `quality=max` can increase the cost.
 
 ## animate
 
@@ -70,7 +74,7 @@ All five generate and edit. A metered Model can still have an unknown total afte
 
 ## upscale
 
-Topaz bills per 24 output megapixels, so a 4x upscale of a 2MP source (32MP out) costs more than the headline.
+Topaz bills per 24 output megapixels, so a 4x upscale of a 2MP source (32MP out) costs more than the headline price.
 
 | Model | Tier or mode | Price |
 | --- | --- | --- |
@@ -150,7 +154,7 @@ Topaz bills per 24 output megapixels, so a 4x upscale of a 2MP source (32MP out)
 
 ## map
 
-All map Models are metered by compute time. `marigold-depth` and `midas-depth` cost $0.000575 per compute second. [DWPose](https://fal.ai/models/fal-ai/dwpose/api) costs $0.0006 per compute second. Each other map Model below costs $0.00125 per compute second.
+All map models charge by compute time. The rate is $0.000575 per compute second for `marigold-depth` and `midas-depth`, $0.0006 for [DWPose](https://fal.ai/models/fal-ai/dwpose/api) and $0.00125 for the other models below.
 
 | Mode          | quality          | balanced             | fast          |
 | ------------- | ---------------- | -------------------- | ------------- |

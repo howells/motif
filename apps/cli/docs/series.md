@@ -1,6 +1,6 @@
 # Series
 
-Series keep a visual style and generate several images that look like they belong together. Part of the [CLI agent guide](../AGENTS.md). The domain terms (Series, Series Run, Reference, Theme, Scene Prompt) are defined in [GLOSSARY.md](../../../GLOSSARY.md).
+Use a series to give several images the same look. You can save reference images, add scenes later and review past results. See the [CLI agent guide](../AGENTS.md) and [glossary](../../../GLOSSARY.md).
 
 ## Quick start
 
@@ -11,7 +11,7 @@ motif series run "brutalist architecture" --count 6 --dry-run --format json
 # Create a series from a cover image
 motif series create "Luna's Adventure" --from cover.png --style "children's book, watercolour, soft pastels" -a 3:2
 
-# Pin a house look and mood; the look also sets the aspect (3:2) because -a isn't given
+# Save the look and mood. Without -a, the interior look sets a 3:2 aspect ratio.
 motif series create "Kitchen Stories" --style "warm family kitchens" --look interior --mood overcast
 
 # Add tagged references
@@ -28,23 +28,38 @@ motif series history luna-s-adventure
 
 ## Arguments only
 
-`motif series` takes everything from its arguments and never reads stdin, so it returns at once even when a parent leaves stdin open. `--format` and `--fields` are accepted before or after the subcommand. Stdin JSON belongs to `generate` alone.
+Pass the options for `motif series` on the command line. An open stdin won’t delay the command. You can put `--format` and `--fields` before or after the subcommand. Only `generate` accepts JSON on stdin.
 
 ## How it works
 
-1. **A series run** turns a theme into one shared style prompt and one scene prompt per image.
-2. **A series has no Model of its own.** Each generation chooses one the way `generate` does: a look's Model, else a pinned `tasks.generate.model` in config, else the ranking. `series run` takes `--tier`; `series gen` and `series run` take `-m` to override.
-3. **Pinned look and mood** are stored on the series and added to every scene prompt in `series gen` and `series run`. A `--look` or `--mood` flag on gen or run replaces the pinned value for that call; `--shot` and `--lens` are passed per call. The `--style` prompt goes first, then the scene, then the look, shot, lens and mood sentences. `series create` validates the pair with the same rules as `generate`, so a mood on a flat look fails with `INVALID_OPTION`. `--no-mood` on gen or run drops the pinned mood for that call. A `series run` without `--series` creates a Series that pins the look and mood the run used.
-4. **References** (tagged) are passed to the Model as references. Several references rule out Models that can't take that many.
-5. **Outputs** are tracked per series with the prompt, references used and cost.
-6. **Live runs** reuse the first image as a style anchor for later images when the Model takes references. That makes scenes 2 and up edits, so `series run` plans every scene as it will send it (anchored ones included) before it submits anything, and refuses the whole run with nothing spent if any scene cannot be planned. The dry run reports each scene's `model` and `size` from its own plan. Every anchored scene names the Series' aspect (the one chosen, else 1:1), so all scenes come out the same shape.
+Start with a theme. Motif uses one style prompt for the whole series and a separate scene prompt for each image. Each history entry includes the prompt, references and cost.
+
+### Choose a model
+
+The same rules apply as for `generate`. Motif uses the model for your look, then `tasks.generate.model` from your config, then the ranking for your tier. You can specify `--tier` on `series run`. Pass `-m` to `series gen` or `series run` to use a specific model.
+
+### Save a look and mood
+
+`series create` saves a look and mood for future images. Only photographic looks support a mood. Other combinations give `INVALID_OPTION`, as with `generate`. When `series run` creates a series, Motif saves the look and mood from that run.
+
+To override the saved settings for one call to `series gen` or `series run`, pass `--look` or `--mood`. Use `--no-mood` to skip the saved mood. Choose `--shot` and `--lens` for each call.
+
+The prompt starts with `--style`, followed by the scene, look, shot, lens and mood.
+
+### Use reference images
+
+Motif sends the selected references with each request and skips models that don’t support that many images.
+
+If the model supports references, the first image also guides the style of later scenes. Each subsequent scene is an edit with the same aspect ratio as the series (default `1:1`).
+
+Before submitting any request, Motif checks every scene, including edits that will use the first image. If any scene fails the check, nothing runs and you pay nothing. Use `--dry-run` to see the `model` and `size` for each scene.
 
 ## Rules
 
-- **Dry-run first.** Series generations cost real money.
+- **Always run a preview first.** Use `--dry-run` before spending fal credits on a series.
 - **Add references before generating** the images that depend on them.
 - **Use `--refs` to pick tags** instead of sending every reference.
-- Series data lives in `~/.motif/series/<slug>/`.
+- Motif stores series data in `~/.motif/series/<slug>/`.
 
 ## All series commands
 

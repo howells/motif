@@ -1,12 +1,12 @@
 # Generate and vary
 
-Everything `generate` and `vary` accept: Tiers, override Models, references, looks and moods, stdin JSON, transparency and prompt warnings. Part of the [CLI agent guide](../AGENTS.md). Other Tasks are in [tasks](verbs.md).
+See the [CLI agent guide](../AGENTS.md) for how to run Motif from a script, and the [task reference](verbs.md) for other commands.
 
 ## generate
 
-`motif "prompt"` - make an image from a prompt, or change an image you pass as a reference with `-e`.
+Run `motif "prompt"` to create an image. To edit an existing image, pass the file with `-e` and describe the change.
 
-Instead: variations of an image you already have (vary), or a consistent set of images (series run).
+Use `vary` for variations on one image or `series run` for different scenes in the same style.
 
 ```bash
 motif "a ceramic desk lamp on oak" --dry-run
@@ -14,19 +14,33 @@ motif "a ceramic desk lamp on oak" --tier quality --landscape -n 2 --dry-run
 motif "turn this into a watercolour poster" -e photo.png -e palette.png --dry-run
 ```
 
-Task options any capable Model can honour: `-a/--aspect` or a preset (`--og`, `--square`, `--cover`, `--portrait`, `--landscape`, `--story`, `--reel`, `--feed`, `--wallpaper`, `--wide`, `--ultra`), `-r/--resolution`, `-n/--num` (1-4; one request, never a loop), `--seed`, `--output-format`, `--transparent`, `-e/--edit` (a reference, repeatable) and `--mask` (with `-e`). `--open` shows the first result in a viewer; nothing opens without it. A request that needs something narrows the Models that qualify: several references, transparency, a mask or more than one image rule out Models that can't take them. MAI Image 2.7 makes one image per request, and Sunburst makes one when the output is SVG; every other Model makes at least 4, so `-n` up to 4 works at every Tier. `--describe generate` lists each Model's `maxCount`.
+### Options
 
-Both GPT Image Sunbursts are sized exactly: `-a` and `-r` become a width and height in that ratio, kept inside fal's limits (edges in multiples of 16, long edge up to 3840, 8.3 MP at most). `-r 4K` gives the largest size in the ratio, e.g. 3264×2448 at 4:3. With no `-r` they make 2K. An edit with no `-a` is sized from its source image, so `-r` on an edit needs `-a`.
+- **Aspect ratio.** Use `-a` or `--aspect` with a ratio such as `4:3`. The presets are `--og`, `--square`, `--cover`, `--portrait`, `--landscape`, `--story`, `--reel`, `--feed`, `--wallpaper`, `--wide` and `--ultra`.
+- **Resolution.** Set `-r` or `--resolution`. See [sizes](#sizes) for the dimensions.
+- **Image count.** Use `-n` or `--num` to request 1 to 4 images in one call. MAI Image 2.7 and SVG output support only one image per request. See `maxCount` in `motif --describe generate` for each model’s limit.
+- **References.** Repeat `-e` or `--edit` for each file. Use `--mask` with `-e` to select an area.
+- **Format.** Set `--output-format` to choose a file type. Add `--transparent` for a transparent background.
+- **Seed.** Use `--seed` for repeatable results on supported models.
+- **Preview.** Add `--open` to open the first result in a viewer after saving.
 
-`-e` takes one path per flag and repeats: `motif -e a.png -e b.png "a cat"`. The prompt can go anywhere.
+Motif skips models that don’t support the options you chose.
+
+For both GPT Image Sunburst models, Motif converts the aspect ratio and resolution into exact pixel dimensions. Each side is a multiple of 16 pixels. The long edge can be up to 3840 pixels and the image can contain up to 8.3 MP.
+
+The default resolution is `2K`. Use `-r 4K` for the largest size at your chosen aspect ratio, such as 3264 × 2448 at 4:3. Edits use the source image’s dimensions by default. To change the resolution of an edit, include both `-r` and `-a`.
+
+You can put the prompt before or after the options. For example, `motif -e a.png -e b.png "a cat"` uses two references.
 
 ## vary
 
-`motif vary [image]` - make variations of an image you already have.
+Run `motif vary [image]` to generate variations. Without an image path, Motif uses the last image you generated.
 
-Instead: a specific change to an image described in words (generate with a reference), or a set of different scenes in one style (series run).
+For a specific edit, use `motif "prompt" -e image.jpg`. For a set of scenes in one style, use `series run`.
 
-Flags: `--prompt <text>` (default: the source's prompt), `-n/--num`, `--look`, `--mood`, `--no-mood`, `--tier`, `-m`, `--param`, `--seed`, `--open`. The image falls back to the last generation. vary reuses the Model that made the image while that Model can still edit; otherwise it chooses from the editing ranking.
+By default, `vary` reuses the original prompt and model. Pass `--prompt <text>` to change the prompt. If the original model no longer supports editing, Motif chooses from the editing rankings.
+
+You can also set `-n` or `--num`, `--look`, `--mood`, `--no-mood`, `--tier`, `-m`, `--param`, `--seed` and `--open`.
 
 ```bash
 motif vary hero.png -n 4 --dry-run
@@ -35,13 +49,19 @@ motif vary hero.png --prompt "the same room at night" --dry-run
 
 ## Tiers
 
-`--tier fast|balanced|quality` moves Motif's choice along the generation or editing ranking. The default is `balanced`. `fast` picks Muse Image 2, at $0.01 with no resolution setting; `quality` picks GPT Image 2.5 Sunburst, the highest scorer on Arena. GPT Image 2.6 Sunburst leads `balanced` and takes 35 to 60 seconds. Nano Banana 3 takes over for a seed or 8K.
+Use `--tier` to choose which models Motif considers first.
 
-A look carries its own Model, so `--tier` has no effect when `--look` is set. The order is `-m`, then the look's Model, then a pinned Model in config (`tasks.generate.model`), then the ranking at the chosen Tier.
+- `balanced` (default) starts with GPT Image 2.6 Sunburst. Expect 35 to 60 seconds.
+- `fast` starts with Muse Image 2 at $0.01 per image. The model has no resolution setting.
+- `quality` starts with GPT Image 2.5 Sunburst, the highest-scoring model in the Arena ranking used by this version.
+
+For a seed or 8K output, Motif uses Nano Banana 3.
+
+An explicit `-m` takes priority, followed by the model for your `--look`, then `tasks.generate.model` in your config. Motif uses the tier ranking when none of those settings specifies a model.
 
 ## Override Models
 
-`-m <id>` runs that Model instead of the ranked choice. The list is the ranking, first choice first within each Tier. All five generate and edit.
+All five models support generation and editing. Use `-m <id>` to choose a model directly. The table lists models in order of preference within each tier.
 
 | Tier | Models |
 | --- | --- |
@@ -49,22 +69,28 @@ A look carries its own Model, so `--tier` has no effect when `--look` is set. Th
 | balanced | `sunburst` (GPT Image 2.6, the default), `banana3`, `mai-image-2.7` |
 | fast | `muse-image-2` |
 
-These are the Models on [Formguide's price and quality frontier](https://formguide.dev/image-editing), where no cheaper Model scores higher on Arena, read 27 December 2026. Editing and `-e` use the same order. Both Sunbursts run at `quality: "high"`; `--param quality=max` costs about four times as much for a new image, with little to see for it. Arena scored 2.6 at `medium`.
+The rankings use [Formguide’s price and quality comparison](https://formguide.dev/image-editing) from 27 December 2026. At that point, no cheaper model had a higher Arena score than any of the five listed above. Editing with `-e` uses the same order.
 
-Prices are in the [cost reference](costs.md#generate-and-vary). Read the live list from `motif --describe generate --format json`. Each `ranking` entry gives the Model's `name`, such as `GPT Image 2.6 Sunburst`; `benchmark.evaluatedModel` is what Arena measured, and `benchmark.note` says when that was an earlier version.
+Both Sunbursts use `quality: "high"`. In testing, `--param quality=max` cost about four times as much for a new image with little visible difference. Arena tested 2.6 at `medium`.
+
+See the [cost reference](costs.md#generate-and-vary) for prices. In `motif --describe generate --format json`, each `ranking` entry gives the model’s `name`, such as `GPT Image 2.6 Sunburst`. Check `benchmark.evaluatedModel` for the version Arena tested and `benchmark.note` for differences from the current version.
 
 ### Model-only options
 
-Options only some Models understand (quality, thinking level, web search) go through `--param key=value`, which needs `-m`. Values parse as JSON where they can. A key a Task option owns is refused: `--param num_images=4` fails with `INVALID_OPTION` and points at `-n`, so what is sent, priced and saved always agree. Files are named from what comes back: more than one file is `-1`, `-2` and so on, whatever was asked for.
+Pass `-m` and `--param key=value` for model-specific settings such as quality, thinking level and web search. Motif parses values as JSON where possible.
 
-Nano Banana 3 (`banana3`) supports 1K, 2K, 4K and 8K output and up to 14 references, with no 0.5K output; it runs through fal's queue because 4K and 8K at `high` thinking can take several minutes. Omit `thinking_level` to use fal's `medium` default, or set it with `-m banana3 --param thinking_level=high` (and `--param system_prompt=...` for a system instruction). It is token-billed, so dry-run cost is `null`. It returns `jpeg`, `png` and `webp`, not `svg`.
+Use the task flag when one exists. For example, `--param num_images=4` gives `INVALID_OPTION` with a suggestion to use `-n`. Motif numbers multiple files `-1`, `-2` and so on according to the number of images returned.
+
+Nano Banana 3 (`banana3`) supports up to 14 references, resolutions of 1K, 2K, 4K and 8K, and `jpeg`, `png` and `webp` output. The model doesn’t support 0.5K or `svg`. Billing depends on token usage, so the dry-run cost is `null`.
+
+Requests use fal’s queue because 4K and 8K can take several minutes with `thinking_level=high`. The default is `medium`. To change the setting, pass `-m banana3 --param thinking_level=high`. Use `--param system_prompt=...` for a system instruction.
 
 ```bash
 motif "a jazz night poster" -m sunburst --param quality=high --dry-run
 motif "today's weather in Lisbon as a poster" -m banana3 --param enable_web_search=true --dry-run
 ```
 
-`--quality` values finer than the Tiers, such as `xhigh` or `max` on the GPT Image Models, need `--param` with `--model`:
+To set a specific quality level such as `xhigh` or `max` on the GPT Image models, pass `--param` with `--model`.
 
 ```bash
 motif "a ceramic vase in window light" -m sunburst --param quality=xhigh --dry-run
@@ -72,22 +98,33 @@ motif "a ceramic vase in window light" -m sunburst --param quality=xhigh --dry-r
 
 ### Sizes
 
-A resolution name (`0.5K`, `1K`, `2K`, `4K`, `8K`) is a tier, not a pixel count, and the pixels depend on the Model. Both Sunbursts, MAI Image 2.7 and every Task Model with an exact size turn the ratio and tier into a width and height (`1K` is a 1536 px long edge, a square `4K` is 2880 px; none takes `8K`); Nano Banana 3 takes the tier, `8K` included, and decides the pixels itself; Muse Image 2 takes no tier and makes about 2.4 MP. `--dry-run` reports `size: {width, height}` when Motif asks for an exact size, and `size: null` when the size is the Model's (or the source's) to decide. `motif --describe <task>` lists each Model's `sizing`: its kind, accepted tiers, default tier, and the pixels each tier asks for where known. For an exact need, run `--dry-run` first and check `size`.
+The pixel dimensions of `0.5K`, `1K`, `2K`, `4K` and `8K` depend on the model.
+
+- Both Sunbursts and MAI Image 2.7 use the aspect ratio and resolution to calculate exact dimensions. At `1K` the long edge is 1536 px. A square `4K` image is 2880 px across. The maximum setting is `4K`.
+- Nano Banana 3 supports all five settings, including `8K`, and chooses the final dimensions.
+- Muse Image 2 produces images of about 2.4 MP with no resolution setting.
+
+Use `--dry-run --format json` to check the dimensions before a request. An exact size appears as `size: {width, height}`. If the model or source image determines the dimensions, `size` is `null`.
+
+For details, check `sizing` in `motif --describe <task>`. Each model lists its sizing method, supported resolutions, default resolution and exact dimensions when known.
 
 ### Output format
 
-Images come back as PNG unless you ask for another format with `--output-format jpeg|webp`, or by ending `-o` in `.jpg`, `.jpeg` or `.webp`. Convert afterwards if you need something else. A Model with no format setting of its own returns what its endpoint returns.
+Models with a choice of formats default to PNG. For JPEG or WebP, use `--output-format jpeg|webp` or a filename ending in `.jpg`, `.jpeg` or `.webp`. For single-format models, convert the file after download if you need another format.
 
 ### GIF, SVG and markup
 
-`--output-format gif` asks for an animated GIF and `--output-format svg` for a vector image. Only Sunburst 2.6 makes them, so Motif chooses it. SVG works from text only, not with `-e`, and makes one image per request, so `-n 2` with SVG is refused. A GIF's frames and the length of each frame are Model-only fields: `frame_count` (2 to 64, default 9) and `frame_duration_ms` (20 to 2000, default 200).
+Motif uses Sunburst 2.6 for animated GIFs (`--output-format gif`) and vector images (`--output-format svg`).
+
+- **GIF.** Set `frame_count` (2 to 64, default 9) and `frame_duration_ms` (20 to 2000, default 200) with `--param`.
+- **SVG.** Start from a text prompt and request one image. SVG doesn’t support `-e` or multiple images such as `-n 2`.
 
 ```bash
 motif "a candle flame flickering, seamless loop" --output-format gif -m sunburst --param frame_count=12 --dry-run
 motif "a flat line-art fox logo" --output-format svg --dry-run
 ```
 
-`--markup <path>` guides an edit with a transparent PNG of arrows, circles and notes drawn at the size of the image being edited. It works with `vary` and with `-e`, can't join `--mask`, and runs on Sunburst 2.6, the only Model that takes markup:
+Draw arrows, circles or notes on a transparent PNG the same size as your source. Pass the PNG with `--markup <path>` on `vary` or an edit with `-e`. Markup uses Sunburst 2.6 and can’t be combined with `--mask`.
 
 ```bash
 motif vary photo.png --markup marks.png --prompt "make the circled cup blue" --dry-run
@@ -95,13 +132,19 @@ motif vary photo.png --markup marks.png --prompt "make the circled cup blue" --d
 
 ## Looks and moods
 
-A look is a house visual register added to the prompt, with its own Model and aspect ratio. A mood is a light condition. Set them with `--look <id>` and `--mood <id>`; `motif --describe --format json` carries the sentences each adds.
+A look sets the visual style, default model and aspect ratio. A mood sets the lighting. Use `--look <id>` and `--mood <id>`. Run `motif --describe --format json` to see the sentences Motif adds to your prompt.
 
-Looks: `editorial`, `still-life`, `interior`, `architectural`, `portrait`, `object`, `surface`, `abstract`, `illustration`. Moods: `window`, `dawn`, `raking`, `overcast`, `lamplit`, `nocturne`.
+- Looks include `editorial`, `still-life`, `interior`, `architectural`, `portrait`, `object`, `surface`, `abstract` and `illustration`.
+- Moods include `window`, `dawn`, `raking`, `overcast`, `lamplit` and `nocturne`.
 
-`--shot <id>` and `--lens <id>` add a camera position and a lens in photographers' terms, after the look and before the mood. Shots: `close-up`, `full`, `wide`, `low-angle`, `high-angle`, `overhead`. Lenses: `24mm`, `35mm`, `85mm`, `135mm`, `macro`.
+Use `--shot <id>` for framing and camera angle and `--lens <id>` for the lens. Motif adds these settings after the look and before the mood.
 
-Precedence for the Model: `-m`, then the look's Model, then a pinned Model, then the ranking at the chosen Tier. For the aspect: `-a` or a preset, then the look's, then `defaultAspect` in config. The flat looks `object`, `surface`, `abstract` and `illustration` refuse shot, lens and mood with `INVALID_OPTION`. `--no-mood` drops a mood, including one pinned on a Series. No look renders lettering; for type in the picture, use `-m sunburst`.
+- Shots include `close-up`, `full`, `wide`, `low-angle`, `high-angle` and `overhead`.
+- Lenses include `24mm`, `35mm`, `85mm`, `135mm` and `macro`.
+
+An explicit `-a` or aspect preset overrides the look’s aspect ratio, which takes priority over `defaultAspect` in your config. Model selection follows the [tier rules](#tiers).
+
+The `object`, `surface`, `abstract` and `illustration` looks don’t support a shot, lens or mood. Those combinations give `INVALID_OPTION`. Use `--no-mood` to skip a saved mood, including one set for a series. For lettering, use `-m sunburst` without a look.
 
 ```bash
 motif "a green kitchen" --look interior --mood overcast --dry-run
@@ -114,7 +157,7 @@ echo '{"prompt":"a cat","tier":"fast","aspect":"16:9","numImages":2}' | motif --
 echo '{"prompt":"a cat","model":"banana3"}' | motif --landscape -r 4K --dry-run
 ```
 
-Flag values override stdin values for the same field. The schema:
+Command-line flags override stdin values for the same field. The following example shows the JSON fields.
 
 ```json
 {
@@ -137,16 +180,16 @@ Flag values override stdin values for the same field. The schema:
 
 ## Transparency
 
-`--transparent` narrows the choice to Models that return alpha. Nano Banana 3, MAI Image 2.7 and both Sunbursts do; Muse Image 2 does not, so `fast` moves on to one that can. All are token-billed (`null` before the call). Every transparency route runs on fal and needs only `FAL_KEY`.
+Nano Banana 3, MAI Image 2.7 and both Sunbursts support transparent backgrounds. Muse Image 2 doesn’t, so with `--tier fast --transparent` Motif chooses another model. All supported models use your `FAL_KEY` and charge by the token. A dry run shows `null` for the cost.
 
-Every `--transparent` run reads the saved PNG back. With no alpha channel or no fully transparent pixel it fails with `TRANSPARENCY_MISSING` (status `502`, exit `5`, retriable): nothing is reported as a success or recorded in history, and the file stays on disk (`details.paths`).
+Motif checks each saved PNG for an alpha channel and at least one fully transparent pixel. If either is missing, the command fails with `TRANSPARENCY_MISSING` (status `502`, exit `5`, retriable). The file stays on disk at the path in `details.paths`, with no entry in history.
 
 ## Prompt warnings
 
-`generate` puts `warnings: [{rule, match, message}]` in dry-run JSON and in successful JSON output (empty when nothing matches), and prints them in yellow in human output. They are advisory: generation still goes ahead. They check the caller's own prompt only, never the look or mood text.
+Motif checks your prompt for common problems before generating an image. The check skips the look and mood text. Warnings appear in yellow in a terminal and as `warnings: [{rule, match, message}]` in dry-run and result JSON. An empty list means no rule matched. Warnings don’t stop generation.
 
 | Rule | Fires on | Why |
 | --- | --- | --- |
 | `negated-object` | `no <word>` (optionally `no a/an/the <word>`), except text, logos, logo, people, person, faces, watermark, watermarks, words, lettering | Negating an object tends to draw it into the picture; describe what is present instead |
 | `text-bearing-object` | `no text` or `no words` together with sign, label, poster, book, menu, newspaper, packaging, card, ticket, magazine or screen | The model is likely to render text on the object anyway |
-| `edit-has-verb` | a prompt starting with remove, erase, extend or outpaint, with `-e` set | `motif erase` or `motif reframe` does that job: erase tells the Model to change nothing else, and reframe adds only the new edges |
+| `edit-has-verb` | A prompt starting with remove, erase, extend or outpaint with `-e` set | Use `motif erase` to remove an object or `motif reframe` to extend the edges of the image |

@@ -272,8 +272,14 @@ export function registerSheet(program: Command): void {
       "Output file (.png, .jpg or .webp). Default: sheet-<timestamp>.png"
     )
     .option("--cols <n>", "Columns (default: roughly square)")
-    .option("--format <format>", "Output format: human, json, ndjson")
-    .option("--fields <fields>", "Comma-separated fields to include")
+    .option(
+      "--format <format>",
+      "Choose human, json or ndjson. Defaults to human in a terminal and json when piped."
+    )
+    .option(
+      "--fields <fields>",
+      "Select JSON fields by name, separated by commas."
+    )
     .option("--open", "Open the sheet in a viewer")
     .action(async (files: string[], opts: SheetOptions) => {
       await buildSheet(files, opts, {

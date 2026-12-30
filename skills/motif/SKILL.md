@@ -5,22 +5,25 @@ description: Generate and edit images, cut out backgrounds, upscale, animate sti
 
 # Motif
 
-Motif picks a Model for the Task you ask for. The installed CLI's schema is the source of truth for commands, flags, models and prices.
+Check the installed CLI’s schema for commands, flags, models and rates. Motif chooses a model for each task.
 
-- **Dry-run before spending.** Run the exact command with `--dry-run` first and check the Model and price. Get approval for the paid run unless the user has already authorised its scope and spend. `cost: null` means unknown, not free, and the default image Model is billed by use, so expect it: quote the representative price from the [cost reference](https://github.com/howells/motif/blob/main/apps/cli/docs/costs.md), or pick a Model with a fixed price when the user needs an exact one. Video and 3D cost far more than stills.
-- **Resolution names are tiers, not pixels.** What `-r 2K` means depends on the Model; `--dry-run` shows `size` when Motif asks for an exact one (null when the Model decides), and `--describe <task>` lists each Model's `sizing`. Check before an exact need.
-- **Images are PNG unless you ask otherwise** (`--output-format jpeg|webp`, or `-o` ending `.jpg`/`.webp`). Convert afterwards for anything else.
-- **Don't resubmit a slow request.** A second submission can charge again. If a run fails after fal accepted it, the error's `suggestions` name `motif resume <requestId>`: run that, with `--dry-run` first if you like, instead of the original command. A request with no id (`SUBMISSION_UNCERTAIN`, or a synchronous run) can't be resumed: check fal's dashboard.
-- **Queue long runs with `--async`** (`generate`, `vary` and every Task verb). It returns a `requestId` at once; `motif resume <requestId> --status` checks it, and without `--status` waits and saves the result.
-- **Pass source images explicitly.** Omitting one can silently use the last generation from another workflow.
-- **Look at the result** (open the image, play the video) before reporting success. Give its path and cost, and keep a plan distinct from a finished generation.
-- **Never print `FAL_KEY`** or write it into files.
+- **Run the exact command with `--dry-run` first.** Check the model and price. Get approval before spending credits unless the user has already authorised the scope and cost.
+- **Treat `cost: null` as unknown.** The default image model charges by usage. Quote a representative price from the [cost reference](https://github.com/howells/motif/blob/main/apps/cli/docs/costs.md) and label the estimate. If the user needs an exact price, choose a model with a fixed price. Video and 3D can cost much more than a still image.
+- **Check the dimensions.** The pixel size of `-r 2K` depends on the model. Check `size` in the dry-run JSON for exact dimensions. A `null` value means the request leaves the dimensions open. For supported resolutions, see `sizing` in `motif --describe <task>`.
+- **Check the file format.** When a model offers a choice, PNG is the default. For JPEG or WebP, use `--output-format jpeg|webp` or a filename ending in `.jpg` or `.webp`. Convert the saved file if you need another format.
+- **Never resubmit a slow request.** A second submission can incur another charge. If the error’s `suggestions` include `motif resume <requestId>`, use that command to retrieve the result. You can preview with `--dry-run` first. For `SUBMISSION_UNCERTAIN` or a synchronous request with no ID, check fal’s dashboard.
+- **Use `--async` for long requests.** On `generate`, `vary` and other task commands, `--async` returns a `requestId` immediately. Check progress once with `motif resume <requestId> --status`. Omit `--status` to wait for the result and save the files.
+- **Pass source paths explicitly.** Otherwise Motif may reuse the last image generated in another workflow.
+- **Check the result before reporting success.** Open the image or play the video. Report the path and cost. Distinguish a dry run from a completed request.
+- **Never print `FAL_KEY` or write the key to a file.**
 
 ## Setup
 
-The CLI is `@howells/motif-cli`; this skill doesn't install it. If `motif` is missing and installing is authorised, run `npm install -g @howells/motif-cli`. fal withdraws Models, so when a ranked Model fails as not found, or a flag here is refused, compare `motif --version` with `npm view @howells/motif-cli version` and offer the update. Live calls need `FAL_KEY`; dry runs don't. `motif studio` is interactive; call commands directly instead.
+The CLI is a separate install. If `motif` is missing and the user has authorised installation, run `npm install -g @howells/motif-cli`. A request to fal needs `FAL_KEY`. Dry runs work without a key.
 
-Before building a task's command, read its schema:
+If a model is unavailable or the CLI rejects a documented flag, compare `motif --version` with `npm view @howells/motif-cli version` and offer to update the CLI. Providers sometimes withdraw models.
+
+Call commands directly. `motif studio` requires an interactive terminal. Before composing a command, check the task list and the schema for the task.
 
 ```bash
 motif --describe tasks --format json
@@ -29,20 +32,33 @@ motif --describe <task> --format json
 
 ## Tasks
 
-- New image, or a described edit with `-e <reference>`: `motif "prompt"`
-- Variations: `vary`
-- Remove an object: `erase`; the background: `cutout`; isolate a named thing: `segment`
-- Extend the canvas: `reframe`; enlarge: `upscale`; fix noise, blur or colour: `restore`
-- Lighting: `relight`; a reference's style: `restyle`
-- Caption, read, count or ask about an image: `ask`
-- Transparent layers: `layers`, with `--layer <text>` 3 to 6 times, background first, to describe each layer; SVG: `vectorize`; depth, edge, normal or pose: `map`
-- PBR maps: `material`; seamless texture: `tile`; 3D mesh: `mesh`
-- Garment on a person: `try-on`; still to video: `animate`
-- A consistent set from a theme: `series run`; a reusable style with references: `series`
-- Contact sheet of existing images: `sheet`
-- Collect a run fal accepted but the CLI couldn't finish: `resume <requestId>`
+| Command | Use |
+| --- | --- |
+| `motif "prompt"` | Generate a new image or edit an image with `-e <reference>` |
+| `vary` | Create variations of an image |
+| `erase` | Remove an object and fill the gap |
+| `cutout` | Remove the background |
+| `segment` | Isolate one or more objects |
+| `reframe` | Extend the canvas |
+| `upscale` | Increase the resolution |
+| `restore` | Fix noise, blur or colour |
+| `relight` | Change the lighting |
+| `restyle` | Match the style of a reference |
+| `ask` | Caption an image, read text, count objects or answer a question |
+| `layers` | Separate an image into transparent layers. To describe the layers, repeat `--layer <text>` 3 to 6 times, starting with the background |
+| `vectorize` | Trace an image as SVG |
+| `map` | Create a depth, edge, normal or pose map |
+| `material` | Generate PBR maps from a surface photo |
+| `tile` | Create a seamless texture |
+| `mesh` | Create a 3D mesh |
+| `try-on` | Show a person wearing a garment |
+| `animate` | Turn a still image into a video |
+| `series run` | Generate a set of images from one theme |
+| `series` | Save a style and references for later images |
+| `sheet` | Arrange saved images on a contact sheet |
+| `resume <requestId>` | Retrieve a queued result after an interruption |
 
-Let Motif choose the Model and set the trade-off with `--tier fast|balanced|quality`. When the user names a Model, pass `-m` with an ID from the schema, never a fal endpoint. Model-specific options go in `--param key=value` and need `-m`.
+Let Motif choose the model. Set `--tier fast|balanced|quality` to balance cost, speed and quality. When the user names a model, pass `-m` with an ID from the schema. Never pass a fal endpoint. Model-specific options require `-m` and `--param key=value`.
 
 ## Run
 
@@ -52,14 +68,35 @@ motif erase "the cable" lamp.png --dry-run --format json --fields model,cost,cos
 motif series run "brutalist architecture" --count 6 --dry-run --format json
 ```
 
-- Use `--format json` and pick fields with `--fields`; don't parse human output.
-- Save outputs inside the repository's Git root (or the current directory outside one), at a new path so the source survives. For a Task verb (not `generate`, `vary` or `series`), an output ending in `/` saves every returned file and any other path saves the primary file. `layers` keeps every file by default, in `<source>-layers/`; look at each, since only `background.png` is named for its contents. `material` returns several maps, so give it a directory. `generate` and `vary` write files, not directories: with several images `-o a.png` names them `a-1.png`, `a-2.png`. Nothing opens in a viewer unless you pass `--open`.
-- Generation and variation return `images[].path`. Other tasks return `path` for the primary file and `files[].path` for every file written; `ask` returns data and no file. A dry run reports `output`, where the file would go, not a file that exists.
+Use `--format json` and select fields with `--fields`. Never parse human-readable output.
 
-Errors are JSON on stderr. Exit codes: `2` bad input, `3` authentication, `4` not found, `5` provider failure.
+### Save files
 
-## Series, Looks, Shots, Lenses and Moods
+Choose a new path inside the Git repository, or inside the current directory outside a repository. Keep the source file intact. Motif opens a viewer only if you pass `--open`.
 
-A Series groups related scenes that share a style and references; read `motif series --help` and the subcommand's help before planning one. A Look (`--look`) is Motif's house register, a Shot (`--shot`) places the camera, a Lens (`--lens`) sets how it sees, and a Mood (`--mood`) sets the light; list IDs in the schema. A Look can choose its own Model, overriding the Tier. Flat looks (`object`, `surface`, `abstract`, `illustration`) refuse shots, lenses and moods. A user's own reusable visual identity belongs in a Series, not a Look.
+- For `generate` and `vary`, use a filename. For multiple results, `-o a.png` produces `a-1.png`, `a-2.png` and so on.
+- For image tasks other than `generate` and `vary`, use a directory ending in `/` to save all files or a filename to save only the main file. Use a directory for `material` to keep every map.
+- By default, `layers` saves every layer in `<source>-layers/`. Inspect each file. Only `background.png` identifies the contents by name.
 
-For longer Series workflows, read the [Series guide](https://github.com/howells/motif/blob/main/apps/cli/docs/series.md). For Node integration, use the [SDK README](https://github.com/howells/motif/blob/main/packages/motif-sdk/README.md).
+### Read results
+
+- `generate` and `vary` return `images[].path`.
+- Other tasks return `path` for the main file and `files[].path` for each saved file. `ask` returns data only.
+- A dry run reports the planned path in `output` and saves no image.
+
+Read errors as JSON on stderr. Exit code `2` means invalid input, `3` means authentication failed, `4` means a file or request was missing and `5` means the provider or request failed.
+
+## Series, looks, shots, lenses and moods
+
+Use a series to save a user’s style and reference images across scenes. Read `motif series --help` and the subcommand’s help before planning a series.
+
+Check the schema for available IDs.
+
+- `--look` sets a built-in visual style. The look’s model takes priority over the tier.
+- `--shot` sets the framing and camera angle.
+- `--lens` selects a focal length or macro lens.
+- `--mood` sets the lighting.
+
+The `object`, `surface`, `abstract` and `illustration` looks don’t support shots, lenses or moods.
+
+See the [series guide](https://github.com/howells/motif/blob/main/apps/cli/docs/series.md) for longer workflows or the [SDK README](https://github.com/howells/motif/blob/main/packages/motif-sdk/README.md) for Node.js integration.

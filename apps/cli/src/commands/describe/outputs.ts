@@ -31,14 +31,14 @@ const COST_PROPERTIES = {
 /** Output fields every Task command emits. */
 const TASK_OUTPUT_PROPERTIES = {
   chosenBy: {
-    description: "What chose the Model: ranking, model, look or pin",
+    description: "How the model was selected (ranking, model, look or pin)",
     type: "string",
   },
   ...COST_PROPERTIES,
-  model: { description: "The Model that ran", type: "string" },
+  model: { description: "Selected model ID", type: "string" },
   request: {
     description:
-      "Dry run only: the request body, data URLs replaced by their size",
+      "Request body for a dry run, with data URLs replaced by their sizes",
     type: "object",
   },
   task: { type: "string" },
@@ -116,7 +116,7 @@ export const COMMAND_PROSE: Record<string, Schema> = {
         },
         prompt: { type: "string" },
         requestId: {
-          description: "fal request id, included when fal returns one",
+          description: "Request ID from fal, when available",
           type: "string",
         },
         resolution: { type: "string" },
@@ -130,7 +130,7 @@ export const COMMAND_PROSE: Record<string, Schema> = {
   resume: {
     output: {
       description:
-        "Collecting a run emits what the original command emitted, with the same fields; see that command's output. Without a request id it lists pending runs. `--status` checks a pending run once without collecting. A dry run reports what would be collected.",
+        "The result has the same fields as the original command. Omit the request ID to list pending requests. Use `--status` to check progress once, or `--dry-run` to preview the output path offline.",
       properties: {
         ...COST_PROPERTIES,
         command: { type: "string" },
@@ -140,11 +140,11 @@ export const COMMAND_PROSE: Record<string, Schema> = {
           type: "string",
         },
         output: {
-          description: "Where the files go, or null for a run that writes none",
+          description: "Destination path, or null for a result without files",
           type: ["string", "null"],
         },
         pending: {
-          description: "Listing only: each run that can be collected",
+          description: "Pending requests, listed when you omit the request ID",
           items: {
             properties: {
               command: { type: "string" },
@@ -189,7 +189,7 @@ export const COMMAND_PROSE: Record<string, Schema> = {
   },
   series: {
     description:
-      "Manage reusable image series and run themed multi-image generation plans with shared style, tone, references, and history.",
+      "Generate images from a theme. Save a series to reuse the style and reference images and review earlier runs.",
     examples: [
       'motif series run "brutalist architecture" --count 6 --dry-run --format json',
       'motif series create "Luna Adventure" --style "watercolour children\'s book" -m banana3',
@@ -255,7 +255,7 @@ export const COMMAND_PROSE: Record<string, Schema> = {
       properties: {
         varyModel: {
           description:
-            "reused: the source generation's Model, still ranked for vary; resolved: chosen afresh",
+            "A value of reused means the original model was used again. A value of resolved means Motif selected a model for this request.",
           enum: ["reused", "resolved"],
           type: "string",
         },

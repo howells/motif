@@ -1,38 +1,40 @@
 ---
 title: Quickstart
-description: Install Motif, add a fal key and make your first image.
+description: Try the Motif CLI without a fal account, then generate your first image.
 sidebar:
   label: Quickstart
 ---
 
 ## 1. Install the CLI
 
-One global install gives you the `motif` command. If you use Claude Code, [install the Motif skill and make a hero image in your project](/agents).
-
 ```sh
 npm install -g @howells/motif-cli
 ```
 
-## 2. Add your fal key
+Working in Node.js? [Install the SDK](/sdk) to use the same image models in your app. For Claude Code, [add the Motif skill](/agents).
 
-Runs are charged to your own fal account.
-
-```sh
-export FAL_KEY=…
-```
-
-## 3. Check the plan first
-
-`--dry-run` shows the plan, and the price where it is fixed in advance, without spending anything. Default image generation is billed by use, so its cost shows as unknown.
+## 2. Try a dry run
 
 ```sh
 motif "amber bottles and a brass dish on a walnut shelf" --dry-run
 ```
 
+A dry run shows the aspect ratio, resolution, filename and estimated cost. The default model charges by usage, so this example shows `Cost: metered`. The preview is free and your prompt stays on your computer.
+
+## 3. Add your fal key
+
+[Create a key on fal](https://fal.ai/dashboard/keys) and set `FAL_KEY` in your terminal. Replace `your-fal-key` with your key.
+
+```sh
+export FAL_KEY="your-fal-key"
+```
+
 ## 4. Make your first image
 
-Drop `--dry-run`. Motif saves the file; add `--open` to view it straight away.
+Run the command again without `--dry-run`. This step uses your fal credits.
 
 ```sh
 motif "amber bottles and a brass dish on a walnut shelf"
 ```
+
+Motif saves a PNG in the current directory. Add `--open` to open the image as soon as it’s ready.

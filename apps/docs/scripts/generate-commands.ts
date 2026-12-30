@@ -251,9 +251,7 @@ function formatStructuredPrice(price: FalToolPrice): {
       return {
         perImage: false,
         price:
-          first === undefined
-            ? "Billed by use"
-            : `from ${formatCost(first.usd)}/sec`,
+          first === undefined ? "Metered" : `from ${formatCost(first.usd)}/sec`,
       };
     }
     case "output-second": {
@@ -273,10 +271,10 @@ function formatStructuredPrice(price: FalToolPrice): {
     }
     case "token":
     case "metered": {
-      return { perImage: false, price: "Billed by use" };
+      return { perImage: false, price: "Metered" };
     }
     default: {
-      return { perImage: false, price: "Billed by use" };
+      return { perImage: false, price: "Metered" };
     }
   }
 }
@@ -293,7 +291,7 @@ function modelFacts(id: string): ModelFacts {
   if (model !== undefined) {
     const each = model.pricePerImageUsd;
     if (each === null) {
-      return { name: model.name, perImage: false, price: "Billed by use" };
+      return { name: model.name, perImage: false, price: "Metered" };
     }
     if (each !== undefined) {
       return { name: model.name, perImage: true, price: formatCost(each) };
@@ -301,7 +299,7 @@ function modelFacts(id: string): ModelFacts {
     if (model.price !== undefined) {
       return { name: model.name, ...formatStructuredPrice(model.price) };
     }
-    return { name: model.name, perImage: false, price: "Billed by use" };
+    return { name: model.name, perImage: false, price: "Metered" };
   }
   throw new Error(`Model "${id}" is in a Task ranking but in no registry`);
 }
@@ -353,10 +351,10 @@ function modelTable(task: TaskId, flags: readonly Option[]): string[] {
   const allPerImage = facts.every(({ facts: each }) => each.perImage);
   return [
     allPerImage
-      ? "Motif picks the model for your tier. Prices are per image."
-      : "Motif picks the model for your tier. Flat prices are per image. For other models, `--dry-run` estimates the total when the required quantities are known.",
+      ? "Prices are in US dollars per image."
+      : "Prices are in US dollars.",
     "",
-    "| Model | Chosen at | Price |",
+    "| Model | Tier and options | Price |",
     "| --- | --- | ---: |",
     ...rows,
   ];
@@ -434,7 +432,7 @@ function modelsSection(spec: CommandSpec, facts: Facts): string[] {
     return [
       "## Models and price",
       "",
-      "`series run` uses the same models as [generate](/commands/generate#models-and-price), charged once per image in the set.",
+      "Each image in a series is billed separately at the [generation rates](/commands/generate#models-and-price).",
       "",
     ];
   }
@@ -442,7 +440,7 @@ function modelsSection(spec: CommandSpec, facts: Facts): string[] {
     return [
       "## Models and price",
       "",
-      "Motif creates the contact sheet on your computer for free.",
+      "Contact sheets are free. No fal key is required.",
       "",
     ];
   }
@@ -454,12 +452,7 @@ function dryRunSection(spec: CommandSpec, facts: Facts): string[] {
     return ["## Dry run", "", spec.dryRunNote, ""];
   }
   if (!facts.supportsDryRun) {
-    return [
-      "## Dry run",
-      "",
-      "This command is free and has no dry-run mode.",
-      "",
-    ];
+    return [];
   }
   const hasFields = facts.options.some((entry) => entry.long === "--fields");
   const { command, hasRate, output, outputKind, unknownCost } = dryRun(
@@ -468,15 +461,15 @@ function dryRunSection(spec: CommandSpec, facts: Facts): string[] {
     hasFields
   );
   const costSentence = hasRate
-    ? "The plan shows the price per compute second in `costRate`. The total stays `null` unless fal reports a charge or billable usage. CLI 5.12.0 and earlier can show a misleading zero here."
+    ? "`costRate` is the price per compute second. The total stays `null` unless fal reports a charge or billable usage. CLI 5.12.0 and earlier can show zero when the total is unknown."
     : unknownCost
-      ? "This model is billed by use. A `null` cost means the total is unknown."
-      : "Check the estimated cost before you spend.";
+      ? "The price depends on usage, so the dry run shows `null` for the cost."
+      : "The dry run estimates the cost in US dollars without calling fal.";
   const outputSentence =
     outputKind === "path"
-      ? " The output path is where the file would go."
+      ? " Check `output` for the planned file path."
       : outputKind === "none"
-        ? " This command writes no file."
+        ? " The result is text or data, so `output` is `null`."
         : "";
   return [
     "## Dry run",
@@ -500,9 +493,7 @@ function optionsSection(
 ): string[] {
   const common = "[common options](/commands#common-options)";
   if (own.length === 0) {
-    return takesCommon
-      ? ["## Options", "", `This command takes only the ${common}.`, ""]
-      : [];
+    return takesCommon ? ["## Options", "", `See the ${common}.`, ""] : [];
   }
   return [
     "## Options",
@@ -554,7 +545,7 @@ function commandPage(
       : [
           "## Subcommands",
           "",
-          "Use `series run` to generate a set of images from a theme. With a named series, you can save references, add more images and review past runs.",
+          "Create a named series to reuse reference images, add new scenes and review earlier runs.",
           "",
           [
             "| Subcommand | Description |",
@@ -591,7 +582,7 @@ function indexPage(described: Described): string {
   return [
     "---",
     "title: Commands",
-    'description: "Browse Motif commands by task and see which options are shared."',
+    'description: "Find a command by task or check the options you can use across commands."',
     "sidebar:",
     "  label: All commands",
     "---",
@@ -601,7 +592,7 @@ function indexPage(described: Described): string {
     ...sections,
     "## Common options",
     "",
-    "Image generation and editing commands share these options. Each command page lists any additional flags.",
+    "The default tier is `balanced`. Motif picks a model that supports your options. Use `--dry-run` to check the request before you spend any credits.",
     "",
     optionsTable(described.common_options),
     "",

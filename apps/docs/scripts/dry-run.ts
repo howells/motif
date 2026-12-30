@@ -44,11 +44,12 @@ export function dryRun(
       hasFields && pick === undefined
         ? " --fields cost,costBasis,costRate,output"
         : "";
+    const preview = `${base} --dry-run --format json${fields}`;
     const command =
       pick === undefined
-        ? `motif ${base} --dry-run${fields}`
-        : `motif ${base} --dry-run --format json | jq '{${pick.join(", ")}}'`;
-    const args = tokenise(`${base} --dry-run${fields} --format json`);
+        ? `motif ${preview}`
+        : `motif ${preview} | jq '{${pick.join(", ")}}'`;
+    const args = tokenise(preview);
     const { code, err, out } = motif(args, work, home);
     if (code !== 0) {
       throw new Error(

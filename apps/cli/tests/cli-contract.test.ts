@@ -1155,10 +1155,8 @@ describe("CLI contract", () => {
 
     const help = await runMotif(["--help"]);
     expect(help.code).toBe(0);
-    expect(help.stdout).toContain(
-      "Shots, where the camera stands: --shot <id>"
-    );
-    expect(help.stdout).toContain("Lenses, how the camera sees: --lens <id>");
+    expect(help.stdout).toContain("Framing and camera angle (--shot <id>)");
+    expect(help.stdout).toContain("Lenses (--lens <id>)");
   });
 
   it("applies --shot and --lens in series run dry runs", async () => {

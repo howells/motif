@@ -40,28 +40,37 @@ function collectParam(value: string, previous?: string[]): string[] {
 /** Flags every verb carries, so an agent learns one shape and reuses it. */
 export function withCommonOptions(command: Command): Command {
   return command
-    .option("--tier <tier>", `Trade cost against quality: ${TIERS.join(", ")}`)
-    .option("-m, --model <id>", "Run this model instead of the ranked choice")
+    .option("--tier <tier>", `Choose a tier (${TIERS.join(", ")})`)
+    .option("-m, --model <id>", "Use a specific model")
     .option(
       "--param <key=value>",
-      "A model-only request field; repeat for more. Needs -m",
+      "Set a model-specific option. Requires -m. Repeat for each option",
       collectParam
     )
-    .option("--seed <n>", "Reproducible seed, where the model takes one")
-    .option("--dry-run", "Plan and price the call without running it")
+    .option(
+      "--seed <n>",
+      "Set a seed for repeatable results on supported models"
+    )
+    .option(
+      "--dry-run",
+      "Preview the request and any estimated cost without calling fal"
+    )
     .option(
       "--async",
-      "Submit to the queue and return a request id without waiting (collect with motif resume)"
+      "Queue the request and return its ID. Use motif resume to get the result"
     )
     .option(
       "-o, --output <file-or-dir>",
-      "Write here; a trailing / writes every output file"
+      "Save the main file at this path. End a directory name with / to save all files"
     )
     .option(
       "--format <format>",
-      "Output format: json, human, ndjson (default: auto-detect from TTY)"
+      "Choose human, json or ndjson. Defaults to human in a terminal and json when piped."
     )
-    .option("--fields <fields>", "Comma-separated fields to include in output")
+    .option(
+      "--fields <fields>",
+      "Select JSON fields by name, separated by commas."
+    )
     .option("--open", "Open the result in a viewer");
 }
 

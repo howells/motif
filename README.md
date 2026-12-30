@@ -1,6 +1,6 @@
 # Motif
 
-[Motif](https://motif-sdk.dev) generates and edits images from the command line or Node.js. Preview the model and any available cost estimate with `--dry-run`.
+[Motif](https://motif-sdk.dev) is a Node.js SDK and CLI for generating and editing images. You get the same API across image models, with sensible defaults for model choice, size and format.
 
 [Quickstart](https://motif-sdk.dev/docs/quickstart) · [Commands](https://motif-sdk.dev/docs/commands) · [Node.js SDK](https://motif-sdk.dev/docs/sdk) · [Claude Code and agents](https://motif-sdk.dev/docs/agents) · [Seamless texture checker](https://motif-sdk.dev/seamless-texture-checker)
 

@@ -1,62 +1,75 @@
 # Motif
 
-> CLI and Node SDK for image and video work on fal.ai, organised by Task. The caller names the job (erase, upscale, relight) and a Tier (fast, balanced, quality); Motif chooses a curated Model. A dry run shows the request and its available cost estimate before you spend; unavailable token-billed totals are reported as unknown.
+> Motif is a Node.js SDK and CLI for working with image and video models on fal. Use the same options for size, format and references across models. Motif chooses a model for your task unless you specify one. Preview the request and estimated cost before spending credits.
 
 ## Start here
 
 - [README](./README.md) - install commands and link to Linear documentation.
-- [Agent instructions](./AGENTS.md) - repo commands, package map, architecture rules and permission boundaries.
-- [CLI agent guide](./apps/cli/AGENTS.md) - driving the `motif` command from an agent.
+- [Agent instructions](./AGENTS.md) - repository layout, checks and release policy.
+- [CLI agent guide](./apps/cli/AGENTS.md) - commands, examples and error recovery for agents.
 - [Domain language](./GLOSSARY.md) - Task, Model, Tier, Source, Reference, Series, Look, Shot, Lens, Mood.
 
 ## What do you want to do?
 
-One verb per Task. `motif --describe tasks --format json` maps task words to verbs and says what to use instead; `motif --describe <verb> --format json` is one Task's schema.
+Use `motif --describe tasks --format json` to find a command by task. For the options and output fields of one command, run `motif --describe <verb> --format json`.
 
-- `motif "prompt"` - make an image, or change one passed with `-e`. Add `--look <id>`, `--shot <id>`, `--lens <id>` and `--mood <id>` for house style, camera and light.
+- `motif "prompt"` - generate an image or edit a reference with `-e`. Use `--look <id>` for visual style, `--shot <id>` for framing, `--lens <id>` for the lens and `--mood <id>` for lighting.
 - `motif vary [image]` - variations of an image.
-- `motif erase "what" [image]` - remove something and fill the gap (`--text`, `--boxes`, `--mask`, `--with`).
+- `motif erase "what" [image]` - remove an object or text and fill the gap (`--text`, `--boxes`, `--mask`, `--with`).
 - `motif cutout [image-or-video]` - remove the background.
 - `motif reframe [image] --og` - extend to a new ratio (`--margin`, `--sizes`).
-- `motif upscale [image-or-video]` - make it larger (`--scale`, `--transparent`, `--generative`, `--creative`).
+- `motif upscale [image-or-video]` - increase the resolution (`--scale`, `--transparent`, `--generative`, `--creative`).
 - `motif restore [image]` - fix noise, softness, damage, tone or colour.
-- `motif relight [image] "light"` - relight to a described light or `--mood` (`--even`, `--flat`).
+- `motif relight [image] "light"` - change the lighting with a description, `--mood`, `--even` or `--flat`.
 - `motif restyle [image] --like <image>` - redraw in a reference's style.
-- `motif segment "what" [image-or-video]` - mask or cut out a named thing (`--auto`, `--rle`).
+- `motif segment "what" [image-or-video]` - mask or cut out an object (`--auto`, `--rle`).
 - `motif ask "question" [image]` - caption, count, find or read (`--caption`, `--detect`, `--point`, `--read`, `--safe`).
 - `motif layers [image]` - split into transparent layers (`--text`).
 - `motif vectorize [image]` - trace to a clean SVG.
 - `motif map [image]` - depth, edge, line, normal or pose map.
 - `motif material [image]` - PBR maps from a surface photo (`--extract`).
-- `motif tile "prompt" [image]` - a seamlessly tiling texture (`--upscale`).
+- `motif tile "prompt" [image]` - create a seamless texture (`--upscale`).
 - `motif mesh [image]` - a textured 3D mesh (`--rig`, `--objects`, `--body`).
 - `motif try-on [image] --garment <image>` - dress a person in a garment.
 - `motif animate "prompt" [image]` - turn an image into a video.
-- `motif sheet <images...>`, `motif series run "theme"`, `motif series <subcommand>`, `motif studio` - contact sheets, themed sets, reusable styles, the terminal app. Series generations and Studio use the Task rankings; local contact sheets make no Model call.
+- `motif sheet <images...>` - arrange saved images on a contact sheet locally.
+- `motif series run "theme"` - generate a set of images from a theme.
+- `motif series <subcommand>` - save a style and reference images for a series.
+- `motif studio` - generate, edit and browse images interactively in a terminal.
+- `motif resume <requestId>` - retrieve a queued result without paying for a second request.
 
-Rules for agents: `--dry-run` first, `--fields` in a pipeline (nothing opens in a viewer unless you pass `--open`), parse JSON not human output. Let Motif choose the Model; `--tier` trades cost for quality and `-m <model>` overrides the choice, with `--param key=value` for Model-only fields. `cost: null` means an unknown total, not free.
+## Running a command
 
-## Current image curation
+- Always run the command with `--dry-run` before spending credits. Check `cost` and `costBasis`. A `null` cost means the total is unknown. For compute pricing, `costRate` gives the price per compute second.
+- In a pipeline, use `--format json` and `--fields` to select the fields you need. Never parse human-readable output. Motif opens a viewer only if you pass `--open`.
+- Use `--tier` to balance cost, speed and quality. If you need a specific model, pass `-m <model>`. To set model-specific options, add `--param key=value`.
 
-Motif uses five image Models, the ones on Formguide's price and quality frontier (read 27 December 2026): GPT Image 2.5 Sunburst (`sunburst2.5`) at `quality`, GPT Image 2.6 Sunburst (`sunburst`, the default), Nano Banana 3 (`banana3`) and MAI Image 2.7 (`mai-image-2.7`) at `balanced`, and Muse Image 2 (`muse-image-2`, $0.01) at `fast`. Generating and editing share this order. Explicit Models, Looks and pins keep their choices.
+## Image models
 
+Generation and editing use the same rankings, based on Formguide’s price and quality comparison from 27 December 2026.
+
+- `balanced` (default) - GPT Image 2.6 Sunburst (`sunburst`), Nano Banana 3 (`banana3`), MAI Image 2.7 (`mai-image-2.7`)
+- `quality` - GPT Image 2.5 Sunburst (`sunburst2.5`)
+- `fast` - Muse Image 2 (`muse-image-2`, $0.01 per image)
+
+A model you specify takes priority over the model for a look, then the model pinned in your config. Motif uses the tier ranking when none of those settings applies. Series and Studio use the same task rankings.
 
 ## CLI reference
 
-- [Tasks](./apps/cli/docs/verbs.md) - every verb: usage, modes, flags, examples, what to use instead.
-- [Generate and vary](./apps/cli/docs/generate.md) - Tiers, override Models, looks, shots, lenses and moods, stdin JSON, transparency, prompt warnings.
-- [Costs](./apps/cli/docs/costs.md) - per-Model prices by Task, for overrides.
-- [Output](./apps/cli/docs/output.md) - where each command puts its path, field masks, chaining, pagination.
+- [Tasks](./apps/cli/docs/verbs.md) - usage, modes, options and examples for each command.
+- [Generate and vary](./apps/cli/docs/generate.md) - tiers, model selection, looks, shots, lenses, moods, stdin JSON, transparency and prompt warnings.
+- [Costs](./apps/cli/docs/costs.md) - rates by task and model, estimates and measured costs.
+- [Output](./apps/cli/docs/output.md) - file paths, JSON fields, command pipelines and pagination.
 - [Errors](./apps/cli/docs/errors.md) - the catalogue, including `NO_MODEL_AVAILABLE` and `TASK_FAILED`.
 - [Series](./apps/cli/docs/series.md) - themed runs, references, pinned looks and moods, per-call shots and lenses.
 
 ## SDK
 
-- [SDK package](./packages/motif-sdk) - `@howells/motif-sdk`. `createMotif()` returns one function per Task plus `plan(task, input)` (resolve, build and price with no I/O) and `run(task, input)`, each returning a `Result`. `TASKS` lists the rankings; `resolveTask` chooses the Model. `@howells/motif-sdk/image` is the provider-agnostic image layer.
-- [Task rankings](./packages/motif-sdk/src/tasks.ts) - every Task's summary, modes and ranked Models with Tiers.
+- [SDK package](./packages/motif-sdk) - install `@howells/motif-sdk` and call `createMotif()` to get a method for each task. Use `plan(task, input, { dryRun: true })` to preview the request offline or `run(task, input)` to submit the request. Both return a `Result`. For direct access to providers, use `@howells/motif-sdk/image`.
+- [Task rankings](./packages/motif-sdk/src/tasks.ts) - `TASKS` lists modes, tiers and ranked models. Use `resolveTask` to check which model Motif will choose.
 - [Task client](./packages/motif-sdk/src/task-client.ts) - `createMotif`, `plan`, `run` and the input and output types.
 
 ## Packages and tests
 
 - [CLI package](./apps/cli) - `@howells/motif-cli`, the `motif` binary and terminal Studio.
-- Checks run locally, not in CI: `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`.
+- Run `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test` locally. CI doesn’t run these checks.

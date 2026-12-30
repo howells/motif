@@ -83,7 +83,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: 'motif "amber bottles and a brass dish on a walnut shelf"',
-          note: "Start with a prompt. To include reference photos, add `-e` before each filename.",
+          note: "For a specific model, use `--model`. To include reference photos, add `-e` before each filename.",
           pictures: [
             {
               alt: "Two amber glass bottles, one holding dried flowers, and a small brass dish on a walnut shelf, with low sun across a green wall",
@@ -94,7 +94,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Generate an image",
         id: "generate",
-        lede: "Choose a model or let Motif pick one for you.",
+        lede: "Let Motif choose a model based on your settings or pick one yourself.",
         summary: "Generate an image from a prompt",
       },
       {
@@ -115,7 +115,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: 'motif series run "pottery on a plaster shelf" --count 4',
-          note: "Choose a theme and use `--count` to set the number of images.",
+          note: "Generate four images of pottery on a plaster shelf. Change `--count` to adjust the size of the series.",
           pick: ["count", "estimatedCost"],
           pictures: [
             {
@@ -474,7 +474,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif sheet looks/*.jpg --cols 3 -o sheet.png",
-          note: "Use `--cols 3` to arrange nine images in a 3 × 3 grid.",
+          note: "Use `--cols 3` to arrange nine images in a 3 × 3 grid. The files stay on your computer.",
           pictures: [
             {
               alt: "Nine images in a grid, each captioned",
@@ -496,49 +496,51 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif studio",
-          note: "Start an interactive session in your terminal.",
+          note: "Use the arrow keys to choose Generate, Edit, Gallery or Settings, then press Enter. Opening Studio is free. Generating or editing an image uses fal credits.",
         },
-        headline: "Open the terminal studio",
+        headline: "Open Motif Studio",
         id: "studio",
-        summary: "Interactive terminal studio",
+        summary: "Generate, edit and browse images in your terminal",
         undescribed: true,
       },
       {
         example: {
           args: "motif --describe erase --format json",
-          note: "Check the options for `erase` in JSON.",
+          note: "Pass `erase` to list the options and output fields for removing an object.",
         },
-        headline: "Read the CLI's schema",
+        headline: "Inspect a command",
         id: "describe",
-        summary: "Print the CLI schema as JSON",
+        summary: "Look up commands, options and output fields as JSON",
       },
       {
         example: {
           args: "motif --last",
-          note: "Find the file path, prompt, model and cost for your last generation.",
+          note: "Add `--format json` to see the full prompt and model ID.",
         },
-        headline: "See the last generation",
+        headline: "Find your last image",
         id: "last",
-        summary: "Show the last generation",
+        summary: "Check the file path, prompt and cost of your last image",
       },
       {
         example: {
           args: "motif --history --limit 5",
-          note: "Use `--limit 5` to see your five most recent generations and their costs.",
+          note: "Show the five most recent entries. Add `--offset 5` for the next five.",
         },
-        headline: "See past generations and spend",
+        headline: "Check your history and costs",
         id: "history",
-        summary: "List past generations and spend",
+        summary: "Review past requests, saved files and costs",
       },
       {
         dryRunNote:
-          "For a pending run saved on your computer, `--dry-run` shows which files Motif would collect and where to save them, without contacting fal.",
+          "Add `--dry-run` to check the original command and output path without contacting fal. Use `--status` to check progress on fal.",
         example: {
           args: "motif resume 8f2a1c3e-91d4-4b6a-a7f0-52c19e7d3b04",
-          note: "Use the request ID from the error message to collect a result without starting another run. Run `motif resume` without an ID to list pending runs.",
+          note: "Replace the example ID with the request ID from `--async` or an error message. To list pending requests, run `motif resume` without an ID.",
         },
-        headline: "Collect a run that did not finish",
+        headline: "Resume an interrupted request",
         id: "resume",
+        lede: "Retrieve a queued result without paying for a second run.",
+        summary: "Check a queued request or retrieve the result",
       },
     ],
     folder: "terminal",
