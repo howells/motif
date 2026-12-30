@@ -2,10 +2,10 @@ import { defineConfig } from "blume";
 
 import { GROUPS } from "./scripts/commands";
 
-const SITE = "https://motif.danielhowells.com";
+const SITE = "https://motif-sdk.dev";
 const GITHUB = "https://github.com/howells/motif";
 
-/** The Motif documentation, served from motif.danielhowells.com/docs.
+/** The Motif documentation, served from motif-sdk.dev/docs.
  *
  * The main site rewrites /docs/:path* to this project, so every page, asset,
  * sitemap entry and llms.txt link has to sit under /docs. `deployment.base`

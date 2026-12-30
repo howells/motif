@@ -1,5 +1,7 @@
 # @howells/motif-cli
 
+[Motif](https://motif-sdk.dev) · [Quickstart](https://motif-sdk.dev/docs/quickstart) · [Command reference](https://motif-sdk.dev/docs/commands)
+
 Images and video through fal.ai, by task. Say what you want done and Motif chooses from a curated set of Models at the Tier you ask for. A dry run shows the request and its available cost estimate before you spend. For compute-priced tools, `costRate` gives the USD rate per compute second. Missing usage leaves `cost` at `null`. See [costs](docs/costs.md).
 
 ## Install

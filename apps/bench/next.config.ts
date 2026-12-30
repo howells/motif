@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
     return [
       { destination: `${DOCS_ORIGIN}/docs`, source: "/docs" },
       { destination: `${DOCS_ORIGIN}/docs/:path*`, source: "/docs/:path*" },
+      { destination: `${DOCS_ORIGIN}/docs/llms.txt`, source: "/llms.txt" },
+      {
+        destination: `${DOCS_ORIGIN}/docs/llms-full.txt`,
+        source: "/llms-full.txt",
+      },
     ];
   },
   // The pages the docs replaced. Two catalogue ids have no page of their own

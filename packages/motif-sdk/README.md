@@ -1,5 +1,7 @@
 # @howells/motif-sdk
 
+[Motif](https://motif-sdk.dev) · [Node.js SDK guide](https://motif-sdk.dev/docs/sdk)
+
 Public Node SDK for Motif: Task-first image, video and utility work on fal.ai, plus a provider-agnostic image layer.
 
 ## Install

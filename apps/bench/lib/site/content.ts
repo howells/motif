@@ -4,13 +4,13 @@
 
 export const SITE = {
   description:
-    "Make and edit pictures from the command line. Name the task; Motif picks the model, shows the price when it's known and saves the file.",
+    "Generate and edit images with the Motif CLI or Node.js SDK. Preview the fal.ai model, output path and estimated cost when available before you run a task.",
   install: "npm install -g @howells/motif-cli",
   name: "Motif",
-  title: "Motif - make and edit pictures from the command line",
+  title: "Motif – AI image generation and editing for the CLI and Node.js",
   /** The canonical address. The site answers on other aliases too; search
    * engines and share cards are pointed here. */
-  url: "https://motif.danielhowells.com",
+  url: "https://motif-sdk.dev",
 } as const;
 
 export const GITHUB_URL = "https://github.com/howells/motif";

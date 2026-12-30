@@ -11,6 +11,7 @@
     "segmentation",
     "video-generation"
   ],
+  "homepage": "https://motif-sdk.dev/docs/sdk",
   "license": "MIT",
   "author": "Daniel Howells",
   "repository": {
