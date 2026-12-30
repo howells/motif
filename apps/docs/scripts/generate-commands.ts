@@ -413,7 +413,7 @@ const isTask = (id: string): id is TaskId => id in TASKS;
 
 const optionsTable = (options: readonly Option[]): string =>
   [
-    "| Flag | What it does |",
+    "| Flag | Description |",
     "| --- | --- |",
     ...options.map(
       (entry) =>
@@ -442,7 +442,7 @@ function modelsSection(spec: CommandSpec, facts: Facts): string[] {
     return [
       "## Models and price",
       "",
-      "No model runs. Motif lays the sheet out locally from images you already have, so it costs nothing.",
+      "Motif creates the contact sheet on your computer for free.",
       "",
     ];
   }
@@ -457,7 +457,7 @@ function dryRunSection(spec: CommandSpec, facts: Facts): string[] {
     return [
       "## Dry run",
       "",
-      "This command spends nothing, so it has no dry run.",
+      "This command is free and has no dry-run mode.",
       "",
     ];
   }
@@ -512,7 +512,7 @@ function optionsSection(
       : [`These are the options for \`${spec.id} ${spec.leads}\`.`, ""]),
     optionsTable(own),
     "",
-    ...(takesCommon ? [`It also takes the ${common}.`, ""] : []),
+    ...(takesCommon ? [`You can also use the ${common}.`, ""] : []),
   ];
 }
 
@@ -554,10 +554,10 @@ function commandPage(
       : [
           "## Subcommands",
           "",
-          "`series run` makes a themed set in one command. The other subcommands manage a named series with reference images and its own history, so later images match it.",
+          "Use `series run` to generate a set of images from a theme. With a named series, you can save references, add more images and review past runs.",
           "",
           [
-            "| Subcommand | What it does |",
+            "| Subcommand | Description |",
             "| --- | --- |",
             ...facts.subcommands.map(
               (row) =>
@@ -578,7 +578,7 @@ function indexPage(described: Described): string {
     `## ${group.name}`,
     "",
     '<table class="docs-commands">',
-    '  <thead class="docs-sr"><tr><th>Command</th><th>What it does</th></tr></thead>',
+    '  <thead class="docs-sr"><tr><th>Command</th><th>Description</th></tr></thead>',
     "  <tbody>",
     ...group.commands.map(
       (spec) =>
@@ -591,7 +591,7 @@ function indexPage(described: Described): string {
   return [
     "---",
     "title: Commands",
-    'description: "Every command, grouped by what it does, and the options they share."',
+    'description: "Browse Motif commands by task and see which options are shared."',
     "sidebar:",
     "  label: All commands",
     "---",
@@ -601,7 +601,7 @@ function indexPage(described: Described): string {
     ...sections,
     "## Common options",
     "",
-    "The commands that make or edit an image share these options alongside their own. Other commands list only the options they take.",
+    "Image generation and editing commands share these options. Each command page lists any additional flags.",
     "",
     optionsTable(described.common_options),
     "",

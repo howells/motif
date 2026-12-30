@@ -83,7 +83,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: 'motif "amber bottles and a brass dish on a walnut shelf"',
-          note: "Two bottles and a dish, made from the sentence.",
+          note: "Start with a prompt. To include reference photos, add `-e` before each filename.",
           pictures: [
             {
               alt: "Two amber glass bottles, one holding dried flowers, and a small brass dish on a walnut shelf, with low sun across a green wall",
@@ -92,28 +92,28 @@ export const GROUPS: readonly GroupSpec[] = [
             },
           ],
         },
-        headline: "A picture from a sentence",
+        headline: "Generate an image",
         id: "generate",
-        summary: "Make an image from a prompt",
+        summary: "Generate an image from a prompt",
       },
       {
         example: {
           args: "motif vary vase.jpg -n 2",
           inputs: { "vase.jpg": "vase.jpg" },
-          note: "Another take on the same vase.",
+          note: 'Use `-n 2` for two variations. For a specific change, try `--prompt "add dried flowers"`.',
           pictures: [
             before("vase.jpg", "A stone vase on a linen cloth"),
             after("vase-vary.jpg", "The same vase with dried stems in it"),
           ],
         },
-        headline: "Variations",
+        headline: "Try a few variations",
         id: "vary",
-        summary: "Variations of an image",
+        summary: "Make variations of an image",
       },
       {
         example: {
           args: 'motif series run "pottery on a plaster shelf" --count 4',
-          note: "A themed set that keeps one style from the first image to the last.",
+          note: "Choose a theme and use `--count` to set the number of images.",
           pick: ["count", "estimatedCost"],
           pictures: [
             {
@@ -128,10 +128,10 @@ export const GROUPS: readonly GroupSpec[] = [
             },
           ],
         },
-        headline: "A matching set",
+        headline: "Create a series",
         id: "series",
         leads: "run",
-        summary: "A consistent set from a theme",
+        summary: "Make a set of images in the same style",
       },
     ],
     folder: "make",
@@ -143,7 +143,7 @@ export const GROUPS: readonly GroupSpec[] = [
         example: {
           args: "motif erase --text label.jpg",
           inputs: { "label.jpg": "label.jpg" },
-          note: "Take the printed label off the card and keep the paper.",
+          note: "Remove the lettering from the card and keep the paper texture.",
           pictures: [
             {
               ...before(
@@ -160,14 +160,14 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Remove an object",
         id: "erase",
-        lede: "Remove something and fill the gap.",
-        summary: "Remove something, fill the gap",
+        lede: "Erase an object or text and fill in the background.",
+        summary: "Remove objects or text from a photo",
       },
       {
         example: {
           args: "motif cutout vase.jpg",
           inputs: { "vase.jpg": "vase.jpg" },
-          note: "The vase on a transparent background, cut along its edge.",
+          note: "Isolate the vase on a transparent background.",
           pictures: [
             before("vase.jpg", "A stone vase on a linen cloth"),
             after("vase-cutout.png", "The vase alone on a transparent ground"),
@@ -175,13 +175,13 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Remove the background",
         id: "cutout",
-        summary: "Remove the background",
+        summary: "Cut out the subject of a photo or video",
       },
       {
         example: {
           args: "motif reframe room.jpg --square",
           inputs: { "room.jpg": "interior.jpg" },
-          note: "Extend a wide room to a square, with the new edges drawn in.",
+          note: "Use `--square` to turn a wide photo into a square without cropping the sides.",
           pictures: [
             before("interior.jpg", "A bright room in a wide frame"),
             after(
@@ -192,13 +192,13 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Extend the frame",
         id: "reframe",
-        summary: "Extend to a new aspect ratio",
+        summary: "Extend an image to a new aspect ratio",
       },
       {
         example: {
           args: "motif upscale small.jpg --scale 4",
           inputs: { "small.jpg": "upscale-source.jpg" },
-          note: "A small file at four times the size, with the detail kept.",
+          note: "With `--scale 4`, a photo 360 pixels wide becomes 1,440 pixels wide.",
           pictures: [
             before(
               "upscale-source.jpg",
@@ -210,15 +210,15 @@ export const GROUPS: readonly GroupSpec[] = [
             ),
           ],
         },
-        headline: "Upscale up to four times",
+        headline: "Upscale an image",
         id: "upscale",
-        summary: "Make it larger",
+        summary: "Increase image resolution",
       },
       {
         example: {
           args: "motif restore damaged.jpg",
           inputs: { "damaged.jpg": "damaged.jpg" },
-          note: "A soft, blurred photograph brought back into focus.",
+          note: "Sharpen a blurry photo of a green jug.",
           pictures: [
             before(
               "damaged.jpg",
@@ -227,15 +227,15 @@ export const GROUPS: readonly GroupSpec[] = [
             after("restored.jpg", "The same photograph, sharp again"),
           ],
         },
-        headline: "Repair a damaged photo",
+        headline: "Restore a photo",
         id: "restore",
-        summary: "Fix noise, blur, damage and colour",
+        summary: "Restore faded, damaged or blurry photos",
       },
       {
         example: {
           args: 'motif relight living-room.jpg "early evening, the lamp on and glowing warm, blue dusk outside"',
           inputs: { "living-room.jpg": "living-room.jpg" },
-          note: "The same room at dusk, with the lamp on. Nothing in it moves.",
+          note: "Turn on the lamp and change the time of day to dusk.",
           pictures: [
             before(
               "living-room.jpg",
@@ -244,9 +244,9 @@ export const GROUPS: readonly GroupSpec[] = [
             after("relit.jpg", "The same living room at dusk, lit by its lamp"),
           ],
         },
-        headline: "Relight a photo",
+        headline: "Change the lighting",
         id: "relight",
-        summary: "Relight to a described light or a mood",
+        summary: "Set the lighting with a prompt or mood",
       },
       {
         example: {
@@ -255,7 +255,7 @@ export const GROUPS: readonly GroupSpec[] = [
             "reference.jpg": "restyle-reference.jpg",
             "room.jpg": "interior.jpg",
           },
-          note: "Redraw the room in the style of a second image.",
+          note: "Pass an ink and watercolour sketch as the style reference with `--like`.",
           pictures: [
             before(
               "interior.jpg",
@@ -272,9 +272,9 @@ export const GROUPS: readonly GroupSpec[] = [
             ),
           ],
         },
-        headline: "Match the style of another picture",
+        headline: "Match a style",
         id: "restyle",
-        summary: "Redraw in a reference's style",
+        summary: "Apply the style of a reference image",
       },
       {
         example: {
@@ -283,7 +283,7 @@ export const GROUPS: readonly GroupSpec[] = [
             "jacket.jpg": "garment.jpg",
             "person.jpg": "person.jpg",
           },
-          note: "Dress the person in the jacket.",
+          note: "Start with a portrait. Use `--garment` for the photo of the jacket.",
           pictures: [
             before(
               "person.jpg",
@@ -297,9 +297,9 @@ export const GROUPS: readonly GroupSpec[] = [
             after("dressed.jpg", "The person wearing the rust jacket"),
           ],
         },
-        headline: "Put a garment on a person",
+        headline: "Try on clothes",
         id: "try-on",
-        summary: "Dress a person in a garment",
+        summary: "Preview clothing on a person",
       },
     ],
     folder: "edit",
@@ -311,7 +311,7 @@ export const GROUPS: readonly GroupSpec[] = [
         example: {
           args: 'motif ask "how many vessels are on the shelf?" shelf.jpg',
           inputs: { "shelf.jpg": "apothecary.jpg" },
-          note: "A question about the picture, answered from the picture.",
+          note: "Put the question before the filename.",
           output: "Three bottles, one bowl.",
           pictures: [
             {
@@ -321,15 +321,15 @@ export const GROUPS: readonly GroupSpec[] = [
             },
           ],
         },
-        headline: "Ask about a picture",
+        headline: "Ask about an image",
         id: "ask",
-        summary: "Caption, count, find or ask",
+        summary: "Get a caption, a count or an answer",
       },
       {
         example: {
           args: 'motif segment "the bowl" shelf.jpg',
           inputs: { "shelf.jpg": "apothecary.jpg" },
-          note: "The bowl alone on a transparent background, cut along its edge.",
+          note: "Cut out the white bowl without drawing a mask.",
           pictures: [
             before(
               "apothecary.jpg",
@@ -338,23 +338,23 @@ export const GROUPS: readonly GroupSpec[] = [
             after("bowl.png", "The white bowl cut out on its own"),
           ],
         },
-        headline: "Select one object",
+        headline: "Select an object",
         id: "segment",
-        summary: "Mask or cut out a named thing",
+        summary: "Mask an object by name",
       },
       {
         example: {
           args: "motif map room.jpg",
           inputs: { "room.jpg": "interior.jpg" },
-          note: "A depth map of the room: near is light, far is dark.",
+          note: "By default, `motif map` produces a depth map. Lighter areas are closer to the camera.",
           pictures: [
             before("interior.jpg", "A bright room"),
             after("interior-depth.jpg", "A depth map of the same room"),
           ],
         },
-        headline: "Depth, pose and edge maps",
+        headline: "Generate depth, pose and edge maps",
         id: "map",
-        summary: "Depth, edge, normal or pose map",
+        summary: "Generate depth, edge, normal or pose maps",
       },
     ],
     folder: "analyse",
@@ -366,20 +366,20 @@ export const GROUPS: readonly GroupSpec[] = [
         example: {
           args: "motif material linen.jpg",
           inputs: { "linen.jpg": "linen.jpg" },
-          note: "A flat photograph of linen becomes a set of PBR maps. This is the base colour. Before applying it to a large surface, [check how the texture repeats](https://motif-sdk.dev/seamless-texture-checker).",
+          note: "This is the base colour map from a photo of linen. [Check how the texture repeats](https://motif-sdk.dev/seamless-texture-checker) before covering a larger surface.",
           pictures: [
             before("linen.jpg", "A flat photograph of woven linen"),
             after("linen-basecolor.jpg", "The base colour map of the linen"),
           ],
         },
-        headline: "Materials for 3D",
+        headline: "Create a 3D material",
         id: "material",
-        summary: "PBR maps from a surface photo",
+        summary: "Generate PBR maps from a surface photo",
       },
       {
         example: {
           args: 'motif tile "a seamless limestone wall"',
-          note: "Make a tile from a description, then open the [free seamless texture checker](https://motif-sdk.dev/seamless-texture-checker) to see this limestone repeat or test your own file.",
+          note: "Generate a limestone wall texture, then [check for seams](https://motif-sdk.dev/seamless-texture-checker) across several tiles.",
           pictures: [
             {
               alt: "A limestone wall texture that tiles",
@@ -388,15 +388,15 @@ export const GROUPS: readonly GroupSpec[] = [
             },
           ],
         },
-        headline: "Seamless textures",
+        headline: "Make a seamless texture",
         id: "tile",
-        summary: "A seamlessly tiling texture",
+        summary: "Generate a repeating texture",
       },
       {
         example: {
           args: "motif layers vessel.jpg",
           inputs: { "vessel.jpg": "vessel.jpg" },
-          note: "A still life split into backdrop, plinth and pot on transparent layers. This is the pot.",
+          note: "The pot, plinth and background each get a separate layer. The preview shows the pot on its own.",
           pictures: [
             before(
               "vessel.jpg",
@@ -409,15 +409,15 @@ export const GROUPS: readonly GroupSpec[] = [
             },
           ],
         },
-        headline: "Split a picture into layers",
+        headline: "Split an image into layers",
         id: "layers",
-        summary: "Split into transparent layers",
+        summary: "Separate an image into transparent layers",
       },
       {
         example: {
           args: "motif vectorize mark.jpg",
           inputs: { "mark.jpg": "mark.jpg" },
-          note: "A mark traced to clean paths.",
+          note: "Trace the sprig and circle as editable SVG paths.",
           pictures: [
             before(
               "mark.jpg",
@@ -428,41 +428,41 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Convert to SVG",
         id: "vectorize",
-        summary: "Trace to a clean SVG",
+        summary: "Trace an image as vector paths",
       },
       {
         example: {
           args: "motif mesh figure.jpg --rig",
           inputs: { "figure.jpg": "figure.jpg" },
-          note: "A person as a textured 3D mesh with a skeleton.",
+          note: "Add `--rig` to give the figure a skeleton for posing and animation.",
           pictures: [
             before("figure.jpg", "A person in linen standing in an empty room"),
             after("figure-rigged.png", "The rigged 3D mesh"),
           ],
         },
-        headline: "A 3D model from a photo",
+        headline: "Build a 3D model",
         id: "mesh",
-        lede: "Make a textured 3D mesh from a photo, optionally rigged.",
-        summary: "A textured 3D mesh, rigged with --rig",
+        lede: "Generate a textured 3D mesh from a photo, with an optional rig for animation.",
+        summary: "Turn a photo into a textured 3D mesh",
       },
       {
         example: {
           args: 'motif animate "the light moves across the shelf" shelf.jpg',
           inputs: { "shelf.jpg": "apothecary.jpg" },
-          note: "Five seconds of drifting light, from the one still. This is a frame.",
+          note: "Sunlight moves across the shelf for five seconds. The preview shows a single frame from the video.",
           pictures: [
             before("apothecary.jpg", "The still image of the shelf"),
             after("apothecary-poster.jpg", "A frame from the video"),
           ],
         },
-        headline: "Film from a still",
+        headline: "Animate a photo",
         id: "animate",
         summary: "Turn an image into a video",
       },
       {
         example: {
           args: "motif sheet looks/*.jpg --cols 3 -o sheet.png",
-          note: "Nine images on one sheet, each captioned with its filename or its cost.",
+          note: "Use `--cols 3` to arrange nine images in a 3 × 3 grid.",
           pictures: [
             {
               alt: "Nine images in a grid, each captioned",
@@ -473,7 +473,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Make a contact sheet",
         id: "sheet",
-        summary: "A captioned contact sheet",
+        summary: "Arrange images in a labelled grid",
       },
     ],
     folder: "materials-and-files",
@@ -484,7 +484,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif studio",
-          note: "Opens the interactive studio in your terminal.",
+          note: "Start an interactive session in your terminal.",
         },
         headline: "Open the terminal studio",
         id: "studio",
@@ -494,7 +494,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif --describe erase --format json",
-          note: "Read one command's schema before you call it.",
+          note: "Check the options for `erase` in JSON.",
         },
         headline: "Read the CLI's schema",
         id: "describe",
@@ -503,7 +503,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif --last",
-          note: "Shows the path, prompt, model and cost of your last generation.",
+          note: "Find the file path, prompt, model and cost for your last generation.",
         },
         headline: "See the last generation",
         id: "last",
@@ -512,7 +512,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif --history --limit 5",
-          note: "Lists your last five generations and what each cost.",
+          note: "Use `--limit 5` to see your five most recent generations and their costs.",
         },
         headline: "See past generations and spend",
         id: "history",
@@ -520,10 +520,10 @@ export const GROUPS: readonly GroupSpec[] = [
       },
       {
         dryRunNote:
-          "`--dry-run` shows what the run would collect and where the files would go, without contacting fal. It needs a pending run on disk, so there is no sample output here.",
+          "For a pending run saved on your computer, `--dry-run` shows which files Motif would collect and where to save them, without contacting fal.",
         example: {
           args: "motif resume 8f2a1c3e-91d4-4b6a-a7f0-52c19e7d3b04",
-          note: "When fal accepts a queued run that Motif could not finish, the error prints its request ID. Run this to collect the result without paying twice. Without an ID, it lists every pending run.",
+          note: "Use the request ID from the error message to collect a result without starting another run. Run `motif resume` without an ID to list pending runs.",
         },
         headline: "Collect a run that did not finish",
         id: "resume",
