@@ -134,7 +134,7 @@ motif cutout label.jpg --dry-run --format json --fields cost,costBasis,costRate,
 
 For models billed by compute time, `costRate` gives the price per compute second. For example, 0.25 compute seconds at $0.000575 per second costs $0.00014375. Use only the `billableUnits` reported by fal for this calculation. Neither the length of a video nor the time you spent waiting tells you how much compute you used.
 
-The examples here use the CLI on GitHub. Version 5.12.0 and earlier can show zero when the cost of a compute task is unknown.
+Use CLI 5.13.0 or later for compute rates. Earlier versions can show zero when the cost is unknown.
 
 In [history](/commands/history), `costs.projected` tracks new estimates and `costs.unknown` counts requests with no known total. Older totals can include estimates. For models previously listed at $0 per call, Motif treats an old zero without a cost basis as unknown.
 

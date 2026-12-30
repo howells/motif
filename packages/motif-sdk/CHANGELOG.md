@@ -1,5 +1,25 @@
 # @howells/motif-sdk
 
+## 10.0.0
+
+Released alongside `@howells/motif-cli` 5.13.0.
+
+### Upgrading from 9.x
+
+- In `@howells/motif-sdk/image`, `cost.usd` and the `totalCostUsd` returned by `bestOfN()` can now be `null`. Check for `null` before formatting or adding amounts. Zero means a known charge of $0.
+- If you switch on `cost.source`, handle `"billable-units"`. If you read prices from the registry, handle `"compute-second"` separately from `"second"`, which measures the length of a video.
+
+### Cost reporting
+
+- For models billed by compute time, a plan includes the rate per compute second. Motif uses the charge fal reports, including zero, or calculates the amount from the rate and actual billable units. Without either, the total stays unknown.
+- For batches, `cost.totals` and the `costs` returned by `bestOfN()` separate measured amounts, estimates and the number of unpriced calls. Totals and formatted prices retain small charges.
+
+### CLI 5.13.0
+
+- The CLI uses SDK 10.0.0. Check `costRate` in a JSON dry run for the price per compute second. A completed run can also include `billableUnits`.
+- History tracks new estimates separately from recorded spend. When reading older entries for models previously listed at $0 per call, Motif treats a zero without a cost basis as unknown. Saved records stay unchanged.
+- Updated command help, examples and the guides included with the CLI.
+
 ## 9.2.0
 
 Released alongside `@howells/motif-cli` 5.12.0.

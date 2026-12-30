@@ -10,6 +10,8 @@ Use the same options for size, format and reference images across models. The [C
 npm install @howells/motif-sdk
 ```
 
+**Upgrading from 9.x?** The image client now returns `null` for unknown costs. Check `cost.usd` on each result and `totalCostUsd` on the result of `bestOfN()` before formatting or adding amounts. See the [upgrade notes](https://github.com/howells/motif/blob/main/packages/motif-sdk/CHANGELOG.md#upgrading-from-9x).
+
 ## Run a task
 
 Set `FAL_KEY` and use `createMotif()` to run tasks on fal. Motif chooses a model for each task. You can [preview the request](#plan-without-calling-fal) for free before using your fal credits.

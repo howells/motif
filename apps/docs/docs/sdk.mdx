@@ -70,7 +70,7 @@ If the model supports a choice of formats, PNG is the default. Set `outputFormat
 
 ### Read the cost
 
-The example above uses BirefNet to remove the background. The [SDK on GitHub](https://github.com/howells/motif/tree/main/packages/motif-sdk) returns the following `plan.value.cost`. Version 9.2.0 on npm can show zero when the cost is unknown.
+The example above uses BirefNet to remove the background. In SDK 10, `plan.value.cost` includes BirefNet’s rate per compute second. Earlier versions could show zero for an unknown cost.
 
 ```json
 {
@@ -117,7 +117,9 @@ The client from `createMotif()` has a method for each task. Use `run(task, input
 
 To choose the provider and model yourself, import `createMotifImage` from `@howells/motif-sdk/image`. This client uses the Vercel AI SDK image interface and supports generation, editing and best-of-N selection.
 
-Check `cost.usd` on each result. A value of `null` means the total is unknown. A `source` of `"table"` means the price is an estimate. For a batch with missing prices, `cost.totals` lists the measured and estimated subtotals separately and counts the unpriced calls.
+If you’re upgrading to SDK 10, check `cost.usd` on each result and `totalCostUsd` on the result of `bestOfN()` before adding or formatting amounts. Both can now be `null` when a price is missing.
+
+A `source` of `"table"` means the price is an estimate. For a batch with missing prices, `cost.totals` lists the measured and estimated subtotals separately and counts the unpriced calls.
 
 | Provider     | Environment variable  |
 | ------------ | --------------------- |

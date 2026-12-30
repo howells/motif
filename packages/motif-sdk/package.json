@@ -1,7 +1,7 @@
 {
   "name": "@howells/motif-sdk",
-  "version": "9.2.0",
-  "description": "Node SDK for Motif: image, video and 3D Tasks on fal.ai, with Motif choosing the Model.",
+  "version": "10.0.0",
+  "description": "A Node.js SDK for generating and editing images across models with one API and sensible defaults.",
   "keywords": [
     "fal",
     "fal.ai",
