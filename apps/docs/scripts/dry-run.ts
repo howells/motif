@@ -10,7 +10,7 @@ import type { CommandSpec, Example } from "./commands";
 
 const IMAGES = here("../public/images/commands");
 
-const OUTPUT = z.record(z.string(), z.json());
+const OUTPUT = z.looseObject({ output: z.string().nullable().optional() });
 
 /** Split a command line into arguments, honouring double quotes. */
 export function tokenise(line: string): string[] {
@@ -35,20 +35,17 @@ export function dryRun(
   mkdirSync(work);
   spawnSync("git", ["init", "--quiet"], { cwd: work });
   try {
-    for (const [name, source] of Object.entries(example.inputs ?? {})) {
-      cpSync(join(IMAGES, source), join(work, name));
+    for (const name of example.inputs ?? []) {
+      cpSync(join(IMAGES, name), join(work, name));
     }
     const base = example.args.replace(/^motif /u, "");
-    const pick = example.pick;
     const fields =
-      hasFields && pick === undefined
-        ? " --fields cost,costBasis,costRate,output"
-        : "";
-    const preview = `${base} --dry-run --format json${fields}`;
-    const command =
-      pick === undefined
-        ? `motif ${preview}`
-        : `motif ${preview} | jq '{${pick.join(", ")}}'`;
+      example.fields?.join(",") ?? "model,cost,costBasis,costRate,output";
+    const selection =
+      hasFields || example.fields !== undefined ? ` --fields ${fields}` : "";
+    const preview = `${base} --dry-run --format json${selection}`;
+    const command = `motif ${preview}`;
+
     const args = tokenise(preview);
     const { code, err, out } = motif(args, work, home);
     if (code !== 0) {
@@ -57,20 +54,17 @@ export function dryRun(
       );
     }
     // Output paths come back absolute; the page shows them as you would type them.
-    const printed = OUTPUT.parse(JSON.parse(out.replaceAll(`${work}/`, "")));
-    const shown =
-      pick === undefined
-        ? printed
-        : Object.fromEntries(pick.map((key) => [key, printed[key]]));
+    const shown = OUTPUT.parse(JSON.parse(out.replaceAll(`${work}/`, "")));
+
     const unknownCost =
       ("cost" in shown && shown.cost === null) ||
       ("estimatedCost" in shown && shown.estimatedCost === null);
     const outputKind =
-      typeof shown.output === "string"
-        ? "path"
-        : "output" in shown && shown.output === null
+      shown.output === undefined
+        ? "omitted"
+        : shown.output === null
           ? "none"
-          : "omitted";
+          : "path";
     return {
       command,
       hasRate: "costRate" in shown,

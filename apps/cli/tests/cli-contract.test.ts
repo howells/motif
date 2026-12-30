@@ -206,6 +206,22 @@ describe("CLI contract", () => {
     }
   });
 
+  it("uses the largest supported count in every image-count schema", async () => {
+    const { stdout } = await runMotif(["--describe", "--format", "json"]);
+    const commands = asRecord(parseJsonLine(stdout).commands);
+    const maxCount = Math.max(
+      ...asArray(asRecord(commands.generate).ranking).map((entry) =>
+        Number(asRecord(entry).maxCount)
+      )
+    );
+    expect(maxCount).toBe(10);
+    for (const name of ["generate", "vary", "series"]) {
+      expect(commands[name]).toMatchObject({
+        input: { properties: { numImages: { maximum: maxCount, minimum: 1 } } },
+      });
+    }
+  });
+
   it("says how many images each generation Model makes and which factors each upscaler takes", async () => {
     const limits = async (task: string) =>
       new Map<unknown, Record<string, unknown>>(

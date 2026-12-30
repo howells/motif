@@ -18,7 +18,7 @@ import {
 } from "@howells/motif-sdk";
 
 import { PRESET_IDS } from "../../utils/presets";
-import { taskModelIds } from "./tasks";
+import { imageCountBounds, taskModelIds } from "./tasks";
 
 export type Schema = Record<string, unknown>;
 
@@ -204,9 +204,8 @@ export const COMMAND_NOTES: Record<string, Notes> = {
     },
     numImages: {
       default: 1,
-      description: "Number of images to generate",
-      maximum: 4,
-      minimum: 1,
+      description: "Images per request. Check maxCount for the selected model",
+      ...imageCountBounds("generate"),
       type: "integer",
     },
     open: {
@@ -278,9 +277,9 @@ export const COMMAND_NOTES: Record<string, Notes> = {
       description: "Use this model for every image in the series.",
     },
     numImages: {
-      description: "Number of images to generate (series gen)",
-      maximum: 4,
-      minimum: 1,
+      description:
+        "Images per series gen request. Check maxCount for the selected model",
+      ...imageCountBounds("generate"),
       type: "integer",
     },
     prompt: {
@@ -347,7 +346,7 @@ export const COMMAND_NOTES: Record<string, Notes> = {
       type: "string",
     },
     model: { enum: taskModelIds("vary"), type: "string" },
-    numImages: { default: 1, maximum: 4, minimum: 1, type: "integer" },
+    numImages: { default: 1, ...imageCountBounds("vary"), type: "integer" },
     prompt: {
       description:
         "What the variations should be (default: the source generation's prompt)",

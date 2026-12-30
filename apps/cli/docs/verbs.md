@@ -1,6 +1,6 @@
 # Tasks
 
-Use `motif <verb> --help` for the options in your installed version or `motif --describe <verb> --format json` for the schema. To find a command by a term such as “inpaint”, “rmbg” or “depth”, run `motif --describe tasks --format json`.
+Use `motif erase --help` for a command’s options or `motif --describe erase --format json` for the schema. Replace `erase` with the command you need. To find a command by a term such as “inpaint”, “rmbg” or “depth”, run `motif --describe tasks --format json`.
 
 See also the [CLI agent guide](../AGENTS.md), [generate and vary](generate.md) and the [cost reference](costs.md).
 
@@ -8,8 +8,8 @@ See also the [CLI agent guide](../AGENTS.md), [generate and vary](generate.md) a
 
 - Motif picks the highest-ranked model in your tier that supports the request. The wording of your prompt doesn’t affect the choice. Some models require a prompt and others don’t accept one. Masks, transparency, video, aspect ratio, format and image count can also narrow the choice.
 - Choose `--tier fast`, `--tier balanced` (the default) or `--tier quality`. If no model in that tier supports the task, Motif checks the nearest tier.
-- Use `-m <model>` to choose a specific model. You can then repeat `--param key=value` for each model-specific option.
-- Choose one mode per request. Combining mode flags such as `--text` and `--pose` with another mode gives `INVALID_OPTION`.
+- Use `-m <model>` with a model ID from `motif --describe <task>` to choose a specific model. You can then repeat `--param key=value` for each model-specific option.
+- Choose one mode per request. For example, combining `--pose` and `--edges` on `map` gives `INVALID_OPTION`.
 - When you omit the source image, Motif uses the last image you generated. In a pipeline, always pass the path explicitly.
 - Add `--dry-run` to check the model, request and estimated cost offline without a key. The task commands also accept `--seed`, `-o`, `--format`, `--fields` and `--open`.
 - To save every file, pass a directory ending in `/` to `-o`. Motif names the files by output key or label (for example, `basecolor.jpg` or `masks.png`). With a filename, `-o` saves only the main file.
@@ -37,7 +37,7 @@ Use `cutout` to remove the background or `reframe` to extend the canvas.
 | `--text` | Remove all rendered text |
 | `--with <fill>` | Describe what should replace the masked area. Requires `--mask` |
 
-With a text prompt, the model redraws the image to remove the object and its shadow. Check fine detail elsewhere in the image. `--tier fast` costs $0.01 and produces a smaller image. For a precise area, use `--mask` or `--boxes` to select a dedicated eraser. See [repair and restore](https://linear.app/howells/document/motif-project-documentation-33-ee2214477b2a).
+With a text prompt, the model redraws the image to remove the object and its shadow. Check fine detail elsewhere in the image. `--tier fast` costs $0.01 and produces a smaller image. For a precise area, use `--mask` or `--boxes` to select a dedicated eraser. See [erase prices](costs.md#erase) for the available models.
 
 ```bash
 motif erase "the parked car" street.jpg --dry-run
@@ -70,8 +70,8 @@ For a new image, specify the aspect ratio with `-a` when you generate the image.
 
 | Flag | Effect |
 | --- | --- |
-| `-a <ratio>` or a preset: `--og`, `--square`, `--cover`, `--portrait`, `--landscape`, `--story`, `--wide` | The target ratio. One is required |
-| `--margin <px>` | Extend by pixels: one number, or `top,right,bottom,left` |
+| `-a <ratio>` or a preset: `--og`, `--square`, `--cover`, `--portrait`, `--landscape`, `--story`, `--wide` | Set a target ratio when you aren’t using `--margin` or `--sizes` |
+| `--margin <px>` | Add the same number of pixels on every edge or supply `top,right,bottom,left` |
 | `--sizes <WxH,...>` | Several target sizes at once, each recomposed |
 
 ```bash
@@ -123,7 +123,7 @@ Use `upscale` to increase the resolution.
 | `--dark`      | Brighten a dark or underexposed photo  |
 | `--colour`    | Colourise a black-and-white photograph |
 
-`--dark` brightens the picture by redrawing it at the same size, so check fine detail such as small text.
+`--dark` redraws the photo at the same size with more light. Check small details such as text.
 
 ```bash
 motif restore old-photo.jpg --scratches --dry-run
@@ -221,7 +221,7 @@ Use `segment` for a mask of one object or `cutout` to remove the background.
 | Flag | Effect |
 | --- | --- |
 | (none) | Stacked RGBA layers |
-| `--layer <text>` | Describe one layer. Repeat it 3 to 6 times, background first |
+| `--layer <text>` | Describe one layer. Repeat `--layer` 3 to 6 times, background first |
 | `--text` | Separate the text from the artwork, returning the plate and the type as data |
 
 By default, Motif saves every layer in `<source>-layers/` next to the original image. Pass a directory ending in `/` to `-o` to change the destination. If you give a filename, Motif saves only the first file the model returns, which may be a foreground layer.
@@ -270,7 +270,7 @@ Use `segment` for an object mask or `material` for PBR maps.
 | `--pose`     | Body, hand and face pose skeletons                     |
 | `--segments` | A segmentation map                                     |
 
-See [preprocessors](https://linear.app/howells/document/motif-project-documentation-33-ee2214477b2a) for which map suits which job.
+For a room, try `--lines` to keep walls and window frames straight. Use `--pose` for the position of a person’s joints, or `--edges` for outlines. [Map prices](costs.md#map) depend on compute time.
 
 ```bash
 motif map room.jpg -o depth.png --dry-run
@@ -352,7 +352,7 @@ For still images, generate a new image from a prompt or use `vary` for variation
 | `--duration <s>`    | Clip length in seconds       |
 | `--negative <text>` | What the motion should avoid |
 
-Motif saves an `.mp4` file. Video requests run through the queue and usually take 30 to 120 seconds. Video can cost 5 to 10 times as much as a still image. Check the price first.
+Motif queues the request and saves an MP4. The [video rate](costs.md#animate) applies to the length of the output clip. Check `--dry-run` before generating a long clip.
 
 ```bash
 motif animate "the camera slowly pushes in" still.png --duration 5 --dry-run

@@ -4,12 +4,14 @@
 
 ## Start here
 
-- [README](./README.md) - install commands and link to Linear documentation.
+- [README](./README.md) - install the SDK or CLI and run a free preview with Node.js 22.12 or later.
+- [SDK guide](https://motif-sdk.dev/docs/sdk) - working examples for all 19 tasks, queued requests and SDK 10 cost fields.
+- [Results and costs](https://motif-sdk.dev/docs/results) - find saved files, distinguish estimates from charges and resume a request.
 - [Agent instructions](./AGENTS.md) - repository layout, checks and release policy.
 - [CLI agent guide](./apps/cli/AGENTS.md) - commands, examples and error recovery for agents.
 - [Domain language](./GLOSSARY.md) - Task, Model, Tier, Source, Reference, Series, Look, Shot, Lens, Mood.
 
-## What do you want to do?
+## Find a command
 
 Use `motif --describe tasks --format json` to find a command by task. For the options and output fields of one command, run `motif --describe <verb> --format json`.
 
@@ -24,7 +26,7 @@ Use `motif --describe tasks --format json` to find a command by task. For the op
 - `motif restyle [image] --like <image>` - redraw in a reference's style.
 - `motif segment "what" [image-or-video]` - mask or cut out an object (`--auto`, `--rle`).
 - `motif ask "question" [image]` - caption, count, find or read (`--caption`, `--detect`, `--point`, `--read`, `--safe`).
-- `motif layers [image]` - split into transparent layers (`--text`).
+- `motif layers [image]` - split into transparent layers. Use `--text` for lettering, or repeat `--layer` 3 to 6 times to describe the layers, background first.
 - `motif vectorize [image]` - trace to a clean SVG.
 - `motif map [image]` - depth, edge, line, normal or pose map.
 - `motif material [image]` - PBR maps from a surface photo (`--extract`).
@@ -36,12 +38,16 @@ Use `motif --describe tasks --format json` to find a command by task. For the op
 - `motif series run "theme"` - generate a set of images from a theme.
 - `motif series <subcommand>` - save a style and reference images for a series.
 - `motif studio` - generate, edit and browse images interactively in a terminal.
-- `motif resume <requestId>` - retrieve a queued result without paying for a second request.
+- `motif resume` - list pending jobs. Use `motif resume <requestId>` to retrieve a queued result without paying for a second request.
+- `motif --last` - find the last saved image.
+- `motif --history --limit 5` - read recent entries and cost totals.
+- `motif --describe errors --format json` - look up error codes and recovery steps.
 
 ## Running a command
 
 - Always run the command with `--dry-run` before spending credits. Check `cost` and `costBasis`. A `null` cost means the total is unknown. For compute pricing, `costRate` gives the price per compute second.
-- In a pipeline, use `--format json` and `--fields` to select the fields you need. Never parse human-readable output. Motif opens a viewer only if you pass `--open`.
+- For a completed request, `costBasis: "measured"` means fal reported the amount or Motif calculated the cost from actual usage. Keep `projected` estimates and `unknown` counts separate. A reported zero is a known amount.
+- In a pipeline, use `--format json` and `--fields` to select the fields you need. Never parse human-readable output. The dry run gives a planned `output` path. After generation or variation, read `images[].path`. For a task such as `cutout`, read `path` or `files[].path`.
 - Use `--tier` to balance cost, speed and quality. If you need a specific model, pass `-m <model>`. To set model-specific options, add `--param key=value`.
 
 ## Image models
@@ -52,7 +58,7 @@ Generation and editing use the same rankings, based on Formguide’s price and q
 - `quality` - GPT Image 2.5 Sunburst (`sunburst2.5`)
 - `fast` - Muse Image 2 (`muse-image-2`, $0.01 per image)
 
-A model you specify takes priority over the model for a look, then the model pinned in your config. Motif uses the tier ranking when none of those settings applies. Series and Studio use the same task rankings.
+Motif checks `--model` first, then the look’s default model, the pin in your config and finally the tier ranking. Series and Studio use the same task rankings.
 
 ## CLI reference
 
@@ -72,4 +78,4 @@ A model you specify takes priority over the model for a look, then the model pin
 ## Packages and tests
 
 - [CLI package](./apps/cli) - `@howells/motif-cli`, the `motif` binary and terminal Studio.
-- Run `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test` locally. CI doesn’t run these checks.
+- For local development, use Node.js 24.15 or later. Run `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test` from the repository root.

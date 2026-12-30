@@ -1,40 +1,57 @@
 ---
-title: Quickstart
-description: Try the Motif CLI without a fal account, then generate your first image.
+title: CLI quickstart
+description: Preview a request for free, then generate an image and edit the saved file.
 sidebar:
   label: Quickstart
 ---
 
 ## 1. Install the CLI
 
+Use Node.js 22.12 or later. For a Node.js app, [install the SDK](/sdk) instead. To use Motif in Claude Code, [add the Motif skill](/agents).
+
 ```sh
 npm install -g @howells/motif-cli
+motif --version
 ```
-
-Working in Node.js? [Install the SDK](/sdk) to use the same image models in your app. For Claude Code, [add the Motif skill](/agents).
 
 ## 2. Try a dry run
 
 ```sh
-motif "amber bottles and a brass dish on a walnut shelf" --dry-run
+motif "amber bottles and a brass dish on a walnut shelf" -o shelf.png --dry-run
 ```
 
-A dry run shows the aspect ratio, resolution, filename and estimated cost. The default model charges by usage, so this example shows `Cost: metered`. The preview is free and your prompt stays on your computer.
+Check the aspect ratio, resolution and output path. The default model charges by usage, so the cost reads `metered`. A dry run keeps your prompt on your computer and writes no image. You don’t need a fal account.
+
+To see the model ID, requested dimensions and cost fields, add `--format json`. See [results and costs](/results) for a sample.
 
 ## 3. Add your fal key
 
-[Create a key on fal](https://fal.ai/dashboard/keys) and set `FAL_KEY` in your terminal. Replace `your-fal-key` with your key.
+[Create a key on fal](https://fal.ai/dashboard/keys) and set `FAL_KEY` in your terminal. Replace `your-fal-key` with the key.
 
 ```sh
 export FAL_KEY="your-fal-key"
 ```
 
+See [setup and keys](/setup) for PowerShell and project settings.
+
 ## 4. Make your first image
 
-Run the command again without `--dry-run`. This step uses your fal credits.
+Remove `--dry-run` to generate `shelf.png` in the current directory. This step uses fal credits.
 
 ```sh
-motif "amber bottles and a brass dish on a walnut shelf"
+motif "amber bottles and a brass dish on a walnut shelf" -o shelf.png
 ```
 
-Motif saves a PNG in the current directory. Add `--open` to open the image as soon as it’s ready.
+Add `--open` to open the image after saving. Run `motif --last` to see the path, prompt and cost.
+
+## 5. Edit the image
+
+Pass the source with `-e` and give the edit a new filename. Preview the change first.
+
+```sh
+motif "add a sprig of rosemary to the brass dish" -e shelf.png -o rosemary.png --dry-run
+```
+
+Remove `--dry-run` to make the edit. This uses credits and saves `rosemary.png` alongside the original. Repeat `-e` to include more reference images.
+
+For a specific job, try [removing the background](/commands/cutout), [erasing an object](/commands/erase) or [extending the frame](/commands/reframe). [All commands](/commands) lists the options and prices for each task.

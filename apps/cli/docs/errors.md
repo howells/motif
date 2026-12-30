@@ -1,8 +1,10 @@
 # Error catalogue
 
-This [CLI agent guide](../AGENTS.md) lists error codes by source. For each code, `motif --describe errors --format json` explains the cause, whether to retry and how to recover.
+Run `motif --describe errors --format json` to look up a code, the likely cause and recovery steps. The [CLI agent guide](../AGENTS.md#exit-codes) lists exit codes.
 
-## Envelope
+If a request may have reached fal, check `motif resume` and the fal dashboard before submitting again. For a download or history error, check stdout for any files already saved.
+
+## Read a JSON error
 
 In JSON mode, Motif writes one error object to stderr. Here’s the response for an unknown option.
 

@@ -1,29 +1,30 @@
-# Field masks, chaining and pagination
+# Files, JSON and history
 
 Choose the JSON fields you need, pass file paths between commands and browse earlier results. See the [CLI agent guide](../AGENTS.md) for the full list of commands.
 
-## Where the path is
+## Find a saved file
 
 Use `--format json` or pipe the result to select top-level keys with `--fields`. For a nested path, select the parent field and extract the path with `jq`.
 
-| Family | Where the path is | jq |
+| Command | Field | jq |
 | --- | --- | --- |
 | `generate`, `vary` | `images[].path` | `jq -r '.images[0].path'` |
-| Every other task command | `path` | `jq -r .path` |
-| Any task command with `-o dir/` | `files[].path` | `jq -r '.files[].path'` |
+| Other tasks that save a file | `path` | `jq -r .path` |
+| Tasks with several outputs and `-o dir/` | `files[].path` | `jq -r '.files[].path'` |
 | `sheet` | `path` | `jq -r .path` |
+| `ask` with a question | `answer` | `jq -r .answer` |
 
 For a dry run, read the planned path from `output`. For a saved image, use the local `path`. The `remoteUrl` in each `images` entry expires.
 
-## Recommended field masks
+## Select JSON fields
 
 | Workflow | Command | `--fields` |
 | --- | --- | --- |
-| Generate and confirm | `generate` | `images,cost` |
-| Cost tracking | `generate` or any verb | `model,tier,cost,costBasis,costRate,billableUnits` |
-| Price before running | any, with `--dry-run` | `model,cost,costBasis,costRate,output` |
-| Saved result | any task command | `path,cost` |
-| All saved files | any task command with `-o dir/` | `files` |
+| Generate and confirm | `generate` | `images,cost,costBasis` |
+| Cost tracking | `generate`, `vary` or a task | `model,tier,cost,costBasis,costRate,billableUnits` |
+| Price before running | a task with `--dry-run` | `model,cost,costBasis,costRate,output` |
+| Saved result | `erase`, `cutout` or another task with a primary file | `path,cost,costBasis` |
+| All saved files | a task with several outputs and `-o dir/` | `files` |
 | Segment geometry only | `segment` | `boxes,scores` |
 | Ask | `ask` | `answer` (also `reasoning`, `objects`, `points`) |
 | History scan | `--history` | `id,prompt,model,cost,costBasis,costRate,billableUnits` |
@@ -33,19 +34,21 @@ For a dry run, read the planned path from `output`. For a saved image, use the l
 
 `cost` is in USD, or `null`. Read [the cost basis](costs.md#reading-a-cost) before adding an amount to a budget. A compute-priced dry run includes `costRate`. A completed run may also have `billableUnits` when fal reported the quantity used to calculate its cost.
 
-In `--history --format json`, `costs.session`, `costs.today` and `costs.allTime` give recorded amounts. Any new estimates are listed separately under `costs.projected`. `costs.unknown` counts unpriced requests over the same periods.
+With `--history --format json`, `--fields` selects fields within each `generations` entry. Pagination leaves the totals unchanged. `costs.session`, `costs.today` and `costs.allTime` give recorded amounts. Any new estimates are listed separately under `costs.projected`. `costs.unknown` counts unpriced requests over the same periods.
 
-A multi-image request counts once, with its cost shared between the file entries. If a download fails, the request still counts in the totals, but the missing file gets no history entry. Data-only `ask` and ephemeral runs still leave no history. A series run reports `costs.measured` and `costs.projected` in USD, plus the count `costs.unknown`. Its total is `null` if any scene is unpriced.
+For a request with several images, Motif counts the cost once and splits the amount across the file entries. If a download fails, the request still counts in the totals, but the missing file gets no history entry. Text answers from `ask` and runs with `--ephemeral` leave no history. A series run reports `costs.measured` and `costs.projected` in USD, plus the count `costs.unknown`. The series total is `null` if any scene is unpriced.
 
 Older entries may have no `costBasis`, and their totals can include estimates. For the 15 tools once listed at a flat zero, an old zero without a `costBasis` is read as unknown, and the saved row is left unchanged. Motif can only identify these entries while they are among the last 100 records.
 
 ## Examples
 
+These pipelines use `jq`. Generating and editing files uses fal credits. Check each paid step with `--dry-run` before running the pipeline.
+
 ```bash
 # Several images, paths only
 motif "sunset over mountains" --tier fast -n 4 --fields images | jq -r '.images[].path'
 
-# generate, then upscale
+# Generate, then upscale
 IMG=$(motif "a cat" --fields images | jq -r '.images[0].path')
 motif upscale "$IMG" --format json --fields path,size
 
@@ -54,10 +57,10 @@ ERASED=$(motif erase "the parked car" street.png -o erased.jpg --fields path | j
 motif reframe "$ERASED" --story -o story.png --format json --fields path
 
 # Recent spend
-motif --history --limit 20 --format json --fields model,cost
+motif --history --limit 20 --format json --fields model,cost,costBasis
 ```
 
-## Output format from -o
+## Choose a file format
 
 For models with a format setting, PNG is the default. To request another format, pass `--output-format` or use a filename ending in `.jpg`, `.jpeg` or `.webp`. Unsupported formats give `INVALID_OPTION`. Single-format outputs use their own extension, such as `.svg`, `.glb` or `.mp4`.
 

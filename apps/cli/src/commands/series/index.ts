@@ -2,7 +2,7 @@
  * Series commands — consistent styling across related images.
  *
  * motif series create "My Series" --from cover.png --style "watercolor..."
- * motif series ref add "my-series" character.png --tag character
+ * motif series ref-add "my-series" character.png --tag character
  * motif series gen "my-series" "Luna walks through the forest" --refs character
  * motif series list
  * motif series show "my-series"
@@ -10,7 +10,7 @@
  */
 
 import { TIERS } from "@howells/motif-sdk";
-import { Command } from "commander";
+import { Command, Option } from "commander";
 
 import { resolveFormat } from "../../utils/output";
 import type { EmitOptions } from "../../utils/output";
@@ -137,7 +137,12 @@ export function registerSeries(root: Command): void {
   program
     .command("run <theme>")
     .description("Generate a series of images from one theme")
-    .option("-c, --count <n>", "Number of images to generate", "4")
+    .addOption(
+      new Option("-c, --count <n>", "Number of scenes to generate").default(
+        "4",
+        "4"
+      )
+    )
     .option("--series <slug>", "Add these images to an existing series")
     .option("--style <prompt>", "Describe the style to use for every image")
     .option(
@@ -146,7 +151,7 @@ export function registerSeries(root: Command): void {
     )
     .option("-a, --aspect <ratio>", "Aspect ratio")
     .option("-r, --resolution <res>", "Resolution")
-    .option("-m, --model <model>", "Model")
+    .option("-m, --model <model>", "Choose a generation model by ID")
     .option("--tier <tier>", `Choose a tier (${TIERS.join(", ")})`)
     .option("--look <id>", "Visual style, e.g. editorial")
     .option("--shot <id>", "Framing or camera angle, e.g. low-angle")

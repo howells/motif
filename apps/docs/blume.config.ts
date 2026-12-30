@@ -14,7 +14,7 @@ const GITHUB = "https://github.com/howells/motif";
 export default defineConfig({
   agents: {
     llmsTxt: {
-      details: `Install the Node.js SDK with \`npm install @howells/motif-sdk\` or the CLI with \`npm install -g @howells/motif-cli\`. Add \`--dry-run\` to a CLI command to preview the request and estimated cost for free. A null cost means the total is unknown. To inspect a repeating pattern locally, use the [seamless texture checker](${SITE}/seamless-texture-checker).`,
+      details: `Use Node.js 22.12 or later. Install the SDK with \`npm install @howells/motif-sdk\` or the CLI with \`npm install -g @howells/motif-cli\`. Add \`--dry-run\` to a CLI command to preview the request and estimated cost for free. When the total is unknown, the CLI returns \`cost: null\`. Check [results and costs](${SITE}/docs/results) for the saved file fields and how to resume a queued request. To inspect a repeating pattern locally, use the [seamless texture checker](${SITE}/seamless-texture-checker).`,
     },
     // The MCP server is a live endpoint, so it needs a server adapter. This
     // site is static, so it stays off; llms.txt and the raw Markdown mirror
@@ -33,8 +33,12 @@ export default defineConfig({
     links: [
       { href: GITHUB, label: "GitHub" },
       {
+        href: "https://www.npmjs.com/package/@howells/motif-sdk",
+        label: "SDK on npm",
+      },
+      {
         href: "https://www.npmjs.com/package/@howells/motif-cli",
-        label: "npm",
+        label: "CLI on npm",
       },
       { href: `${SITE}/docs/llms.txt`, label: "llms.txt" },
     ],
@@ -55,7 +59,10 @@ export default defineConfig({
     sidebar: {
       display: "flat",
       items: [
-        { items: ["/quickstart", "/setup"], label: "Getting started" },
+        {
+          items: ["/quickstart", "/setup", "/results"],
+          label: "Getting started",
+        },
         {
           items: [
             "/commands",

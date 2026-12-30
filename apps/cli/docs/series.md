@@ -1,11 +1,11 @@
 # Series
 
-Use a series to give several images the same look. You can save reference images, add scenes later and review past results. See the [CLI agent guide](../AGENTS.md) and [glossary](../../../GLOSSARY.md).
+Use a series to give several images the same look. You can save reference images, add scenes later and review past results. A dry run shows the prompts and estimated cost for up to 24 scenes. See the [CLI agent guide](../AGENTS.md) for JSON output and error handling.
 
 ## Quick start
 
 ```bash
-# One-shot themed run: plan six images before spending credits
+# Preview six scenes without spending credits
 motif series run "brutalist architecture" --count 6 --dry-run --format json
 
 # Create a series from a cover image
@@ -26,11 +26,17 @@ motif series show luna-s-adventure
 motif series history luna-s-adventure
 ```
 
-## Arguments only
+## Use a saved series
 
-Pass the options for `motif series` on the command line. An open stdin won’t delay the command. You can put `--format` and `--fields` before or after the subcommand. Only `generate` accepts JSON on stdin.
+Use `motif series list` to find the slug of a saved series. Pass the slug to `series gen` to add a scene or `series run --series` to add several. For example, after creating Kitchen Stories above, preview three more scenes.
 
-## How it works
+```bash
+motif series run "baking bread" --series kitchen-stories --count 3 --dry-run --format json
+```
+
+`series` reads command-line arguments and ignores stdin. You can put `--format` and `--fields` before or after the subcommand. Only generation accepts JSON on stdin.
+
+## How scenes fit together
 
 Start with a theme. Motif uses one style prompt for the whole series and a separate scene prompt for each image. Each history entry includes the prompt, references and cost.
 
@@ -54,12 +60,11 @@ If the model supports references, the first image also guides the style of later
 
 Before submitting any request, Motif checks every scene, including edits that will use the first image. If any scene fails the check, nothing runs and you pay nothing. Use `--dry-run` to see the `model` and `size` for each scene.
 
-## Rules
+## Files and costs
 
-- **Always run a preview first.** Use `--dry-run` before spending fal credits on a series.
-- **Add references before generating** the images that depend on them.
-- **Use `--refs` to pick tags** instead of sending every reference.
-- Motif stores series data in `~/.motif/series/<slug>/`.
+Motif stores a saved series under `~/.motif/series/<slug>/`. Add references before generating a scene. Use `--refs character,location` to select those tags. Without `--refs`, Motif includes all saved references.
+
+Check `estimatedCost` on a dry run. A value of `null` means at least one scene has no known price. After a run, `costs.measured` and `costs.projected` give the two dollar subtotals. `costs.unknown` counts scenes without a price. Check `motif series history <slug>` before retrying a partial run. Individual scenes can’t be collected with `motif resume`.
 
 ## All series commands
 

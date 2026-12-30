@@ -5,10 +5,10 @@ description: Generate and edit images, cut out backgrounds, upscale, animate sti
 
 # Motif
 
-Check the installed CLI’s schema for commands, flags, models and rates. Motif chooses a model for each task.
+Use `motif --describe <task> --format json` to check the available flags and model IDs. Motif chooses a model for each task.
 
 - **Run the exact command with `--dry-run` first.** Check the model and price. Get approval before spending credits unless the user has already authorised the scope and cost.
-- **Treat `cost: null` as unknown.** The default image model charges by usage. Quote a representative price from the [cost reference](https://github.com/howells/motif/blob/main/apps/cli/docs/costs.md) and label the estimate. If the user needs an exact price, choose a model with a fixed price. Video and 3D can cost much more than a still image.
+- **Treat `cost: null` as unknown.** For compute pricing, quote `costRate.usd` per compute second. Never multiply by elapsed time or clip duration. For metered image generation, label any example from the [cost reference](https://github.com/howells/motif/blob/main/apps/cli/docs/costs.md) as an estimate. If the user needs an exact price, choose a model with a fixed price. Video and 3D can cost much more than a still image.
 - **Check the dimensions.** The pixel size of `-r 2K` depends on the model. Check `size` in the dry-run JSON for exact dimensions. A `null` value means the request leaves the dimensions open. For supported resolutions, see `sizing` in `motif --describe <task>`.
 - **Check the file format.** When a model offers a choice, PNG is the default. For JPEG or WebP, use `--output-format jpeg|webp` or a filename ending in `.jpg` or `.webp`. Convert the saved file if you need another format.
 - **Never resubmit a slow request.** A second submission can incur another charge. If the error’s `suggestions` include `motif resume <requestId>`, use that command to retrieve the result. You can preview with `--dry-run` first. For `SUBMISSION_UNCERTAIN` or a synchronous request with no ID, check fal’s dashboard.
@@ -19,15 +19,15 @@ Check the installed CLI’s schema for commands, flags, models and rates. Motif 
 
 ## Setup
 
-The CLI is a separate install. If `motif` is missing and the user has authorised installation, run `npm install -g @howells/motif-cli`. A request to fal needs `FAL_KEY`. Dry runs work without a key.
+The CLI requires Node.js 22.12 or later. If `motif` is missing and the user has authorised installation, run `npm install -g @howells/motif-cli`. A request to fal needs `FAL_KEY`. Dry runs work without a key.
 
 If a model is unavailable or the CLI rejects a documented flag, compare `motif --version` with `npm view @howells/motif-cli version` and offer to update the CLI. Providers sometimes withdraw models.
 
-Call commands directly. `motif studio` requires an interactive terminal. Before composing a command, check the task list and the schema for the task.
+Call commands directly. `motif studio` requires an interactive terminal. Check the task list, then inspect the command you need.
 
 ```bash
 motif --describe tasks --format json
-motif --describe <task> --format json
+motif --describe erase --format json
 ```
 
 ## Tasks
@@ -63,12 +63,12 @@ Let Motif choose the model. Set `--tier fast|balanced|quality` to balance cost, 
 ## Run
 
 ```bash
-motif "a ceramic desk lamp on an oak desk" --tier balanced --dry-run --format json --fields model,cost,costBasis
-motif erase "the cable" lamp.png --dry-run --format json --fields model,cost,costBasis
+motif "a ceramic desk lamp on an oak desk" -o lamp.png --dry-run --format json --fields model,size,cost,costBasis,output
+motif erase "the cable" lamp.png -o cordless.png --dry-run --format json --fields model,cost,costBasis,costRate,output
 motif series run "brutalist architecture" --count 6 --dry-run --format json
 ```
 
-Use `--format json` and select fields with `--fields`. Never parse human-readable output.
+The first dry run leaves no file on disk. Use an existing `lamp.png` for the second example. Parse JSON with `--format json` and select fields with `--fields`. For a series, check `count` and `estimatedCost` before submitting.
 
 ### Save files
 
@@ -81,8 +81,10 @@ Choose a new path inside the Git repository, or inside the current directory out
 ### Read results
 
 - `generate` and `vary` return `images[].path`.
-- Other tasks return `path` for the main file and `files[].path` for each saved file. `ask` returns data only.
+- Other tasks return `path` for the main file and `files[].path` for each saved file. For a question, `ask` returns the text in `answer`.
 - A dry run reports the planned path in `output` and saves no image.
+
+Read `cost` with `costBasis`. Report `projected` as an estimate and `measured` as a cost based on provider data. Preserve an explicit zero. Keep `unknown` requests separate from dollar totals. See [results and costs](https://motif-sdk.dev/docs/results).
 
 Read errors as JSON on stderr. Exit code `2` means invalid input, `3` means authentication failed, `4` means a file or request was missing and `5` means the provider or request failed.
 
@@ -99,4 +101,4 @@ Check the schema for available IDs.
 
 The `object`, `surface`, `abstract` and `illustration` looks don’t support shots, lenses or moods.
 
-See the [series guide](https://github.com/howells/motif/blob/main/apps/cli/docs/series.md) for longer workflows or the [SDK README](https://github.com/howells/motif/blob/main/packages/motif-sdk/README.md) for Node.js integration.
+See the [series guide](https://github.com/howells/motif/blob/main/apps/cli/docs/series.md) for longer workflows or the [SDK guide](https://motif-sdk.dev/docs/sdk) for Node.js integration.

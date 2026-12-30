@@ -1,32 +1,57 @@
 ---
 title: Setup and keys
-description: Connect the CLI to your fal account and check which commands you can run without a key.
+description: Connect Motif to fal, set project defaults and check which commands work offline.
 sidebar:
   label: Setup and keys
 ---
 
 ## Install
 
+Use Node.js 22.12 or later. Check your version with `node --version`.
+
 ```sh
 npm install -g @howells/motif-cli
+motif --help
 ```
 
-Run `motif --help` to list the commands. For help with one command, try `motif erase --help`.
+For help with one command, try `motif erase --help`. If a flag is missing, compare `motif --version` with `npm view @howells/motif-cli version`. Run `npm install -g @howells/motif-cli@latest` to update.
+
+For a Node.js app, install [the SDK](/sdk) in your project. The CLI and the SDK are separate packages.
 
 ## Add your fal key
 
-[Create an API key](https://fal.ai/dashboard/keys) and set `FAL_KEY` in the terminal where you run Motif. Image generation and editing use credits from that fal account.
+[Create an API key](https://fal.ai/dashboard/keys). Requests to fal use credits from that account. Set `FAL_KEY` in the terminal where you run Motif. Keep the key out of source control, browser code and chat.
+
+On macOS or Linux, run the following command with your key in place of `your-fal-key`.
 
 ```sh
 export FAL_KEY="your-fal-key"
 ```
 
-You can also save the key as `apiKey` in `~/.motif/config.json`. If you set both, `FAL_KEY` takes priority. Keep your key out of source control.
+In PowerShell, use `$env:FAL_KEY = "your-fal-key"`. Both commands set the key for the current terminal session. For a deployed app, set `FAL_KEY` in the server’s environment.
+
+If Motif reports `MISSING_API_KEY` (CLI exit code 3), check that you started the command or app in the same environment. A dry run doesn’t test your credentials.
+
+## CLI settings
+
+Set defaults for your account in `~/.motif/config.json`. For a single project, create a JSON file named `.motifrc` in the directory where you run Motif.
+
+```json
+{
+  "defaultAspect": "4:3",
+  "defaultResolution": "2K",
+  "tasks": {
+    "upscale": { "model": "topaz-precision" }
+  }
+}
+```
+
+Project settings override matching account settings. Model pins merge by task, so the example changes only the model for `upscale`. Use `--model` to override a pin on one request. The [command pages](/commands) list model IDs and prices.
+
+The CLI also accepts `apiKey` in `~/.motif/config.json`. This stores the key as plain text. `FAL_KEY` takes priority. Keep shared project settings free of credentials. The SDK uses [client settings](/sdk#tiers) and ignores both CLI files.
 
 ## When `FAL_KEY` is needed
 
-You only need a key for requests to fal. If the CLI can’t find a key, the request stops with `MISSING_API_KEY` and exit code 3.
+Generating or editing an image, uploading a file to fal and checking a queued job all need a key.
 
-You can [try a dry run](/quickstart) without an account. Add `--dry-run` to preview the request and check the estimated cost when the price is known.
-
-You can also [make a contact sheet](/commands/sheet), [browse your history](/commands/history), [find your last image](/commands/last) and [inspect the CLI schema](/commands/describe) offline.
+You can [plan a request](/quickstart), [make a contact sheet](/commands/sheet), [read local history](/commands/history), [find the last image](/commands/last) and [inspect the CLI schema](/commands/describe) offline. Use `motif resume` without an ID to list pending requests on this computer.

@@ -1,20 +1,7 @@
-/**
- * Writes the command pages from the tool itself.
- *
- * Reads, in this order of authority:
- *  - the built CLI (`apps/cli/bin/motif`): `motif --describe` for each
- *    command's description, synopsis, options and subcommands, the options
- *    every Task verb shares, and whether it has a dry run; and a real
- *    `--dry-run` for the dry-run example. Dry runs need no key and no network.
- *  - the SDK's Task table and registries: which Models a command ranks, what
- *    each is called, and what it costs per image where the registry says.
- *
- * and writes `docs/commands/**` (pages and sidebar metadata). That folder is
- * build output: it is git-ignored and rebuilt by `pnpm dev` and `pnpm build`.
- * Fails loudly when the CLI is not built or a command stops matching its
- * table, so a page can never go out describing something the tool no longer
- * does.
- */
+// Generate the command pages from the built CLI, SDK registries and checked
+// examples. The dev server and production build both regenerate docs/commands/.
+// A missing command, failed dry run or missing sample breaks the build.
+
 import {
   existsSync,
   mkdirSync,
@@ -26,20 +13,15 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { DEFAULT_TIER, formatCost, TASKS, TIERS } from "@howells/motif-sdk";
-import type { RankedModel, TaskDefinition, TaskId } from "@howells/motif-sdk";
-import { FAL_TOOLS, MODELS } from "@howells/motif-sdk/registry";
-import type {
-  FalToolConfig,
-  FalToolPrice,
-  ModelConfig,
-} from "@howells/motif-sdk/registry";
+import { TASKS } from "@howells/motif-sdk";
+import type { TaskId } from "@howells/motif-sdk";
 import { z } from "zod";
 
 import { here, motif } from "./cli";
 import { GROUPS } from "./commands";
 import type { CommandSpec, Picture } from "./commands";
 import { dryRun } from "./dry-run";
+import { modelTable } from "./model-table";
 
 const CLI_BUILD = here("../../cli/dist/index.js");
 const OUT = here("../docs/commands");
@@ -169,197 +151,6 @@ function ownOptions(
   return options.filter((option) => !shared.has(option.long));
 }
 
-// ─── Models and price ───────────────────────────────────────────────────
-
-interface ModelFacts {
-  readonly name: string;
-  readonly price: string;
-  /** The price is a flat figure per image, not a rate with a unit. */
-  readonly perImage: boolean;
-}
-
-const TOOLS = new Map<string, FalToolConfig>(Object.entries(FAL_TOOLS));
-const GENERATION = new Map<string, ModelConfig>(Object.entries(MODELS));
-
-function formatCallPrice(price: Extract<FalToolPrice, { kind: "call" }>): {
-  perImage: boolean;
-  price: string;
-} {
-  const flat =
-    price.per === undefined &&
-    price.fee === undefined &&
-    price.extras === undefined &&
-    price.multipliers === undefined;
-  if (flat) {
-    return { perImage: true, price: formatCost(price.usd) };
-  }
-  if (price.per !== undefined && price.fee !== undefined) {
-    return {
-      perImage: false,
-      price: `${formatCost(price.usd)}/output + ${formatCost(price.fee)}`,
-    };
-  }
-  if (price.per !== undefined) {
-    return { perImage: false, price: `${formatCost(price.usd)}/output` };
-  }
-  return { perImage: false, price: `from ${formatCost(price.usd)}` };
-}
-
-/**
- * Format a structured `FalToolPrice` into a concise rate string for the docs
- * table instead of regex-splitting prose notes.
- */
-function formatStructuredPrice(price: FalToolPrice): {
-  perImage: boolean;
-  price: string;
-} {
-  switch (price.kind) {
-    case "call": {
-      return formatCallPrice(price);
-    }
-    case "megapixel": {
-      return { perImage: false, price: `${formatCost(price.usd)}/MP` };
-    }
-    case "megapixel-step": {
-      return {
-        perImage: false,
-        price: `${formatCost(price.usd)}/${price.megapixels} MP`,
-      };
-    }
-    case "megapixel-first": {
-      return {
-        perImage: false,
-        price: `${formatCost(price.first)} first MP + ${formatCost(price.extra)}/MP`,
-      };
-    }
-    case "maps": {
-      const parts = [formatCost(price.base)];
-      if (price.perMegapixel > 0) {
-        parts.push(`${formatCost(price.perMegapixel)}/MP`);
-      }
-      parts.push(`${formatCost(price.perMapMegapixel)}/MP/map`);
-      return { perImage: false, price: parts.join(" + ") };
-    }
-    case "compute-second": {
-      return { perImage: false, price: `$${price.usd}/compute-second` };
-    }
-    case "second": {
-      return { perImage: false, price: `${formatCost(price.usd)}/sec` };
-    }
-    case "video-second": {
-      const first = price.tiers[0];
-      return {
-        perImage: false,
-        price:
-          first === undefined ? "Metered" : `from ${formatCost(first.usd)}/sec`,
-      };
-    }
-    case "output-second": {
-      return {
-        perImage: false,
-        price:
-          price.audioUsd === undefined
-            ? `${formatCost(price.usd)}/sec`
-            : `${formatCost(price.usd)}–${formatCost(price.audioUsd)}/sec`,
-      };
-    }
-    case "frames": {
-      return {
-        perImage: false,
-        price: `${formatCost(price.usd)}/${price.frames} frames`,
-      };
-    }
-    case "token":
-    case "metered": {
-      return { perImage: false, price: "Metered" };
-    }
-    default: {
-      return { perImage: false, price: "Metered" };
-    }
-  }
-}
-
-/** The display name and price of a Model id. Never the id itself: a Model id
- * is an alias the registry keys on, not something a reader knows. A flat
- * figure is per image; anything else shows the registry's structured rate. */
-function modelFacts(id: string): ModelFacts {
-  const tool = TOOLS.get(id);
-  if (tool !== undefined) {
-    return { name: tool.name, ...formatStructuredPrice(tool.price) };
-  }
-  const model = GENERATION.get(id);
-  if (model !== undefined) {
-    const each = model.pricePerImageUsd;
-    if (each === null) {
-      return { name: model.name, perImage: false, price: "Metered" };
-    }
-    if (each !== undefined) {
-      return { name: model.name, perImage: true, price: formatCost(each) };
-    }
-    if (model.price !== undefined) {
-      return { name: model.name, ...formatStructuredPrice(model.price) };
-    }
-    return { name: model.name, perImage: false, price: "Metered" };
-  }
-  throw new Error(`Model "${id}" is in a Task ranking but in no registry`);
-}
-
-const CAPABILITY_PHRASE = new Map<string, string>([
-  ["mask", "when you pass a mask"],
-  ["references", "when you pass a reference"],
-  ["transparency", "for transparent output"],
-]);
-
-const sentenceCase = (text: string): string =>
-  `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
-
-/** When a ranked entry is chosen, in the words a reader would use. */
-function whenChosen(entry: RankedModel, flags: readonly Option[]): string {
-  const parts = [sentenceCase(entry.tier)];
-  if (entry.mode !== undefined) {
-    const flag = `--${entry.mode}`;
-    const known = flags.some((candidate) => candidate.long === flag);
-    parts.push(known ? `with \`${flag}\`` : `in ${entry.mode} mode`);
-  }
-  for (const need of entry.requires ?? []) {
-    parts.push(CAPABILITY_PHRASE.get(need) ?? `needs ${need}`);
-  }
-  return parts.join(", ");
-}
-
-const tierOrder = [
-  DEFAULT_TIER,
-  ...TIERS.filter((tier) => tier !== DEFAULT_TIER),
-];
-
-/** The Models a Task ranks, as display names with a price, plus the sentence
- * that introduces them. */
-function modelTable(task: TaskId, flags: readonly Option[]): string[] {
-  const definition: TaskDefinition = TASKS[task];
-  const ranked = definition.models.toSorted(
-    (left, right) =>
-      tierOrder.indexOf(left.tier) - tierOrder.indexOf(right.tier)
-  );
-  const facts = ranked.map((entry) => ({
-    entry,
-    facts: modelFacts(entry.model),
-  }));
-  const rows = facts.map(
-    ({ entry, facts: each }) =>
-      `| ${each.name} | ${whenChosen(entry, flags)} | ${each.price} |`
-  );
-  const allPerImage = facts.every(({ facts: each }) => each.perImage);
-  return [
-    allPerImage
-      ? "Prices are in US dollars per image."
-      : "Prices are in US dollars.",
-    "",
-    "| Model | Tier and options | Price |",
-    "| --- | --- | ---: |",
-    ...rows,
-  ];
-}
-
 // ─── Text ───────────────────────────────────────────────────────────────
 
 /** Make a CLI string safe in MDX and in a table cell. */
@@ -424,7 +215,10 @@ function modelsSection(spec: CommandSpec, facts: Facts): string[] {
     return [
       "## Models and price",
       "",
-      ...modelTable(spec.id, facts.options),
+      ...modelTable(
+        spec.id,
+        new Set(facts.options.map((option) => option.long))
+      ),
       "",
     ];
   }
@@ -461,15 +255,15 @@ function dryRunSection(spec: CommandSpec, facts: Facts): string[] {
     hasFields
   );
   const costSentence = hasRate
-    ? "`costRate` is the price per compute second. The total stays `null` unless fal reports a charge or billable usage. CLI 5.12.0 and earlier can show zero when the total is unknown."
+    ? "`costRate` is the price per compute second. The total stays `null` unless fal reports a charge or billable usage. [How to read a price](/results#read-a-price)."
     : unknownCost
-      ? "The price depends on usage, so the dry run shows `null` for the cost."
+      ? "The price depends on usage. A cost of `null` means the total is unknown."
       : "The dry run estimates the cost in US dollars without calling fal.";
   const outputSentence =
     outputKind === "path"
-      ? " Check `output` for the planned file path."
+      ? " The example shows `output` relative to the current directory."
       : outputKind === "none"
-        ? " The result is text or data, so `output` is `null`."
+        ? " For a text or data response, `output` is `null`."
         : "";
   return [
     "## Dry run",
@@ -514,6 +308,10 @@ function commandPage(
 ): string {
   const own = ownOptions(facts.options, common);
   const takesCommon = own.length < facts.options.length;
+  const inputs = (spec.example.inputs ?? []).map(
+    (file) => `[${file}](/images/commands/${file})`
+  );
+  const sameExample = facts.synopsis.join("\n") === spec.example.args;
   const lines: string[] = [
     "---",
     `title: ${JSON.stringify(spec.headline)}`,
@@ -524,14 +322,22 @@ function commandPage(
     "",
     "{/* Generated by scripts/generate-commands.ts. Do not edit. */}",
     "",
-    "## Synopsis",
-    "",
-    fence(facts.synopsis.join("\n")),
-    "",
+    ...(sameExample
+      ? []
+      : ["## Synopsis", "", fence(facts.synopsis.join("\n")), ""]),
     "## Example",
     "",
     spec.example.note,
     "",
+    ...(inputs.length === 0
+      ? []
+      : [`Save ${inputs.join(" and ")} in the current directory.`, ""]),
+    ...(facts.supportsDryRun && spec.dryRunNote === undefined
+      ? [
+          "This command uses fal credits. [Preview for free](#dry-run) with `--dry-run`.",
+          "",
+        ]
+      : []),
     fence(spec.example.args),
     "",
     ...(spec.example.output === undefined
@@ -545,7 +351,7 @@ function commandPage(
       : [
           "## Subcommands",
           "",
-          "Create a named series to reuse reference images, add new scenes and review earlier runs.",
+          "Create a named series to reuse reference images and add scenes later. See the [series guide](https://github.com/howells/motif/blob/main/apps/cli/docs/series.md) for a worked example.",
           "",
           [
             "| Subcommand | Description |",
@@ -589,10 +395,12 @@ function indexPage(described: Described): string {
     "",
     "{/* Generated by scripts/generate-commands.ts. Do not edit. */}",
     "",
+    'Use `motif "prompt"` to generate an image. For history, the last saved image or the command schema, use `motif --history`, `motif --last` or `motif --describe`.',
+    "",
     ...sections,
     "## Common options",
     "",
-    "The default tier is `balanced`. Motif picks a model that supports your options. Use `--dry-run` to check the request before you spend any credits.",
+    "The default tier is `balanced`. Motif picks a model that supports your options. Use `--dry-run` to check the request for free. See [results and costs](/results) for file paths, prices and queued requests, or [task inputs](/sdk#task-inputs) for the Node.js equivalents.",
     "",
     optionsTable(described.common_options),
     "",

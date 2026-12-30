@@ -2,7 +2,7 @@
 
 See the [CLI agent guide](../AGENTS.md) for how to run Motif from a script, and the [task reference](verbs.md) for other commands.
 
-## generate
+## Generate an image
 
 Run `motif "prompt"` to create an image. To edit an existing image, pass the file with `-e` and describe the change.
 
@@ -18,7 +18,7 @@ motif "turn this into a watercolour poster" -e photo.png -e palette.png --dry-ru
 
 - **Aspect ratio.** Use `-a` or `--aspect` with a ratio such as `4:3`. The presets are `--og`, `--square`, `--cover`, `--portrait`, `--landscape`, `--story`, `--reel`, `--feed`, `--wallpaper`, `--wide` and `--ultra`.
 - **Resolution.** Set `-r` or `--resolution`. See [sizes](#sizes) for the dimensions.
-- **Image count.** Use `-n` or `--num` to request 1 to 4 images in one call. MAI Image 2.7 and SVG output support only one image per request. See `maxCount` in `motif --describe generate` for each model’s limit.
+- **Image count.** Use `-n` or `--num` to request up to 10 images. Nano Banana 3 allows up to 4. MAI Image 2.7 and SVG output allow 1. Check `ranking[].maxCount` in `motif --describe generate` for each model’s limit.
 - **References.** Repeat `-e` or `--edit` for each file. Use `--mask` with `-e` to select an area.
 - **Format.** Set `--output-format` to choose a file type. Add `--transparent` for a transparent background.
 - **Seed.** Use `--seed` for repeatable results on supported models.
@@ -32,13 +32,13 @@ The default resolution is `2K`. Use `-r 4K` for the largest size at your chosen 
 
 You can put the prompt before or after the options. For example, `motif -e a.png -e b.png "a cat"` uses two references.
 
-## vary
+## Make variations
 
 Run `motif vary [image]` to generate variations. Without an image path, Motif uses the last image you generated.
 
 For a specific edit, use `motif "prompt" -e image.jpg`. For a set of scenes in one style, use `series run`.
 
-By default, `vary` reuses the original prompt and model. Pass `--prompt <text>` to change the prompt. If the original model no longer supports editing, Motif chooses from the editing rankings.
+For images in your history, `vary` can reuse the original prompt and model. Pass `--prompt <text>` to change the prompt. If the original model no longer supports editing, Motif chooses from the editing rankings.
 
 You can also set `-n` or `--num`, `--look`, `--mood`, `--no-mood`, `--tier`, `-m`, `--param`, `--seed` and `--open`.
 
@@ -59,7 +59,7 @@ For a seed or 8K output, Motif uses Nano Banana 3.
 
 An explicit `-m` takes priority, followed by the model for your `--look`, then `tasks.generate.model` in your config. Motif uses the tier ranking when none of those settings specifies a model.
 
-## Override Models
+## Choose a model by ID
 
 All five models support generation and editing. Use `-m <id>` to choose a model directly. The table lists models in order of preference within each tier.
 
@@ -100,11 +100,12 @@ motif "a ceramic vase in window light" -m sunburst --param quality=xhigh --dry-r
 
 The pixel dimensions of `0.5K`, `1K`, `2K`, `4K` and `8K` depend on the model.
 
-- Both Sunbursts and MAI Image 2.7 use the aspect ratio and resolution to calculate exact dimensions. At `1K` the long edge is 1536 px. A square `4K` image is 2880 px across. The maximum setting is `4K`.
-- Nano Banana 3 supports all five settings, including `8K`, and chooses the final dimensions.
+- The two Sunburst models support `0.5K`, `1K`, `2K` and `4K`. At `1K` the long edge is 1536 pixels. A square `4K` image is 2880 pixels across.
+- MAI Image 2.7 supports `1K` and `2K`. As with Sunburst, the aspect ratio and resolution determine the exact dimensions.
+- Nano Banana 3 supports `1K`, `2K`, `4K` and `8K`. The model chooses the final dimensions.
 - Muse Image 2 produces images of about 2.4 MP with no resolution setting.
 
-Use `--dry-run --format json` to check the dimensions before a request. An exact size appears as `size: {width, height}`. If the model or source image determines the dimensions, `size` is `null`.
+Presets set an aspect ratio and sometimes a resolution. For example, `--og` sets `16:9`. At the default settings, Sunburst requests 2048 × 1152 pixels. Use `--dry-run --format json` to check the dimensions before a request. An exact size appears as `size: {width, height}`. If the model or source image determines the dimensions, `size` is `null`.
 
 For details, check `sizing` in `motif --describe <task>`. Each model lists its sizing method, supported resolutions, default resolution and exact dimensions when known.
 
@@ -157,26 +158,21 @@ echo '{"prompt":"a cat","tier":"fast","aspect":"16:9","numImages":2}' | motif --
 echo '{"prompt":"a cat","model":"banana3"}' | motif --landscape -r 4K --dry-run
 ```
 
-Command-line flags override stdin values for the same field. The following example shows the JSON fields.
+Use one source for each field. Flags such as `--aspect` take priority over stdin, but `numImages` in JSON takes priority over `-n`. Here is a request for two images.
 
 ```json
 {
-  "prompt": "string (required)",
-  "tier": "fast | balanced | quality",
-  "model": "curated Model id from --describe generate",
-  "aspect": "auto | 1:1 | 4:3 | 3:4 | 16:9 | 9:16 | 3:2 | 2:3 | 4:5 | 5:4 | 21:9 | 4:1 | 1:4 | 8:1 | 1:8",
-  "resolution": "0.5K | 1K | 2K | 4K | 8K",
-  "numImages": 1,
-  "output": "filename.png",
-  "editImages": ["path/to/ref.png"],
-  "transparent": false,
-  "preset": "cover | square | landscape | portrait | story | reel | feed | og | wallpaper | wide | ultra",
-  "creative": { "look": "editorial", "mood": "overcast" },
-  "open": false
+  "prompt": "A desk lamp with a green metal shade",
+  "aspect": "4:3",
+  "numImages": 2,
+  "output": "lamp.png",
+  "creative": { "look": "editorial", "mood": "overcast" }
 }
 ```
 
-`motif --describe generate --format json` is the live schema.
+Use `editImages` for local reference paths, `model` for a model ID and `preset` for a preset name without the leading `--`. Only generation accepts stdin JSON.
+
+Run `motif --describe generate --format json` to check which fields the installed CLI accepts.
 
 ## Transparency
 

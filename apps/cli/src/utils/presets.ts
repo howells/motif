@@ -15,13 +15,12 @@ export function chosenPreset(options: object): string | undefined {
   return PRESET_IDS.find((id) => flags.get(id) === true);
 }
 
-function presetHelp(id: string, preset: FormatPreset): string {
+function presetHelp(preset: FormatPreset): string {
   const ratio =
     preset.resolution === undefined
       ? preset.aspect
       : `${preset.aspect}, ${preset.resolution}`;
-  const size = preset.size === undefined ? "" : ` (${preset.size})`;
-  return `${preset.description}: ${ratio}${size}`;
+  return `${preset.description} (${ratio})`;
 }
 
 /** Adds one boolean flag per id, each with the table's help text. */
@@ -34,7 +33,7 @@ export function addPresetOptions(
     if (preset === undefined) {
       throw new Error(`No format preset named ${id}`);
     }
-    command.option(`--${id}`, presetHelp(id, preset));
+    command.option(`--${id}`, presetHelp(preset));
   }
   return command;
 }

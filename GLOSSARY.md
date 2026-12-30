@@ -20,10 +20,10 @@ Motif is a Node.js SDK and CLI for generating and editing images and video on fa
 | **Lens** | A focal length (`24mm`, `35mm`, `85mm` or `135mm`) or `macro` for close-ups. Your choice replaces the default lens and depth of field in a photographic look. | Focal length, camera |
 | **Mood** | The lighting for a scene, such as window light or an overcast sky. You can set a mood with a photographic look or relight an existing image. | Lighting, atmosphere |
 
-## Relationships
+## How Motif chooses a model and applies a style
 
 - Each task has a model ranking. Motif chooses the highest-ranked model in your tier that supports your settings. The choice depends on whether you supply a prompt and which options you select. The words in the prompt don’t influence the ranking.
-- A model you name takes priority over the default model for a look. Both take priority over the tier ranking.
+- Motif checks for an explicit model first, then a look’s default model, then a model pinned for the task. When none applies, Motif uses the tier ranking.
 - The `object`, `surface`, `abstract` and `illustration` looks don’t support shots, lenses or moods.
-- A series can save a look and a mood for every image. Choose the shot and lens separately for each `series gen` or `series run` request. The series has no model of its own.
+- A series can save a look and a mood for every image. Choose the shot and lens separately for each `series gen` or `series run` request. Each scene uses the generation ranking.
 - Motif handles images, prompts and settings. The calling app or user tracks product identity, physical dimensions and samples.

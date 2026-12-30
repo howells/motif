@@ -514,12 +514,15 @@
   font-size: 0.875rem;
 }
 
-.docs-looks figcaption p {
+.docs-looks figcaption p,
+.docs-moods figcaption,
+.docs-moods figcaption p {
   display: flex;
   flex-direction: column;
 }
 
-.docs-looks figcaption code {
+.docs-looks figcaption code,
+.docs-moods figcaption code {
   color: var(--blume-muted-foreground);
   font-size: 0.8125rem;
 }
@@ -589,6 +592,30 @@
 }
 
 @media (max-width: 40rem) {
+  /* Keep a flag such as --mask together in the model tables. */
+  #models-and-price ~ .blume-table-scroll td:nth-child(2) code {
+    white-space: nowrap;
+  }
+
+  .blume-table-scroll th {
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .blume-table-scroll td {
+    text-wrap: pretty;
+  }
+
+  .blume-table-scroll :is(th, td) {
+    padding-inline-end: 0.5rem;
+  }
+
+  .blume-table-scroll :is(th, td):last-child {
+    padding-inline-end: 0;
+    /* Price cells can span several lines. Blume sets alignment inline. */
+    text-align: left !important;
+  }
+
   .docs-looks,
   .docs-shots,
   .docs-lenses {
@@ -623,6 +650,12 @@
 [data-blume-footer] {
   background: var(--blume-background);
   font-size: 0.8125rem;
+}
+
+@media (max-width: 22.5rem) {
+  .prose td code {
+    font-size: 0.75rem;
+  }
 }
 
 /* The public site sets its text at 14 and 13, with a page's own title in

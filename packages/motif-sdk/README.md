@@ -6,45 +6,78 @@ Use the same options for size, format and reference images across models. The [C
 
 ## Install
 
+Use Node.js 22.12 or later. The examples use ES modules. Keep API keys on the server.
+
 ```bash
 npm install @howells/motif-sdk
 ```
 
 **Upgrading from 9.x?** The image client now returns `null` for unknown costs. Check `cost.usd` on each result and `totalCostUsd` on the result of `bestOfN()` before formatting or adding amounts. See the [upgrade notes](https://github.com/howells/motif/blob/main/packages/motif-sdk/CHANGELOG.md#upgrading-from-9x).
 
-## Run a task
+## Plan without calling fal
 
-Set `FAL_KEY` and use `createMotif()` to run tasks on fal. Motif chooses a model for each task. You can [preview the request](#plan-without-calling-fal) for free before using your fal credits.
-
-To choose a provider and model yourself, see [the image layer](#image-layer-howellsmotif-sdkimage).
+Start with `plan`. The `dryRun` option lets you check the model, endpoint, request body and cost offline without a key. The request may contain private prompts and image data, so log only the fields you need.
 
 ```ts
 import { createMotif } from "@howells/motif-sdk";
 
-const motif = createMotif(); // reads FAL_KEY
+const motif = createMotif();
+const plan = motif.plan(
+  "erase",
+  { image: "https://example.com/room.png", prompt: "the chair" },
+  { dryRun: true }
+);
 
-const result = await motif.generate({
-  prompt: "editorial product photo",
-  resolution: "2K",
-  tier: "quality",
-});
-
-if (result.isErr()) {
-  throw result.error;
-}
-
-console.log(result.value.model, result.value.files[0]?.url, result.value.cost);
+if (plan.isErr()) throw plan.error;
+console.log(plan.value.model, plan.value.size, plan.value.cost);
 ```
 
-Each task returns a `Result<TaskOutput, MotifError>` from `neverthrow`. Check `isErr()` before reading `result.value`. For example, if fal sends invalid JSON, `result.error.code` is `INVALID_RESPONSE`.
+## Run a task
 
-### Recover a failed request
+[Set `FAL_KEY`](https://motif-sdk.dev/docs/setup#add-your-fal-key) or pass `falKey` to `createMotif()`. Each new request uses fal credits.
 
-If you get `SUBMISSION_UNCERTAIN`, check your fal dashboard before trying again. A timeout, connection error or HTTP 5xx can happen after fal accepts a paid request. Motif won’t resubmit the request automatically.
+```ts
+import { createMotif } from "@howells/motif-sdk";
 
-If a status check fails for a queued request that fal has accepted, the error includes `requestId` and `details.endpoint`. Use `motif.resume(task, input, requestId)` with the original task and input to retrieve the result without paying for a second run.
+const motif = createMotif();
+const result = await motif.generate({
+  prompt: "Three stoneware cups on a walnut shelf",
+  aspect: "4:3",
+  resolution: "2K",
+});
 
-Motif retries status checks, result downloads and storage requests after temporary failures. A rate limit (HTTP 429) also allows a retry because fal declined the request before starting work.
+if (result.isErr()) throw result.error;
+console.log(result.value.files, result.value.cost);
+```
+
+Each task returns a `Result<TaskOutput, MotifError>` from `neverthrow`. Check `isErr()` before reading `result.value`. For example, invalid JSON from fal gives `result.error.code` of `INVALID_RESPONSE`.
+
+- `files` contains temporary URLs. Download the files you want to keep. The [SDK guide](https://motif-sdk.dev/docs/sdk#run-a-task) shows how to save a PNG.
+- `data` contains answers, points and other values. For a text answer from `ask`, read `data.output`. Text responses may have no files.
+- `raw` contains the provider response. Keep the `requestId` when available, especially if you need to recover a queued run.
+
+### Edit a local photo
+
+Give `generate` a prompt and one or more `references`. Use `image` for the source of a task such as `cutout` or `erase`. Both fields accept HTTPS URLs or data URLs. For a local JPEG, read the file first.
+
+```ts
+import { readFile } from "node:fs/promises";
+import { createMotif } from "@howells/motif-sdk";
+
+const motif = createMotif();
+const photo = await readFile("vase.jpg", "base64");
+const edit = await motif.generate({
+  prompt: "Change the glaze to deep green",
+  references: ["data:image/jpeg;base64," + photo],
+});
+
+if (edit.isErr()) throw edit.error;
+console.log(edit.value.files, edit.value.cost);
+```
+
+For video, supply an HTTPS URL in `video`. To upload bytes separately, call `motif.upload(bytes, contentType, fileName)`. This returns a **public URL** on success. For other tasks, see [example inputs for each method](https://motif-sdk.dev/docs/sdk#task-inputs).
+
+Set `ephemeral: true` on the task to send `X-Fal-Store-IO: 0`. To request deletion of a run’s payloads, call `await motif.deletePayloads(requestId)` and check the result. Uploads to fal storage are separate.
 
 ## Curated models and tiers
 
@@ -92,35 +125,24 @@ A `projected` cost is an estimate based on the request. A `measured` cost comes 
 
 ### Queue progress and recovery
 
-Pass `onProgress(status, queuePosition)` to track a request through fal’s queue. You’ll get `"queued"` with a position, then `"processing"` and finally `"completed"` or `"failed"`. There’s no progress percentage. Passing `onProgress` queues image generation. Synchronous tasks don’t report progress.
+Use `await motif.submit(task, input)` to start a request without waiting for completion. Save `{ plan, requestId }` from the successful result in private storage. For a completion callback, pass `{ webhookUrl }` with an HTTPS URL as the third argument.
 
-Pass `onSubmitted(requestId)` to queue a task and save the ID as soon as fal accepts the request. Check `runsQueued(plan, input)` to see whether a task will use the queue. Only queued tasks have a resumable ID.
+| Method | Purpose |
+| --- | --- |
+| `status(plan, requestId)` | Check once for `queued`, `processing`, `completed` or `failed`. |
+| `collect(plan, requestId)` | Fetch the output of a completed request. |
+| `resumePlan(plan, requestId)` | Wait for the original request and fetch the result. |
+| `resume(task, input, requestId)` | Resume with the original task and input when you didn’t keep the plan. |
 
-After a restart, call `motif.resume(task, input, requestId)` with the original task and input. If you saved the plan as JSON, you can use `motif.resumePlan(plan, requestId)` instead. You can replace large images in the saved request body with placeholders. Motif can still fetch the result and apply the same pricing rules.
+For regular calls, `onSubmitted(requestId)` queues the task and gives you the ID as soon as fal accepts the request. With `onProgress(status, queuePosition, logs)`, you get queue updates and any new log messages. Adding `onProgress` queues image generation. Synchronous tasks have no progress updates. Check `runsQueued(plan, input)` before relying on callbacks.
 
-An incorrect or expired ID, or an ID for a different endpoint, gives `REQUEST_NOT_FOUND` (HTTP 404). If the task failed on fal, you’ll get the provider error with `details.jobFailed: true`.
+See [the queue example](https://motif-sdk.dev/docs/sdk#queue-a-request). If a status check fails for a queued request, look for `error.requestId` and `error.details.endpoint`. A wrong or expired ID gives `REQUEST_NOT_FOUND`. A job failure on fal sets `details.jobFailed` to `true`.
 
-## Plan without calling fal
+### Recover a failed request
 
-Use `motif.plan` with `dryRun: true` to check the model, request body, endpoint and estimated cost. Like `motif --dry-run` in the CLI, this works offline without a key.
+After `SUBMISSION_UNCERTAIN`, check the fal dashboard before trying again. fal may have accepted a paid request even if you saw a timeout, connection error or HTTP 5xx. Motif won’t resubmit automatically.
 
-```ts
-import { createMotif } from "@howells/motif-sdk";
-
-const motif = createMotif();
-const plan = motif.plan(
-  "erase",
-  {
-    image: "https://example.com/room.png",
-    prompt: "the chair",
-  },
-  { dryRun: true }
-);
-
-if (plan.isOk()) {
-  console.log(plan.value.model, plan.value.cost);
-}
-```
+Motif retries temporary failures on status checks, result reads and storage requests. A rate limit (HTTP 429) also allows a retry. Set `retries` and `timeout` in `createMotif()` to change the defaults of three retries and 120,000 milliseconds per request. Pass `fetch` to supply your own transport.
 
 ## Main exports
 
@@ -135,46 +157,36 @@ if (plan.isOk()) {
 | Format prices and add up costs | `formatCost`, `sumCosts` |
 | Read `FAL_KEY` from the environment | `getFalKeyFromEnv` |
 
-The client from `createMotif()` includes a method for each task as well as `run`, `plan`, `upload` and `deletePayloads`. The SDK also exports `ok`, `err`, `Result` and `ResultAsync` from `neverthrow`.
+Call a task by name with `motif.run(task, input)` or use a method such as `motif.cutout(input)`. The SDK also exports `ok`, `err`, `Result` and `ResultAsync` from `neverthrow`.
 
 ## Common types
 
-- `MotifClient`, `MotifClientConfig`, `TaskInput`, `TaskOutput`, `TaskPlan`, `TaskFile`
+- `MotifClient`, `MotifClientConfig`, `TaskInput`, `TaskOutput`, `TaskPlan`, `TaskFile`, `SubmitOptions`, `SubmittedTask`, `TaskStatus`
 - `TaskId`, `Tier`, `TaskDefinition`, `RankedModel`, `TaskRequest`, `TaskResolution`, `ModelProfile`
 - `AspectRatio`, `Resolution`, `CustomImageSize`, `ImageSizeBounds`, `MotifError`
 
 ## Image layer (`@howells/motif-sdk/image`)
 
-Import `createMotifImage` from `@howells/motif-sdk/image` to use OpenRouter, OpenAI, Replicate or fal directly. This module requires ESM and uses the Vercel AI SDK’s `generateImage` interface.
+Use `createMotifImage` to call OpenRouter, OpenAI, Replicate or fal directly. This ESM module uses the Vercel AI SDK’s `generateImage` interface. Supply the provider’s model ID. You get image bytes in `images[].uint8Array` and the format in `images[].mediaType`.
+
+For example, to edit a room photo using a second image as a material reference, set `OPENROUTER_API_KEY` and supply both files.
 
 ```ts
+import { readFile } from "node:fs/promises";
 import { createMotifImage } from "@howells/motif-sdk/image";
 
-const img = createMotifImage({ defaultProvider: "openrouter" });
-
-// text -> image
-const generated = await img.generate({
+const image = createMotifImage({ defaultProvider: "openrouter" });
+const edited = await image.edit({
   model: "gemini-3.1-flash-image-preview",
-  prompt: "a plain room, bare concrete wall",
-  aspectRatio: "1:1",
+  images: [await readFile("room.jpg"), await readFile("oak.jpg")],
+  instruction: "Apply the oak texture from image 2 to the wall in image 1.",
 });
 
-// multi-image edit (images + instruction -> image out; masks need the openai provider)
-const edited = await img.edit({
-  model: "gemini-3.1-flash-image-preview",
-  images: [roomBytes, tileBytes],
-  instruction: "Apply the oak texture from image 2 onto the wall in image 1.",
-});
-
-if (edited.isOk()) {
-  edited.value.images; // MotifImageFile[]
-  edited.value.cost; // { usd, source: "provider-metadata" | "billable-units" | "table" | "unknown" }
-  edited.value.provider; // resolved ImageProviderId
-  edited.value.model; // resolved model id
-}
+if (edited.isErr()) throw edited.error;
+console.log(edited.value.images.length, edited.value.cost);
 ```
 
-Check `isOk()` or `isErr()` on the `Result<MotifImageResult, MotifError>` from `generate()` and `edit()`.
+As with the task client, check `isErr()` before reading the result. The image client returns a `Result<MotifImageResult, MotifError>`.
 
 Set the environment variable for your provider or supply the key in `MotifImageConfig`.
 
@@ -187,19 +199,19 @@ Set the environment variable for your provider or supply the key in `MotifImageC
 
 Pass the provider’s model ID to `generate()` or `edit()`. Check `cost.usd` and `cost.source` on the result. A source of `"table"` means the price is an estimate. If any call lacks a price, `usd` is `null`. For requests split across calls, `cost.totals` lists measured and estimated subtotals and the number of unpriced calls.
 
-Both `gpt-image-2.6-flare` and `gpt-image-2.6-sunburst` support generation and multi-image editing.
+Both `gpt-image-2.6-flare` and `gpt-image-2.6-sunburst` support generation and multi-image editing. With `OPENAI_API_KEY` set, this example generates a new image.
 
 ```ts
+import { createMotifImage } from "@howells/motif-sdk/image";
+
 const image = createMotifImage({ defaultProvider: "openai" });
 const generated = await image.generate({
   prompt: "A ceramic vase in soft window light",
   model: "gpt-image-2.6-flare",
 });
-const refined = await image.edit({
-  images: [referenceBytes],
-  instruction: "Change only the vase glaze to deep green",
-  model: "gpt-image-2.6-sunburst",
-});
+
+if (generated.isErr()) throw generated.error;
+console.log(generated.value.images.length, generated.value.cost);
 ```
 
 [Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) and [Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst) charge by the token. Unless the provider supplies a cost, you’ll see `{ usd: null, source: "unknown" }`. Use `providerOptions.openai` to set quality (`auto`, `low`, `medium`, `high`, `xhigh` or `max`) and `background: "transparent"`.
@@ -208,33 +220,26 @@ In the CLI and `createMotif()`, `sunburst` runs on fal and supports up to 16 ref
 
 ### Choose the best of several images
 
-Use `bestOfN()` to generate `n` candidates in parallel. Pass the same options as `generate()`, or include `images` for an edit. If you set `seed`, each candidate uses `seed + index`.
-
-Supply a `judge` function to choose between the successful results. You can use any scoring method, including the vision client in `@howells/ai`. Without a judge, you get the first successful result.
+Use `bestOfN()` to generate `n` candidates in parallel. Each request can incur a charge. Pass the same options as `generate()`, or include `images` and `instruction` for an edit. On providers that support seeds, each candidate uses `seed + index`.
 
 ```ts
-const best = await img.bestOfN({
-  prompt: "a plain room, bare concrete wall",
-  n: 4,
-  seed: 100, // candidates get seeds 100, 101, 102, 103
-  // Return an index into the list of successful candidates.
-  judge: async (candidates, context) => {
-    // ...score candidates[i].images[0] against context.prompt...
-    return { index: 0, reason: "sharpest wall texture" };
-  },
+import { createMotifImage } from "@howells/motif-sdk/image";
+
+const image = createMotifImage({ defaultProvider: "openrouter" });
+const result = await image.bestOfN({
+  model: "gemini-3.1-flash-image-preview",
+  prompt: "A plain room with a bare concrete wall",
+  n: 3,
 });
 
-if (best.isOk()) {
-  best.value.best; // the winning MotifImageResult
-  best.value.chosenIndex; // its index within candidates
-  best.value.reason; // the judge's rationale, if any
-  best.value.candidates; // every successful candidate (generation order)
-  best.value.totalCostUsd; // null if any successful candidate lacks a price
-  best.value.costs; // measured USD, projected USD and unpriced call count
-}
+if (result.isErr()) throw result.error;
+const { candidates, chosenIndex, costs, totalCostUsd } = result.value;
+console.log(candidates.length, chosenIndex, costs, totalCostUsd);
 ```
 
-If all `n` requests fail, `bestOfN()` returns an error result.
+By default, `best` is the first successful candidate in generation order. To choose by your own criteria, supply `judge(candidates, context)`. Return `{ index, reason }` with a zero-based index into the successful candidates and an optional reason. The result includes `chosenIndex` and `reason`. If every request fails, `bestOfN()` returns an error.
+
+`totalCostUsd` is `null` when a successful candidate lacks a price. Use `costs.measured` and `costs.projected` for the two dollar subtotals and `costs.unknown` for the number of unpriced calls.
 
 ## Testing
 

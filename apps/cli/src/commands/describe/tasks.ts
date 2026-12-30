@@ -78,6 +78,22 @@ function rankedLimits(
   };
 }
 
+/** A command accepts as many images as its most permissive model. */
+export function imageCountBounds(task: "generate" | "vary"): {
+  minimum: number;
+  maximum?: number;
+} {
+  let maximum = 1;
+  for (const id of taskModelIds(task)) {
+    const { maxCount } = rankedLimits(id, true);
+    if (maxCount === null || maxCount === undefined) {
+      return { minimum: 1 };
+    }
+    maximum = Math.max(maximum, maxCount);
+  }
+  return { minimum: 1, maximum };
+}
+
 /** The display name of a ranked Model; every ranked Model is in a registry. */
 function rankedName(model: string): string {
   const profile = modelProfile(model);

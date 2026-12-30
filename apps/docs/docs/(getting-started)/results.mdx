@@ -1,0 +1,91 @@
+---
+title: Results and costs
+description: Check a price, find saved files and recover a queued request without paying twice.
+sidebar:
+  label: Results and costs
+---
+
+## Preview a request
+
+Save [the vase photo](/images/commands/vase.jpg) as `vase.jpg`. Check what removing the background will cost before you submit the request.
+
+```sh
+motif cutout vase.jpg --dry-run --format json --fields model,cost,costBasis,costRate,output
+```
+
+```json
+{
+  "model": "birefnet",
+  "cost": null,
+  "costBasis": "unknown",
+  "costRate": { "kind": "compute-second", "usd": 0.000575 },
+  "output": "vase-cutout.png"
+}
+```
+
+The preview is free. The example shortens the output path to the filename. Remove `--dry-run` to submit a paid request after [setting your key](/setup).
+
+## Read a price
+
+All prices are in US dollars. A rate tells you the price of one unit. The total depends on how many units the request uses.
+
+| `costBasis` | Meaning |
+| --- | --- |
+| `unknown` | The total is `null`. Show `costRate` if present, or “cost unknown”. |
+| `projected` | Motif estimated the price from the request. The estimate can remain after the run. |
+| `measured` | fal supplied a charge or Motif calculated the cost from actual usage. |
+
+For the vase, 0.25 billable compute seconds at $0.000575 per second would cost **$0.00014375**. If fal reports that usage, the result includes `billableUnits: 0.25`. Time spent in the queue, elapsed time and the length of a video can all differ from billed compute time.
+
+Motif uses fal’s reported charge when available, including an explicit zero. Keep estimates separate when adding costs, and round only for display. Check fal’s billing records for account discounts and the final charge.
+
+## Find the saved files
+
+By default the CLI prints a summary in a terminal and JSON when piped. Use `--format json` in scripts. Select top-level fields with `--fields`. After a run, the field for a saved file depends on the command.
+
+| Command | Result |
+| --- | --- |
+| `motif "prompt"`, including edits with `-e`, and `motif vary` | `images[].path` |
+| `motif cutout`, `motif erase` and other file-producing tasks | `path` for the main file and `files[].path` for all saved files |
+| `motif ask "question"` | `answer` for a text response |
+| `motif sheet` | `path` |
+| `motif --last` | `output` |
+
+Use `-o` to choose the destination inside your Git repository, or inside the current directory outside a repository. For tasks that return several files, such as [material maps](/commands/material), give a directory ending in `/`. Use the local path in your next command. Remote URLs expire.
+
+## Check past runs
+
+```sh
+motif --last --format json --fields output,model,cost,costBasis
+motif --history --limit 5 --format json --fields output,model,cost,costBasis
+```
+
+History keeps the latest 100 file entries in `~/.motif/history.json`. Use `--offset 5` for the next page. In JSON, `generations` contains the entries and `costs` covers the full history, even when you request one page. With `--format ndjson` you get one entry per line.
+
+`costs.today`, `costs.session` and `costs.allTime` give recorded amounts. `costs.projected` tracks new estimates separately. `costs.unknown` counts requests without a price. A request for several images counts once, with the price split across the saved files. Text answers and `--ephemeral` runs don’t appear in history.
+
+CLI 5.12.0 and earlier could record an unknown compute charge as zero. For the affected models, Motif treats those entries as unknown when `costBasis` is missing. The original rows stay unchanged. Older totals can include estimates.
+
+## Resume a queued request
+
+Add `--async` to a task to submit a paid request and get the `requestId` immediately. Motif saves the details under `~/.motif/pending/`. If you’re interrupted, run `motif resume` to list pending jobs. Replace `REQUEST_ID` below with the ID from the list.
+
+```sh
+motif resume REQUEST_ID --dry-run
+motif resume REQUEST_ID --status
+motif resume REQUEST_ID
+```
+
+The first command checks the saved plan offline. The second checks progress once on fal. The last waits for the original result, saves the files and removes the pending record. Use `-o` to save somewhere else. Collecting the same job costs nothing extra.
+
+Synchronous requests, ephemeral runs and individual scenes in a series have no pending record. After `SUBMISSION_UNCERTAIN`, check the fal dashboard before submitting again. The original request may have gone through.
+
+## When a command fails
+
+Read the error `code` and `suggestions` on stderr. A nonzero exit code can still mean fal finished the work.
+
+- For `NO_MODEL_AVAILABLE`, check the supported sizes, formats and image count with `motif --describe generate` or the relevant task name.
+- For `FILES_NOT_SAVED`, check the output directory and recovery details before retrying.
+- If `historyRecorded` is `false` and `historyFailure` is present, check stdout for the saved paths. Fix the history file before starting another job.
+
+See the [error reference](https://github.com/howells/motif/blob/main/apps/cli/docs/errors.md) for recovery steps and [the SDK guide](/sdk#read-the-cost) for cost fields in Node.js.

@@ -48,13 +48,16 @@ const FLAG_COMMAND_NAMES = ["describe", "errors", "history", "last"];
 const FLAG_CLI: Record<string, { attributes: string[]; synopsis: string }> = {
   describe: {
     attributes: ["describe", "format", "fields"],
-    synopsis: "motif --describe [command]",
+    synopsis: "motif --describe [command] [options]",
   },
   history: {
     attributes: ["history", "limit", "offset", "format", "fields"],
     synopsis: "motif --history [options]",
   },
-  last: { attributes: ["last", "format", "fields"], synopsis: "motif --last" },
+  last: {
+    attributes: ["last", "format", "fields"],
+    synopsis: "motif --last [options]",
+  },
 };
 
 /** The subcommands that have a schema. */
@@ -153,7 +156,8 @@ function fullSchema(program: Command) {
     errors: ERROR_CATALOG,
     global_flags: globalFlags(describedCommands(program)),
     input_modes: {
-      combined: "Stdin JSON for base config, flags override specific fields.",
+      combined:
+        "You can combine stdin JSON with flags. If you set both numImages and -n, Motif uses numImages.",
       flags: "Traditional CLI flags (e.g. motif 'a cat' -m banana3 --og)",
       stdin_json:
         'Pipe a JSON payload to stdin: echo \'{"prompt":"a cat","model":"banana3"}\' | motif',

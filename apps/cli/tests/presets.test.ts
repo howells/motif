@@ -40,6 +40,16 @@ describe("format presets come from the SDK table", () => {
     }
   );
 
+  it("describes preset ratios without promising a fixed output size", async () => {
+    const { stdout } = await runMotifIn(home, ["--help"]);
+    expect(stdout).toContain("Open Graph / social share (16:9)");
+    for (const preset of Object.values(FORMAT_PRESETS)) {
+      if (preset.size !== undefined) {
+        expect(stdout).not.toContain(preset.size);
+      }
+    }
+  });
+
   it("lists every preset in --describe generate, sorted by id", async () => {
     const result = await runMotifIn(home, [
       "--describe",

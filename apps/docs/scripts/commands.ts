@@ -1,13 +1,5 @@
-/**
- * What the command pages say that the CLI itself does not: how the commands
- * are grouped, the plain headline each page leads with, the one-line wording
- * the Paper boards settled on, and one worked example per command with the images that show it.
- *
- * Everything else on a command page (synopsis, options, Models, prices, the
- * dry run) is read from `motif --describe` and the SDK by `generate-commands.ts`, so
- * nothing here can drift from what the tool does. This file contains only the
- * words and pictures that no schema carries.
- */
+// The CLI and SDK supply options, model IDs, prices and dry runs.
+// The examples, sample files and gallery captions live here.
 
 export interface Picture {
   readonly alt: string;
@@ -21,18 +13,16 @@ export interface Picture {
 }
 
 export interface Example {
-  /** What you type after `motif`, as the page shows it. */
+  /** Complete command, including `motif`. */
   readonly args: string;
-  /** Files the command names, mapped to the picture they stand in for, so the
-   * dry run has real inputs to read. Keys are the names `args` uses. */
-  readonly inputs?: Readonly<Record<string, string>>;
+  /** Actual filenames in public/images/commands, linked on the page and used for dry runs. */
+  readonly inputs?: readonly string[];
   /** The short introduction under the Example heading. */
   readonly note: string;
   /** What the command prints, where that is the point of the example. */
   readonly output?: string;
-  /** Show only these keys of the dry run, through `jq`, where the command has
-   * no `--fields` and the whole plan would fill the page. */
-  readonly pick?: readonly string[];
+  /** Select fields for an example with a different result shape, such as a series. */
+  readonly fields?: readonly string[];
   readonly pictures?: readonly Picture[];
 }
 
@@ -55,7 +45,7 @@ export interface CommandSpec {
    * where the CLI's own description says the same. */
   readonly summary?: string;
   /** The CLI has no `--describe` entry for it: it is interactive, and no agent
-   * calls it. The page shows the example as its synopsis. */
+   * calls it. The example is the full command. */
   readonly undescribed?: true;
 }
 
@@ -83,7 +73,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: 'motif "amber bottles and a brass dish on a walnut shelf"',
-          note: "For a specific model, use `--model`. To include reference photos, add `-e` before each filename.",
+          note: 'Start with a prompt. To edit [the vase photo](/images/commands/vase.jpg), save `vase.jpg` and try `motif "add a sprig of rosemary" -e vase.jpg --dry-run`. Repeat `-e` to include more references.',
           pictures: [
             {
               alt: "Two amber glass bottles, one holding dried flowers, and a small brass dish on a walnut shelf, with low sun across a green wall",
@@ -94,29 +84,29 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Generate an image",
         id: "generate",
-        lede: "Let Motif choose a model based on your settings or pick one yourself.",
+        lede: "Create an image from a prompt or edit a photo with `-e`.",
         summary: "Generate an image from a prompt",
       },
       {
         example: {
           args: "motif vary vase.jpg -n 2",
-          inputs: { "vase.jpg": "vase.jpg" },
-          note: 'Use `-n 2` for two variations. For a specific change, try `--prompt "add dried flowers"`.',
+          inputs: ["vase.jpg"],
+          note: 'Use `-n 2` for two variations. Omit the filename to vary your last saved image. For an image in your history, Motif can reuse the original prompt and model. To change the prompt, add `--prompt "add dried flowers"`.',
           pictures: [
             before("vase.jpg", "A stone vase on a linen cloth"),
-            after("vase-vary.jpg", "The same vase with dried stems in it"),
+            after("vase-vary.jpg", "The vase filled with dried stems"),
           ],
         },
         headline: "Try a few variations",
         id: "vary",
-        lede: "Leave out the filename to use the last image you made with Motif.",
+        lede: "Create variations from a photo or your last saved image.",
         summary: "Make variations of an image",
       },
       {
         example: {
           args: 'motif series run "pottery on a plaster shelf" --count 4',
-          note: "Generate four images of pottery on a plaster shelf. Change `--count` to adjust the size of the series.",
-          pick: ["count", "estimatedCost"],
+          note: "Choose a theme and a scene count from 1 to 24. The full preview includes a prompt for each scene.",
+          fields: ["count", "estimatedCost"],
           pictures: [
             {
               alt: "The first image in a set of pottery on a plaster shelf",
@@ -144,7 +134,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif erase --text label.jpg",
-          inputs: { "label.jpg": "label.jpg" },
+          inputs: ["label.jpg"],
           note: "Remove the lettering from the card and keep the paper texture.",
           pictures: [
             {
@@ -168,11 +158,11 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif cutout vase.jpg",
-          inputs: { "vase.jpg": "vase.jpg" },
+          inputs: ["vase.jpg"],
           note: "Isolate the vase on a transparent background.",
           pictures: [
             before("vase.jpg", "A stone vase on a linen cloth"),
-            after("vase-cutout.png", "The vase alone on a transparent ground"),
+            after("vase-cutout.png", "The vase on a transparent background"),
           ],
         },
         headline: "Remove the background",
@@ -181,9 +171,9 @@ export const GROUPS: readonly GroupSpec[] = [
       },
       {
         example: {
-          args: "motif reframe room.jpg --square",
-          inputs: { "room.jpg": "interior.jpg" },
-          note: "Use `--square` to turn a wide photo into a square without cropping the sides.",
+          args: "motif reframe interior.jpg --square",
+          inputs: ["interior.jpg"],
+          note: "Add space above and below a wide photo with `--square`. For exact sizes, use `--sizes 1080x1080,1200x630`.",
           pictures: [
             before("interior.jpg", "A bright room in a wide frame"),
             after(
@@ -199,8 +189,8 @@ export const GROUPS: readonly GroupSpec[] = [
       },
       {
         example: {
-          args: "motif upscale small.jpg --scale 4",
-          inputs: { "small.jpg": "upscale-source.jpg" },
+          args: "motif upscale upscale-source.jpg --scale 4",
+          inputs: ["upscale-source.jpg"],
           note: "With `--scale 4`, a photo 360 pixels wide becomes 1,440 pixels wide.",
           pictures: [
             before(
@@ -221,7 +211,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif restore damaged.jpg",
-          inputs: { "damaged.jpg": "damaged.jpg" },
+          inputs: ["damaged.jpg"],
           note: "Sharpen a blurry photo of a green jug.",
           pictures: [
             before(
@@ -239,7 +229,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: 'motif relight living-room.jpg "early evening, the lamp on and glowing warm, blue dusk outside"',
-          inputs: { "living-room.jpg": "living-room.jpg" },
+          inputs: ["living-room.jpg"],
           note: "Turn on the lamp and change the time of day to dusk.",
           pictures: [
             before(
@@ -255,11 +245,8 @@ export const GROUPS: readonly GroupSpec[] = [
       },
       {
         example: {
-          args: "motif restyle room.jpg --like reference.jpg",
-          inputs: {
-            "reference.jpg": "restyle-reference.jpg",
-            "room.jpg": "interior.jpg",
-          },
+          args: "motif restyle interior.jpg --like restyle-reference.jpg",
+          inputs: ["interior.jpg", "restyle-reference.jpg"],
           note: "Pass an ink and watercolour sketch as the style reference with `--like`.",
           pictures: [
             before(
@@ -284,11 +271,8 @@ export const GROUPS: readonly GroupSpec[] = [
       },
       {
         example: {
-          args: "motif try-on person.jpg --garment jacket.jpg",
-          inputs: {
-            "jacket.jpg": "garment.jpg",
-            "person.jpg": "person.jpg",
-          },
+          args: "motif try-on person.jpg --garment garment.jpg",
+          inputs: ["person.jpg", "garment.jpg"],
           note: "Start with a portrait. Use `--garment` for the photo of the jacket.",
           pictures: [
             before(
@@ -316,8 +300,8 @@ export const GROUPS: readonly GroupSpec[] = [
     commands: [
       {
         example: {
-          args: 'motif ask "how many vessels are on the shelf?" shelf.jpg',
-          inputs: { "shelf.jpg": "apothecary.jpg" },
+          args: 'motif ask "how many vessels are on the shelf?" apothecary.jpg',
+          inputs: ["apothecary.jpg"],
           note: "Put the question before the filename.",
           output: "Three bottles, one bowl.",
           pictures: [
@@ -335,8 +319,8 @@ export const GROUPS: readonly GroupSpec[] = [
       },
       {
         example: {
-          args: 'motif segment "the bowl" shelf.jpg',
-          inputs: { "shelf.jpg": "apothecary.jpg" },
+          args: 'motif segment "the bowl" apothecary.jpg',
+          inputs: ["apothecary.jpg"],
           note: "Cut out the white bowl without drawing a mask.",
           pictures: [
             before(
@@ -352,8 +336,8 @@ export const GROUPS: readonly GroupSpec[] = [
       },
       {
         example: {
-          args: "motif map room.jpg",
-          inputs: { "room.jpg": "interior.jpg" },
+          args: "motif map interior.jpg",
+          inputs: ["interior.jpg"],
           note: "By default, `motif map` produces a depth map. Lighter areas are closer to the camera.",
           pictures: [
             before("interior.jpg", "A bright room"),
@@ -374,8 +358,8 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif material linen.jpg",
-          inputs: { "linen.jpg": "linen.jpg" },
-          note: "This is the base colour map from a photo of linen. [Check how the texture repeats](https://motif-sdk.dev/seamless-texture-checker) before covering a larger surface.",
+          inputs: ["linen.jpg"],
+          note: "Extract the base colour and surface detail from a photo of linen. [Check how the texture repeats](https://motif-sdk.dev/seamless-texture-checker) before covering a larger surface.",
           pictures: [
             before("linen.jpg", "A flat photograph of woven linen"),
             after("linen-basecolor.jpg", "The base colour map of the linen"),
@@ -405,8 +389,8 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif layers vessel.jpg",
-          inputs: { "vessel.jpg": "vessel.jpg" },
-          note: "The pot, plinth and background each get a separate layer. The preview shows the pot on its own.",
+          inputs: ["vessel.jpg"],
+          note: "Motif saves the layers in `vessel-layers/`. The preview shows the pot without the background. To specify the layers, repeat `--layer` three to six times, starting with the background.",
           pictures: [
             before(
               "vessel.jpg",
@@ -421,13 +405,13 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Split an image into layers",
         id: "layers",
-        lede: "Describe which parts of a scene you want on separate layers.",
+        lede: "Separate a photo into transparent layers automatically or describe each layer.",
         summary: "Separate an image into transparent layers",
       },
       {
         example: {
           args: "motif vectorize mark.jpg",
-          inputs: { "mark.jpg": "mark.jpg" },
+          inputs: ["mark.jpg"],
           note: "Trace the sprig and circle as editable SVG paths.",
           pictures: [
             before(
@@ -444,7 +428,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif mesh figure.jpg --rig",
-          inputs: { "figure.jpg": "figure.jpg" },
+          inputs: ["figure.jpg"],
           note: "Add `--rig` to give the figure a skeleton for posing and animation.",
           pictures: [
             before("figure.jpg", "A person in linen standing in an empty room"),
@@ -458,9 +442,9 @@ export const GROUPS: readonly GroupSpec[] = [
       },
       {
         example: {
-          args: 'motif animate "the light moves across the shelf" shelf.jpg',
-          inputs: { "shelf.jpg": "apothecary.jpg" },
-          note: "Sunlight moves across the shelf for five seconds. The preview shows a single frame from the video.",
+          args: 'motif animate "the light moves across the shelf" apothecary.jpg',
+          inputs: ["apothecary.jpg"],
+          note: "A five-second clip with audio costs about $0.84 at the default rate. The preview shows one frame of sunlight moving across the shelf.",
           pictures: [
             before("apothecary.jpg", "The still image of the shelf"),
             after("apothecary-poster.jpg", "A frame from the video"),
@@ -506,7 +490,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif --describe erase --format json",
-          note: "Pass `erase` to list the options and output fields for removing an object.",
+          note: "Pass `erase` to list the options and output fields for removing an object. Use `motif --describe tasks` to find a command or `motif --describe errors` to look up an error code.",
         },
         headline: "Inspect a command",
         id: "describe",
@@ -515,7 +499,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif --last",
-          note: "Add `--format json` to see the full prompt and model ID.",
+          note: "Add `--format json --fields output,model,cost,costBasis` to see the saved path, model ID and cost.",
         },
         headline: "Find your last image",
         id: "last",
@@ -524,7 +508,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: "motif --history --limit 5",
-          note: "Show the five most recent entries. Add `--offset 5` for the next five.",
+          note: "Show the five most recent saved files. Add `--offset 5` for the next page. See [results and costs](/results#check-past-runs) for totals across pages.",
         },
         headline: "Check your history and costs",
         id: "history",
@@ -535,7 +519,7 @@ export const GROUPS: readonly GroupSpec[] = [
           "Add `--dry-run` to check the original command and output path without contacting fal. Use `--status` to check progress on fal.",
         example: {
           args: "motif resume 8f2a1c3e-91d4-4b6a-a7f0-52c19e7d3b04",
-          note: "Replace the example ID with the request ID from `--async` or an error message. To list pending requests, run `motif resume` without an ID.",
+          note: "Run `motif resume` to list pending jobs. Replace the example ID with the `requestId` from that list or from `--async`. See [how to resume a request](/results#resume-a-queued-request).",
         },
         headline: "Resume an interrupted request",
         id: "resume",
