@@ -29,7 +29,7 @@ export function ChapterSection({
           </h2>
         </Cell>
         <Cell desk={{ span: 4, start: 9 }}>
-          <p className="home-text">{chapter.intro}</p>
+          <p className="home-text text-balance">{chapter.intro}</p>
         </Cell>
       </Grid>
       <div className="home-entries">{children}</div>
@@ -40,11 +40,6 @@ export function ChapterSection({
 /** An entry's headline, in the display face. */
 export function Headline({ children }: { readonly children: ReactNode }) {
   return <h3 className="home-headline">{children}</h3>;
-}
-
-/** Any other words on the page: Inter at 14/24. */
-function Text({ children }: { readonly children: ReactNode }) {
-  return <p className="home-text">{children}</p>;
 }
 
 /** An entry's headline and line. Only a row of plates goes without them, and
@@ -63,7 +58,7 @@ export function EntryHeadline({ entry }: { readonly entry: Entry }) {
 }
 
 export function EntryBody({ entry }: { readonly entry: Entry }) {
-  return <Text>{wordsOf(entry).body}</Text>;
+  return <p className="home-text text-balance">{wordsOf(entry).body}</p>;
 }
 
 /** The entry's command, with the phone's shorter one where it has one. */

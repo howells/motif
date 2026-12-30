@@ -32,11 +32,11 @@ function Ask() {
         >
           <div className="flex flex-col gap-2">
             <p className="home-text text-muted">{question.speaker}</p>
-            <p className="home-text">{question.text}</p>
+            <p className="home-text text-balance">{question.text}</p>
           </div>
           <div className="flex flex-col gap-2 border-l border-(--rule) pl-3.25 lg:pl-5.75">
             <p className="home-text text-muted">{answer.speaker}</p>
-            <p className="home-text home-answer">{answer.text}</p>
+            <p className="home-text home-answer text-balance">{answer.text}</p>
           </div>
           <Words entry={ask} />
         </Cell>

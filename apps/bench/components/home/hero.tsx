@@ -48,7 +48,7 @@ export function Hero() {
           className="home-hero-words flex flex-col gap-4"
           desk={{ span: 4, start: 9 }}
         >
-          <p className="home-text">{hero.intro}</p>
+          <p className="home-text text-balance">{hero.intro}</p>
           <div className="flex flex-col items-start gap-6 lg:flex-row lg:flex-wrap lg:items-baseline">
             <CommandLink command={hero.install} />
             <a className="home-link home-text -my-2.5" href={hero.cli.href}>
@@ -72,7 +72,7 @@ export function Hero() {
         <figcaption>
           <Grid className="pt-2 lg:pt-4">
             <Cell desk={{ span: 6, start: 1 }}>
-              <p className="home-text text-muted">
+              <p className="home-text text-muted text-balance">
                 <Responsive
                   desk={figure.caption}
                   phone={figure.phone?.caption}

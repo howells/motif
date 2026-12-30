@@ -52,7 +52,7 @@ export function Close() {
         </Cell>
         <Cell className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
           <p className="home-headline">{wordmark}</p>
-          <p className="home-text text-muted">{close.credit}</p>
+          <p className="home-text text-muted text-balance">{close.credit}</p>
         </Cell>
       </Grid>
     </footer>

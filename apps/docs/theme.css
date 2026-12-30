@@ -187,6 +187,7 @@
 .prose h3 {
   letter-spacing: -0.02em;
   text-transform: none;
+  text-wrap: balance;
 }
 
 /* A page's title is the display face at heading size: Faculty Glyphic 28/32. */
@@ -203,6 +204,7 @@
   font-size: 0.875rem;
   line-height: 1.25rem;
   color: var(--blume-muted-foreground);
+  text-wrap: balance;
 }
 
 .prose h2 {
@@ -227,6 +229,10 @@
 
 .prose p {
   line-height: 1.25rem;
+}
+
+.prose > :is(p, ul, ol) {
+  text-wrap: pretty;
 }
 
 .prose a:not(.blume-heading-anchor) {

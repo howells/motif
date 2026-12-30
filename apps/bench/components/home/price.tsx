@@ -22,7 +22,9 @@ export function Price() {
           </h2>
           {/* On desktop the line runs four of the cell's five columns. */}
           <div className="lg:grid lg:grid-cols-5 lg:gap-x-(--home-gutter)">
-            <p className="home-text lg:col-span-4">{PRICE.intro}</p>
+            <p className="home-text text-balance lg:col-span-4">
+              {PRICE.intro}
+            </p>
           </div>
           <div>
             <CommandLink command={PRICE.command} />
