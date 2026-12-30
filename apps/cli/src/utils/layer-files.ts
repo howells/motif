@@ -15,6 +15,7 @@ import type { WrittenFile } from "./output-files";
 async function renamed(file: WrittenFile, stem: string): Promise<WrittenFile> {
   const path = join(dirname(file.path), `${stem}${extname(file.path)}`);
   await rename(file.path, path);
+
   return { ...file, path };
 }
 
@@ -29,7 +30,9 @@ export async function backgroundFirst(
   const transparent = await Promise.all(
     files.map(async (file) => await hasTransparentPixels(file.path))
   );
+
   const background = files[transparent.indexOf(false)];
+
   if (
     files.length < 2 ||
     background === undefined ||
@@ -37,7 +40,9 @@ export async function backgroundFirst(
   ) {
     return files;
   }
+
   const foreground = files.filter((file) => file !== background);
+
   return await Promise.all([
     renamed(background, "background"),
     ...foreground.map(

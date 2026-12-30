@@ -25,6 +25,7 @@ const tempHomes: string[] = [];
 function tempHome(): string {
   const dir = mkdtempSync(join(tmpdir(), "motif-commander-errors-"));
   tempHomes.push(dir);
+
   return dir;
 }
 
@@ -69,15 +70,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function parseEnvelope(result: CliResult): Record<string, unknown> {
   const payload: unknown = JSON.parse(result.stderr.trim());
+
   if (!isRecord(payload)) {
     throw new TypeError(`Expected a JSON object on stderr: ${result.stderr}`);
   }
+
   return payload;
 }
 
 afterEach(() => {
   while (tempHomes.length > 0) {
     const dir = tempHomes.pop();
+
     if (dir !== undefined) {
       rmSync(dir, { force: true, recursive: true });
     }
@@ -89,6 +93,7 @@ describe("commander argument errors", () => {
     const result = await runMotif(["segment", "--format", "json"]);
 
     const envelope = parseEnvelope(result);
+
     expect(envelope).toMatchObject({
       code: "INVALID_OPTION",
       error: true,
@@ -109,7 +114,9 @@ describe("commander argument errors", () => {
     ]);
 
     expect(result.code).toBe(2);
+
     const envelope = parseEnvelope(result);
+
     expect(envelope.code).toBe("INVALID_OPTION");
   });
 
@@ -117,7 +124,9 @@ describe("commander argument errors", () => {
     const result = await runMotif(["series", "show", "--format", "json"]);
 
     expect(result.code).toBe(2);
+
     const envelope = parseEnvelope(result);
+
     expect(envelope.code).toBe("INVALID_OPTION");
   });
 
@@ -125,7 +134,9 @@ describe("commander argument errors", () => {
     const result = await runMotif(["--bogus-flag", "--format", "json"]);
 
     expect(result.code).toBe(2);
+
     const envelope = parseEnvelope(result);
+
     expect(envelope.code).toBe("INVALID_OPTION");
   });
 
@@ -156,10 +167,12 @@ describe("help and version are not failures", () => {
 
   it("prints root help and version and exits 0", async () => {
     const help = await runMotif(["--help"]);
+
     expect(help.code).toBe(0);
     expect(help.stdout).toContain("Usage: motif");
 
     const version = await runMotif(["--version"]);
+
     expect(version.code).toBe(0);
     expect(version.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/);
   });

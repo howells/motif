@@ -17,7 +17,8 @@ import {
   sep,
 } from "node:path";
 
-import { parseJsonAs } from "./json";
+import type { StdinPayload } from "./cli-types";
+import { isRecord } from "./stored-json";
 
 // -- Control character filtering --
 
@@ -60,9 +61,11 @@ const RESERVED_PROMPT_WORDS: Record<string, string> = {
  */
 export function reservedPromptSuggestion(prompt: string): string | null {
   const word = prompt.trim().toLowerCase();
+
   if (word === "" || /\s/.test(word)) {
     return null;
   }
+
   return RESERVED_PROMPT_WORDS[word] ?? null;
 }
 
@@ -82,11 +85,13 @@ export function validateResourceId(id: string, label: string): string {
   if (id.trim() === "") {
     throw new Error(`${label} cannot be empty`);
   }
+
   if (CONTROL_CHAR_REGEX.test(id)) {
     throw new Error(
       `${label} contains control characters: ${JSON.stringify(id)}`
     );
   }
+
   if (
     id === "." ||
     id.includes("..") ||
@@ -95,16 +100,19 @@ export function validateResourceId(id: string, label: string): string {
   ) {
     throw new Error(`${label} contains path traversal: ${JSON.stringify(id)}`);
   }
+
   if (PERCENT_TRAVERSAL_REGEX.test(id)) {
     throw new Error(
       `${label} contains percent-encoded traversal: ${JSON.stringify(id)}`
     );
   }
+
   if (EMBEDDED_QUERY_REGEX.test(id)) {
     throw new Error(
       `${label} contains embedded query params: ${JSON.stringify(id)}`
     );
   }
+
   return id;
 }
 
@@ -114,15 +122,19 @@ export function parseIntegerOption(
   options: { max?: number; min?: number } = {}
 ): number {
   const parsed = typeof value === "number" ? value : Number(value);
+
   if (!Number.isInteger(parsed)) {
     throw new TypeError(`${label} must be an integer: ${value}`);
   }
+
   if (options.min !== undefined && parsed < options.min) {
     throw new Error(`${label} must be >= ${options.min}: ${value}`);
   }
+
   if (options.max !== undefined && parsed > options.max) {
     throw new Error(`${label} must be <= ${options.max}: ${value}`);
   }
+
   return parsed;
 }
 
@@ -132,15 +144,19 @@ export function parseNumberOption(
   options: { max?: number; min?: number } = {}
 ): number {
   const parsed = typeof value === "number" ? value : Number(value);
+
   if (!Number.isFinite(parsed)) {
     throw new TypeError(`${label} must be a number: ${value}`);
   }
+
   if (options.min !== undefined && parsed < options.min) {
     throw new Error(`${label} must be >= ${options.min}: ${value}`);
   }
+
   if (options.max !== undefined && parsed > options.max) {
     throw new Error(`${label} must be <= ${options.max}: ${value}`);
   }
+
   return parsed;
 }
 
@@ -150,11 +166,13 @@ export function validateEnumOption<T extends string>(
   label: string
 ): T {
   const match = allowed.find((option) => option === value);
+
   if (match === undefined) {
     throw new Error(
       `${label} must be one of ${allowed.join(", ")}: ${JSON.stringify(value)}`
     );
   }
+
   return match;
 }
 
@@ -165,14 +183,18 @@ export function validateEnumOption<T extends string>(
  */
 export function outputRoot(cwd: string = process.cwd()): string {
   let dir = resolve(cwd);
+
   for (;;) {
     if (existsSync(join(dir, ".git"))) {
       return dir;
     }
+
     const parent = dirname(dir);
+
     if (parent === dir) {
       return resolve(cwd);
     }
+
     dir = parent;
   }
 }
@@ -192,11 +214,13 @@ export function validateOutputPath(
       `Output path contains percent-encoded traversal: ${outputPath}`
     );
   }
+
   if (EMBEDDED_QUERY_REGEX.test(outputPath)) {
     throw new Error(
       `Output path contains embedded query params: ${outputPath}`
     );
   }
+
   if (CONTROL_CHAR_REGEX.test(outputPath)) {
     throw new Error(
       `Output path contains control characters: ${JSON.stringify(outputPath)}`
@@ -221,6 +245,7 @@ export function validateOutputPath(
 /** Whether `path` is not `root` or something under it. */
 function leavesRoot(root: string, path: string): boolean {
   const rel = relative(root, path);
+
   return rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
 }
 
@@ -237,22 +262,28 @@ function realPathOf(path: string): string {
   const missing: string[] = [];
   const seen = new Set<string>();
   let hops = 0;
+
   for (;;) {
     try {
       return join(realpathSync(existing), ...missing);
     } catch (error) {
-      if (
-        !(error instanceof Error && "code" in error && error.code === "ENOENT")
-      ) {
+      if (!(
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "ENOENT"
+      )) {
         throw error;
       }
     }
+
     try {
       const target = readlinkSync(existing);
       hops += 1;
+
       if (seen.has(existing) || hops > MAX_SYMLINK_HOPS) {
         throw new Error(`Symlink loop while resolving path: ${path}`);
       }
+
       seen.add(existing);
       existing = resolve(dirname(existing), target);
       continue;
@@ -265,10 +296,13 @@ function realPathOf(path: string): string {
       }
       // Not a symlink: the name does not exist, so look one level up.
     }
+
     const parent = dirname(existing);
+
     if (parent === existing) {
       return path;
     }
+
     missing.unshift(basename(existing));
     existing = parent;
   }
@@ -286,6 +320,7 @@ export function validateEditPath(editPath: string): string {
       `Edit path contains percent-encoded traversal: ${editPath}`
     );
   }
+
   if (CONTROL_CHAR_REGEX.test(editPath)) {
     throw new Error(
       `Edit path contains control characters: ${JSON.stringify(editPath)}`
@@ -299,14 +334,13 @@ export function validateEditPath(editPath: string): string {
   }
 
   const ext = resolved.toLowerCase();
-  if (
-    !(
-      ext.endsWith(".png") ||
-      ext.endsWith(".jpg") ||
-      ext.endsWith(".jpeg") ||
-      ext.endsWith(".webp")
-    )
-  ) {
+
+  if (!(
+    ext.endsWith(".png") ||
+    ext.endsWith(".jpg") ||
+    ext.endsWith(".jpeg") ||
+    ext.endsWith(".webp")
+  )) {
     throw new Error(`Edit image must be PNG, JPG, or WebP: ${editPath}`);
   }
 
@@ -344,9 +378,9 @@ const STDIN_FIRST_BYTE_TIMEOUT_MS = 250;
  *   determines the action and stdin would merely supplement it — that is the
  *   case a programmatic parent hits, and where the grace period applies.
  */
-export async function readStdinJson<T>(
+export async function readStdinJson(
   waitIndefinitely = true
-): Promise<T | null> {
+): Promise<StdinPayload | null> {
   if (process.stdin.isTTY) {
     return null;
   }
@@ -383,17 +417,26 @@ export async function readStdinJson<T>(
       finish(() => {
         if (!data.trim()) {
           resolve(null);
+
           return;
         }
+
+        let value: unknown;
+
         try {
-          resolve(parseJsonAs<T>(data));
+          value = JSON.parse(data);
         } catch (error) {
           reject(
             new Error(
               `Invalid JSON on stdin: ${error instanceof Error ? error.message : String(error)}`
             )
           );
+
+          return;
         }
+
+        // Each command validates the fields it consumes.
+        resolve(isRecord(value) ? value : null);
       });
     });
     process.stdin.on("error", (error) => {

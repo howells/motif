@@ -66,6 +66,7 @@ describe("unknown cost in history", () => {
     });
 
     const loaded = await loadHistory();
+
     expect(loaded.generations[0]?.cost).toBeNull();
   });
 
@@ -79,6 +80,7 @@ describe("unknown cost in history", () => {
     ]);
 
     const { totalCost } = await loadHistory();
+
     expect(totalCost.session).toBeCloseTo(0.1, 10);
     expect(totalCost.today).toBeCloseTo(0.1, 10);
     expect(totalCost.allTime).toBeCloseTo(0.1, 10);
@@ -106,12 +108,14 @@ describe("cost provenance in history", () => {
   it("reads old flat zeros as unknown without altering the stored file or a measured zero", async () => {
     const { addGenerations, loadHistory } = await import("../src/utils/config");
     const old = { ...generation(0, "old"), model: "birefnet" };
+
     const yesterday = {
       ...old,
       id: "previous",
       timestamp: "2020-01-02T12:00:00.000Z",
       model: "sam2-auto",
     };
+
     await addGenerations([
       old,
       yesterday,
@@ -122,6 +126,7 @@ describe("cost provenance in history", () => {
     ]);
     const original = readFileSync(historyPath(), "utf-8");
     const view = await loadHistory();
+
     expect(view.generations.map((item) => item.cost)).toStrictEqual([
       null,
       null,
@@ -136,7 +141,9 @@ describe("cost provenance in history", () => {
       today: 1,
     });
     expect(readFileSync(historyPath(), "utf-8")).toBe(original);
+
     await addGenerations([generation(0.0000001, "new")]);
+
     expect(readStoredHistory()).toHaveProperty("generations.0", old);
     expect(readStoredHistory()).toHaveProperty("generations.1", yesterday);
   });
@@ -154,11 +161,14 @@ describe("cost provenance in history", () => {
       generation(0.0000001, "new"),
     ]);
     const beforeCap = await loadHistory();
+
     expect(beforeCap.totalCost.unknown.allTime).toBe(2);
+
     await addGenerations(
       Array.from({ length: 100 }, (_, i) => generation(0, String(i)))
     );
     const afterCap = await loadHistory();
+
     expect(afterCap.totalCost.unknown).toStrictEqual(
       beforeCap.totalCost.unknown
     );
@@ -176,6 +186,7 @@ describe("cost provenance in history", () => {
       { ...generation(0.00000011, "measured"), costBasis: "measured" },
     ]);
     const { totalCost } = await loadHistory();
+
     expect(totalCost.unknown.allTime).toBe(1);
     expect(totalCost.allTime).toBe(0.00000011);
     expect(totalCost.projected).toStrictEqual({

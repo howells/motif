@@ -7,20 +7,16 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PassThrough } from "node:stream";
 
-import { render } from "ink";
+import { cleanup, render } from "ink-testing-library";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * Drives the real Studio App through ink with fake terminal streams, against a
- * temp HOME. ink-testing-library is not a dependency, so this is the same
- * harness in a few lines: a TTY-looking stdin the test types into and a stdout
- * that records every frame (ink's `debug` mode writes each one whole).
- */
-
+/** Drive the real Studio app with an in-memory terminal and a temporary HOME. */
 const DOWN = "\u001B[B";
+const UP = "\u001B[A";
+const LEFT = "\u001B[D";
+const RIGHT = "\u001B[C";
 const ENTER = "\r";
 
 const originalHome = process.env.HOME;
@@ -39,38 +35,18 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   rmSync(home, { force: true, recursive: true });
   process.env.HOME = originalHome;
   process.env.USERPROFILE = originalUserProfile;
 });
 
-class FakeStdin extends PassThrough {
-  isTTY = true;
-  setRawMode(): this {
-    return this;
-  }
-  ref(): this {
-    return this;
-  }
-  unref(): this {
-    return this;
-  }
-}
-
-class FakeStdout extends PassThrough {
-  columns = 100;
-  frames: string[] = [];
-  isTTY = true;
-  rows = 40;
-  constructor() {
-    super();
-    this.on("data", (chunk: Buffer) => {
-      this.frames.push(chunk.toString());
-    });
-  }
-}
-
 const DEADLINE_MS = 15_000;
+
+// Ink wraps the error message after the path, which varies with the temporary HOME.
+function showsInvalidJson(frame: string): boolean {
+  return /not\s+valid\s+JSON/.test(frame);
+}
 
 /** Lets ink attach the effects (its input handlers) of what it just rendered. */
 async function flushEffects(): Promise<void> {
@@ -92,14 +68,17 @@ async function waitFor(
   deadlineMs = DEADLINE_MS
 ): Promise<void> {
   const end = Date.now() + deadlineMs;
+
   while (!condition()) {
     if (Date.now() > end) {
       throw new Error(`timed out waiting for ${what}`);
     }
+
     await new Promise((resolve) => {
       setTimeout(resolve, 10);
     });
   }
+
   await flushEffects();
 }
 
@@ -109,17 +88,9 @@ async function startStudio(configOverride: Record<string, unknown> = {}) {
   const config = { ...(await loadConfig()), ...configOverride };
   const history = await loadHistory();
 
-  const stdin = new FakeStdin();
-  const stdout = new FakeStdout();
-  const instance = render(createElement(App, { config, history }), {
-    debug: true,
-    exitOnCtrlC: false,
-    patchConsole: false,
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double standing in for the terminal's stdin
-    stdin: stdin as unknown as NodeJS.ReadStream,
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double standing in for the terminal's stdout
-    stdout: stdout as unknown as NodeJS.WriteStream,
-  });
+  const instance = render(createElement(App, { config, history }));
+  const { stdin, stdout } = instance;
+
   await waitFor("the first frame", () => stdout.frames.length > 0);
 
   return {
@@ -185,11 +156,11 @@ describe("Studio settings", () => {
     writeFileSync(path, "{broken");
 
     await studio.press(...OPEN_SETTINGS_RESOLUTION, ENTER, "s");
-    await studio.waitForFrame("the error banner", (frame) =>
-      frame.includes("not valid JSON")
-    );
+    await studio.waitForFrame("the error banner", showsInvalidJson);
+
     expect(studio.frame()).toContain("✗");
     expect(studio.frame()).toContain("Settings");
+
     studio.stop();
 
     expect(readFileSync(path, "utf-8")).toBe("{broken");
@@ -231,8 +202,10 @@ describe("Studio settings", () => {
     await studio.waitForFrame("the error banner", (frame) =>
       frame.includes("gone.png")
     );
+
     expect(studio.frame()).toContain("Choose an image");
     expect(studio.frame()).not.toContain("Checking cost");
+
     studio.stop();
   });
 
@@ -241,16 +214,101 @@ describe("Studio settings", () => {
     writeFileSync(join(motifDir, "history.json"), "{broken");
 
     await studio.press(DOWN, ENTER);
-    await studio.waitForFrame("the error banner", (frame) =>
-      frame.includes("not valid JSON")
-    );
+    await studio.waitForFrame("the error banner", showsInvalidJson);
+
     expect(studio.frame()).toContain("✗");
+
     studio.stop();
   });
 
   it("starts without an API key", async () => {
     const studio = await startStudio();
+
     expect(studio.frame()).toContain("Generate");
+
+    studio.stop();
+  });
+});
+
+describe("Studio navigation", () => {
+  it("keeps the custom tier, aspect and resolution through review", async () => {
+    const studio = await startStudio();
+
+    await studio.press(ENTER, "A ceramic bowl", ENTER, "\t");
+
+    expect(studio.frame()).toContain("Speed or quality");
+
+    await studio.press(DOWN, ENTER);
+
+    expect(studio.frame()).toContain("Aspect ratio");
+
+    await studio.press(RIGHT, RIGHT, ENTER);
+
+    expect(studio.frame()).toContain("Resolution");
+
+    await studio.press(DOWN, ENTER);
+
+    expect(studio.frame()).toMatch(
+      /Review.*Tier: balanced.*Aspect: 4:3.*Resolution: 1K.*Cost:/s
+    );
+
+    await studio.press("n");
+
+    expect(studio.frame()).toContain("Make an image from a prompt");
+
+    studio.stop();
+  });
+
+  it("keeps the cursor on the right image across full and partial pages", async () => {
+    const { addGenerations } = await import("../src/utils/config");
+    await addGenerations(
+      Array.from({ length: 10 }, (_, i) => ({
+        aspect: "1:1" as const,
+        cost: null,
+        id: String(i),
+        model: "banana3",
+        output: `image-${i}.png`,
+        prompt: `Image ${i}`,
+        resolution: "1K" as const,
+        timestamp: "2026-01-01T00:00:00.000Z",
+      }))
+    );
+    const studio = await startStudio();
+
+    await studio.press(DOWN, DOWN, ENTER, RIGHT);
+
+    expect(studio.frame()).toMatch(/◆ Image 1.*Page 2\/2/s);
+
+    await studio.press(UP);
+
+    expect(studio.frame()).toContain("Page 1/2");
+    expect(studio.frame()).toContain("◆ Image 2");
+
+    await studio.press(DOWN, DOWN);
+
+    expect(studio.frame()).toContain("◆ Image 0");
+
+    await studio.press(LEFT);
+
+    expect(studio.frame()).toContain("◆ Image 9");
+
+    studio.stop();
+  });
+
+  it("previews a preset, edits the aspect ratio and cancels without generating", async () => {
+    const studio = await startStudio();
+    await studio.press(ENTER, "A ceramic bowl", ENTER, ENTER);
+
+    expect(studio.frame()).toMatch(/Review.*Aspect: 1:1.*Cost:/s);
+
+    await studio.press(DOWN, ENTER, DOWN, ENTER);
+
+    expect(studio.frame()).toContain("◆ Aspect: 4:3");
+
+    await studio.press("n");
+
+    expect(studio.frame()).toContain("Make an image from a prompt");
+
     studio.stop();
   });
 });

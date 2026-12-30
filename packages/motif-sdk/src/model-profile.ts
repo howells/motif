@@ -8,7 +8,7 @@ import { generationSizing, toolSizing } from "./model-sizing";
 import type { ModelSizing } from "./model-sizing";
 import { MODELS } from "./models";
 import type { Capability, RankedModel } from "./tasks";
-import { falToolParameters } from "./tool-parameters.generated";
+import { falToolParameters } from "./tool-parameters";
 import type { FalToolConfig, ScaleRange } from "./tool-types";
 import { FAL_TOOLS, isFalToolId } from "./tools";
 import type { FalToolId } from "./tools";
@@ -45,33 +45,43 @@ export interface ModelProfile {
 
 function generationProfile(id: string, config: ModelConfig): ModelProfile {
   const capabilities = new Set<Capability>(["image"]);
+
   if (config.supportsBackground === true) {
     capabilities.add("transparency");
   }
+
   if (config.supportsEdit) {
     capabilities.add("references");
   }
+
   if (config.supportsMaskImage === true) {
     capabilities.add("mask");
   }
+
   if (config.supportsMarkupImage === true) {
     capabilities.add("markup");
   }
+
   if ((config.sizeMode ?? "aspect_ratio") !== "none") {
     capabilities.add("aspect");
   }
+
   if (config.supportsResolution) {
     capabilities.add("resolution");
   }
+
   if (config.supportsNumImages) {
     capabilities.add("count");
   }
+
   if (config.supportsSeed === true) {
     capabilities.add("seed");
   }
+
   if (config.supportsOutputFormat === true) {
     capabilities.add("outputFormat");
   }
+
   return {
     name: config.name,
     aspects: config.supportedAspects,
@@ -112,26 +122,35 @@ function toolProfile(tool: FalToolId): ModelProfile {
   const keys = new Set(
     falToolParameters(tool).map((parameter) => parameter.key)
   );
+
   const config: FalToolConfig = FAL_TOOLS[tool];
+
   const capabilities = new Set<Capability>([
     config.inputKind === "video" ? "video" : "image",
   ]);
+
   for (const [capability, parameters] of TOOL_PARAMETER_CAPABILITIES) {
     if (parameters.some((parameter) => keys.has(parameter))) {
       capabilities.add(capability);
     }
   }
+
   const takesReference = "referenceField" in config;
+
   if (takesReference) {
     capabilities.add("references");
   }
+
   if (config.maskField !== undefined) {
     capabilities.add("mask");
   }
+
   if (config.keepsAlpha === true) {
     capabilities.add("transparency");
   }
+
   const sizing = toolSizing(tool);
+
   return {
     name: config.name,
     capabilities,
@@ -152,6 +171,7 @@ export function withEntry(
   if (entry.supports === undefined) {
     return profile;
   }
+
   return {
     ...profile,
     capabilities: new Set([...profile.capabilities, ...entry.supports]),
@@ -161,11 +181,14 @@ export function withEntry(
 /** The profile for a Model id, or undefined when no registry knows it. */
 export function modelProfile(model: string): ModelProfile | undefined {
   const config = MODELS[model];
+
   if (config !== undefined) {
     return generationProfile(model, config);
   }
+
   if (isFalToolId(model)) {
     return toolProfile(model);
   }
+
   return undefined;
 }

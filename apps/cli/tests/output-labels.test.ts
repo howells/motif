@@ -28,6 +28,7 @@ describe("saveFiles output labels", () => {
     stubFetch();
     const dir = await mkdtemp(join(tmpdir(), "lbl-"));
     const maps = ["basecolor", "normal", "roughness", "metalness", "height"];
+
     const { written } = await saveFiles(
       maps.map((label, i) => ({
         key: "images",
@@ -36,6 +37,7 @@ describe("saveFiles output labels", () => {
       })),
       { directory: dir }
     );
+
     expect(written.map((w) => basename(w.path))).toStrictEqual(
       maps.map((m) => `${m}.png`)
     );
@@ -44,6 +46,7 @@ describe("saveFiles output labels", () => {
   it("follows a reordered request option rather than the schema default", async () => {
     stubFetch();
     const dir = await mkdtemp(join(tmpdir(), "lbl-"));
+
     // What patina returns when the caller reorders `maps`. Labelling these in
     // the schema's default order would name the normal map "basecolor".
     const requested = [
@@ -53,6 +56,7 @@ describe("saveFiles output labels", () => {
       "metalness",
       "height",
     ];
+
     const { written } = await saveFiles(
       requested.map((label, i) => ({
         key: "images",
@@ -61,6 +65,7 @@ describe("saveFiles output labels", () => {
       })),
       { directory: dir }
     );
+
     expect(written.map((w) => basename(w.path))).toStrictEqual(
       requested.map((m) => `${m}.png`)
     );
@@ -69,6 +74,7 @@ describe("saveFiles output labels", () => {
   it("falls back to positional names when only some files are labelled", async () => {
     stubFetch();
     const dir = await mkdtemp(join(tmpdir(), "lbl-"));
+
     const { written } = await saveFiles(
       [
         { key: "images", label: "basecolor", url: "https://x/0.png" },
@@ -76,6 +82,7 @@ describe("saveFiles output labels", () => {
       ],
       { directory: dir }
     );
+
     expect(written.map((w) => basename(w.path))).toStrictEqual([
       "images.png",
       "images-2.png",
@@ -86,6 +93,7 @@ describe("saveFiles output labels", () => {
     stubFetch();
     const dir = await mkdtemp(join(tmpdir(), "lbl-"));
     const layers = ["0-background", "1-left-amber-glass-bottle", "2-pear"];
+
     const { written } = await saveFiles(
       layers.map((label, i) => ({
         key: "layers",
@@ -94,6 +102,7 @@ describe("saveFiles output labels", () => {
       })),
       { directory: dir }
     );
+
     expect(written.map((w) => basename(w.path))).toStrictEqual(
       layers.map((name) => `${name}.png`)
     );
@@ -102,10 +111,12 @@ describe("saveFiles output labels", () => {
   it("is unchanged when no labels are given", async () => {
     stubFetch();
     const dir = await mkdtemp(join(tmpdir(), "lbl-"));
+
     const { written } = await saveFiles(
       [0, 1].map((i) => ({ key: "masks", url: `https://x/${i}.png` })),
       { directory: dir }
     );
+
     expect(written.map((w) => basename(w.path))).toStrictEqual([
       "masks.png",
       "masks-2.png",

@@ -24,12 +24,14 @@ function stubFal(url: string): void {
     vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       const requestUrl =
         input instanceof Request ? input.url : input.toString();
+
       const body =
         init?.method === "POST"
           ? { request_id: "save-test-request" }
           : requestUrl.includes("/status")
             ? { status: "COMPLETED" }
             : { images: [{ url }] };
+
       return new Response(JSON.stringify(body), {
         headers: { "content-type": "application/json" },
         status: 200,
@@ -40,6 +42,7 @@ function stubFal(url: string): void {
 
 vi.mock(import("../src/utils/image"), async (importActual) => {
   const actual = await importActual<typeof import("../src/utils/image")>();
+
   return {
     ...actual,
     downloadImage: vi.fn(),
@@ -94,10 +97,12 @@ describe("generateImage save flow", () => {
     vi.mocked(image.getFileSize).mockReturnValue("1.0KB");
 
     const written: string[] = [];
+
     const stdoutSpy = vi
       .spyOn(process.stdout, "write")
       .mockImplementation((chunk) => {
         written.push(String(chunk));
+
         return true;
       });
 
@@ -121,8 +126,11 @@ describe("generateImage save flow", () => {
     // The structured result must also report the actual path.
     stdoutSpy.mockRestore();
     const jsonLine = written.find((chunk) => chunk.trimStart().startsWith("{"));
+
     expect(jsonLine).toBeDefined();
+
     const payload: unknown = JSON.parse(jsonLine ?? "{}");
+
     expect(payload).toMatchObject({
       command: "generate",
       images: [{ path: actualPath }],
@@ -153,10 +161,12 @@ describe("generateImage save flow", () => {
     vi.mocked(image.getFileSize).mockReturnValue("1.0KB");
 
     const written: string[] = [];
+
     const stdoutSpy = vi
       .spyOn(process.stdout, "write")
       .mockImplementation((chunk) => {
         written.push(String(chunk));
+
         return true;
       });
 
@@ -170,14 +180,18 @@ describe("generateImage save flow", () => {
 
     stdoutSpy.mockRestore();
     const jsonLine = written.find((chunk) => chunk.trimStart().startsWith("{"));
+
     expect(jsonLine).toBeDefined();
+
     const payload: unknown = JSON.parse(jsonLine ?? "{}");
+
     expect(payload).toMatchObject({
       images: [{ path: actualPath, remoteUrl }],
     });
 
     const { loadHistory } = await import("../src/utils/config");
     const history = await loadHistory();
+
     expect(history.generations.at(-1)).toMatchObject({
       lens: "85mm",
       output: actualPath,

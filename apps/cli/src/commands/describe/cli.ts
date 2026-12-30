@@ -13,6 +13,7 @@ import type { Schema } from "./notes";
 /** One option, as `--help` prints it: the flags, and the help line with its default. */
 function optionFact(command: Command, option: Option): Schema {
   const help = command.createHelp();
+
   return {
     description: help.optionDescription(option),
     flags: help.optionTerm(option),
@@ -37,6 +38,7 @@ function ownOptions(command: Command): readonly Option[] {
 /** The synopsis, with the default command spelled as it is typed: `motif [prompt]`. */
 function synopsis(command: Command, isDefault: boolean): string {
   const usage = command.createHelp().commandUsage(command);
+
   return isDefault ? usage.replace("motif generate", "motif") : usage;
 }
 
@@ -47,6 +49,7 @@ function synopsis(command: Command, isDefault: boolean): string {
 export function cliFacts(command: Command): Schema {
   const help = command.createHelp();
   const isDefault = command.name() === "generate";
+
   return {
     options: optionFacts(command, ownOptions(command)),
     synopsis: synopsis(command, isDefault),
@@ -74,11 +77,14 @@ export function flagCliFacts(
     const found = owner.options.find(
       (option) => option.attributeName() === attribute
     );
+
     if (found === undefined) {
       throw new Error(`The root has no --${attribute} flag`);
     }
+
     return found;
   });
+
   return { options: optionFacts(owner, options), synopsis: usage };
 }
 
@@ -88,9 +94,11 @@ export function flagCliFacts(
  */
 export function commonOptions(verbs: readonly Command[]): Schema[] {
   const [first, ...others] = verbs;
+
   if (first === undefined) {
     throw new Error("The program has no Task verbs");
   }
+
   return optionFacts(
     first,
     first.options.filter((option) =>

@@ -16,6 +16,7 @@ describe(buildGenerateBody, () => {
       quality: "xhigh",
       transparent: true,
     });
+
     expect(generated.endpoint).toBe(`${route}/text-to-image`);
     expect(generated.body).toMatchObject({
       quality: "xhigh",
@@ -23,6 +24,7 @@ describe(buildGenerateBody, () => {
       output_format: "png",
     });
     expect(generated.body).not.toHaveProperty("reasoning_effort");
+
     const edited = buildGenerateBody({
       model,
       prompt: "Change the glaze",
@@ -30,6 +32,7 @@ describe(buildGenerateBody, () => {
       editImageUrls: ["https://example.com/vase.png"],
       maskImageUrl: "https://example.com/mask.png",
     });
+
     expect(edited.endpoint).toBe(`${route}/edit`);
     expect(edited.body).toMatchObject({
       quality: "max",
@@ -66,11 +69,13 @@ describe(buildGenerateBody, () => {
       expect(
         buildGenerateBody({ model, prompt: "A poster" }).body
       ).toMatchObject({ quality: "high" });
+
       const low = buildGenerateBody({
         model,
         prompt: "A poster",
         quality: "low",
       }).body;
+
       expect(low.quality).toBe("low");
       expect(low).not.toHaveProperty("reasoning_effort");
     }
@@ -78,6 +83,7 @@ describe(buildGenerateBody, () => {
 
   it("routes Nano Banana 3 generation, 8K, references, and medium thinking", () => {
     const reference = "https://example.com/reference.png";
+
     const generated = buildGenerateBody({
       aspect: "16:9",
       model: "banana3",
@@ -85,6 +91,7 @@ describe(buildGenerateBody, () => {
       resolution: "8K",
       thinkingLevel: "medium",
     });
+
     expect(generated.endpoint).toBe("google/nano-banana-3");
     expect(generated.body).toMatchObject({
       aspect_ratio: "16:9",
@@ -92,6 +99,7 @@ describe(buildGenerateBody, () => {
       resolution: "8K",
       thinking_level: "medium",
     });
+
     const edited = buildGenerateBody({
       aspect: "8:1",
       editImageUrls: [reference],
@@ -99,6 +107,7 @@ describe(buildGenerateBody, () => {
       prompt: "Change the glaze to cobalt",
       resolution: "4K",
     });
+
     expect(edited.endpoint).toBe("google/nano-banana-3/edit");
     expect(edited.body).toMatchObject({
       aspect_ratio: "8:1",
@@ -124,11 +133,13 @@ describe(buildGenerateBody, () => {
 
   it("routes MAI 2.7's edit in the source's own size", () => {
     const reference = "https://example.com/reference.png";
+
     const mai = buildGenerateBody({
       model: "mai-image-2.7",
       prompt: "A poster",
       editImageUrls: [reference],
     });
+
     expect(mai.endpoint).toBe("microsoft/mai-image-2.7/edit");
     expect(mai.body.image_urls).toEqual([reference]);
     expect(mai.body).not.toHaveProperty("image_size");
@@ -223,6 +234,7 @@ describe(buildGenerateBody, () => {
         prompt: "a room",
         resolution,
       });
+
       expect(body.image_size).toEqual(imageSize);
     }
   );
@@ -246,6 +258,7 @@ describe(buildGenerateBody, () => {
       prompt: "extend the room",
       resolution: "4K",
     });
+
     expect(body.image_size).toEqual({ height: 2448, width: 3264 });
   });
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { History } from "../../utils/config";
 import { formatRunCost } from "../../utils/cost";
 import { openImage } from "../../utils/image";
+import { historyDate } from "../history-date";
 
 interface GalleryScreenProps {
   history: History;
@@ -11,53 +12,49 @@ interface GalleryScreenProps {
 }
 
 export function GalleryScreen({ history, onBack }: GalleryScreenProps) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [page, setPage] = useState(0);
+  const [cursor, setCursor] = useState(0);
   const pageSize = 8;
-
-  // Reverse to display newest-first (storage is oldest-first for O(1) push)
-  const generations = [...history.generations].reverse();
+  const generations = history.generations.toReversed();
+  const page = Math.floor(cursor / pageSize);
+  const selectedIndex = cursor % pageSize;
   const totalPages = Math.ceil(generations.length / pageSize);
   const pageItems = generations.slice(page * pageSize, (page + 1) * pageSize);
-
-  const handleUpArrow = () => {
-    if (selectedIndex > 0) {
-      setSelectedIndex(selectedIndex - 1);
-    } else if (page > 0) {
-      setPage(page - 1);
-      setSelectedIndex(pageSize - 1);
-    }
-  };
-
-  const handleDownArrow = () => {
-    if (selectedIndex < pageItems.length - 1) {
-      setSelectedIndex(selectedIndex + 1);
-    } else if (page < totalPages - 1) {
-      setPage(page + 1);
-      setSelectedIndex(0);
-    }
-  };
 
   useInput((_input, key) => {
     if (key.escape) {
       onBack();
+
       return;
     }
+
     if (key.upArrow) {
-      handleUpArrow();
+      setCursor((current) => Math.max(0, current - 1));
     }
+
     if (key.downArrow) {
-      handleDownArrow();
+      setCursor((current) =>
+        Math.min(Math.max(0, generations.length - 1), current + 1)
+      );
     }
-    if (key.leftArrow && page > 0) {
-      setPage(page - 1);
-      setSelectedIndex(0);
+
+    if (key.leftArrow) {
+      setCursor((current) =>
+        current < pageSize
+          ? current
+          : (Math.floor(current / pageSize) - 1) * pageSize
+      );
     }
-    if (key.rightArrow && page < totalPages - 1) {
-      setPage(page + 1);
-      setSelectedIndex(0);
+
+    if (key.rightArrow) {
+      setCursor((current) => {
+        const nextPage = (Math.floor(current / pageSize) + 1) * pageSize;
+
+        return nextPage < generations.length ? nextPage : current;
+      });
     }
+
     const selected = pageItems[selectedIndex];
+
     if (key.return && selected) {
       // Best-effort and never throws; a deleted image just does not open.
       openImage(selected.output);
@@ -87,11 +84,7 @@ export function GalleryScreen({ history, onBack }: GalleryScreenProps) {
 
       {pageItems.map((gen, index) => {
         const isSelected = index === selectedIndex;
-        const date = new Date(gen.timestamp);
-        const timeStr = `${date.toLocaleDateString()} ${date.toLocaleTimeString(
-          [],
-          { hour: "2-digit", minute: "2-digit" }
-        )}`;
+        const timeStr = historyDate(gen.timestamp, true);
 
         return (
           <Box key={gen.id} marginLeft={1}>

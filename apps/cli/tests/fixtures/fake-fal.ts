@@ -39,6 +39,7 @@ let polls = 0;
 function nextStatus(): string {
   const status = sequence[Math.min(polls, sequence.length - 1)] ?? jobStatus;
   polls += 1;
+
   return status;
 }
 
@@ -48,43 +49,59 @@ function requestUrl(input: Parameters<typeof fetch>[0]): string {
   if (input instanceof Request) {
     return input.url;
   }
+
   return input.toString();
 }
 
-globalThis.fetch = async (input, init) => {
-  const url = requestUrl(input);
-  if (!url.startsWith("https://")) {
-    return await realFetch(input, init);
-  }
+function recordRequest(url: string, init: RequestInit | undefined): void {
   if (log !== undefined && log !== "") {
     appendFileSync(
       log,
       `${JSON.stringify({ body: init?.body ?? null, method: init?.method ?? "GET", url })}\n`
     );
   }
+}
+
+globalThis.fetch = async (input, init) => {
+  const url = requestUrl(input);
+
+  if (!url.startsWith("https://")) {
+    return await realFetch(input, init);
+  }
+
+  recordRequest(url, init);
+
   if (url.startsWith("https://cdn.fake/broken")) {
     return new Response("broken", { status: 500 });
   }
+
   if (url.startsWith("https://cdn.fake/")) {
     return new Response(PNG_1X1, { headers: { "content-type": "image/png" } });
   }
+
   if (init?.method === "POST" && postStatus !== undefined) {
     return new Response("", { status: Number(postStatus) });
   }
+
   const parsed: unknown = JSON.parse(result);
+
   if (typeof parsed !== "object" || parsed === null) {
     throw new TypeError("FAKE_FAL_RESULT must be a JSON object");
   }
+
   let body: object = parsed;
+
   if (init?.method === "POST") {
     body = { request_id: "fake-request", ...parsed };
   } else if (url.includes("/status")) {
     if (statusBody !== undefined) {
       return new Response(statusBody, { status: 200 });
     }
+
     if (statusHttp !== undefined) {
       return new Response("", { status: Number(statusHttp) });
     }
+
     body = {
       status: nextStatus(),
       ...(statusError !== undefined && { error: statusError }),
@@ -92,6 +109,7 @@ globalThis.fetch = async (input, init) => {
   } else if (resultHttp !== undefined) {
     return new Response("", { status: Number(resultHttp) });
   }
+
   return new Response(JSON.stringify(body), {
     headers: {
       "content-type": "application/json",

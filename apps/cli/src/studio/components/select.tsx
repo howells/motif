@@ -2,6 +2,8 @@ import { Box, Text, useInput } from "ink";
 import { useState } from "react";
 
 export interface SelectItem {
+  /** Supply an id when multiple rows can have the same label. */
+  id?: string;
   /** A second column, dimmed unless the row is the cursor's. */
   detail?: string;
   label: string;
@@ -40,8 +42,9 @@ export function Select({
     <Box flexDirection="column">
       {items.map((item, index) => {
         const isSelected = index === cursor;
+
         return (
-          <Box key={`${item.label}-${index}`}>
+          <Box key={item.id ?? item.label}>
             <Text bold={isSelected} color={isSelected ? "magenta" : undefined}>
               {isSelected ? "◆ " : "  "}
               {item.label.padEnd(labelWidth)}

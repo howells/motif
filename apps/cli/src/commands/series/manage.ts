@@ -59,12 +59,14 @@ export async function cmdCreate(
 ): Promise<void> {
   try {
     const requested = resolveCreativeDirection(opts);
+
     const pinned = requested
       ? validateOption(
           emitOpts.format,
           () => validateCreativeDirection(requested).selected
         )
       : undefined;
+
     const look = hasText(pinned?.look) ? getLook(pinned.look) : undefined;
 
     const defaultAspect = hasText(opts.aspect)
@@ -72,6 +74,7 @@ export async function cmdCreate(
           validateEnumOption(opts.aspect ?? "", ASPECT_RATIOS, "aspect")
         )
       : undefined;
+
     const defaultResolution = hasText(opts.resolution)
       ? validateOption(emitOpts.format, () =>
           validateEnumOption(opts.resolution ?? "", RESOLUTIONS, "resolution")
@@ -94,16 +97,19 @@ export async function cmdCreate(
     } else {
       console.log(chalk.green(`✓ Created series: ${config.name}`));
       console.log(`  Slug:  ${chalk.cyan(config.slug)}`);
+
       if (hasText(config.look) || hasText(config.mood)) {
         console.log(
           `  Look:  ${chalk.dim(config.look ?? "none")} | Mood: ${chalk.dim(config.mood ?? "none")}`
         );
       }
+
       if (config.stylePrompt) {
         console.log(
           `  Style: ${chalk.dim(config.stylePrompt.slice(0, 80))}...`
         );
       }
+
       if (config.refs.length > 0) {
         console.log(
           `  Refs:  ${config.refs.map((r) => `${r.tag}:${r.filename}`).join(", ")}`
@@ -120,6 +126,7 @@ export async function cmdList(emitOpts: EmitOptions): Promise<void> {
 
   if (emitOpts.format === "ndjson") {
     emitStream(series.map(seriesAsJson), emitOpts);
+
     return;
   }
 
@@ -132,6 +139,7 @@ export async function cmdList(emitOpts: EmitOptions): Promise<void> {
       },
       emitOpts
     );
+
     return;
   }
 
@@ -141,10 +149,12 @@ export async function cmdList(emitOpts: EmitOptions): Promise<void> {
         'No series found. Create one with: motif series create "My Series"'
       )
     );
+
     return;
   }
 
   console.log(chalk.bold(`\nSeries (${series.length}):\n`));
+
   for (const s of series) {
     const refWord = s.refs.length === 1 ? "ref" : "refs";
     const outputWord = s.outputs.length === 1 ? "output" : "outputs";
@@ -171,6 +181,7 @@ export async function cmdShow(
         },
         emitOpts
       );
+
       return;
     }
 
@@ -180,19 +191,23 @@ export async function cmdShow(
     console.log(
       `  Aspect: ${config.defaultAspect} | Resolution: ${config.defaultResolution}`
     );
+
     if (hasText(config.look) || hasText(config.mood)) {
       console.log(
         `  Look:   ${config.look ?? "none"} | Mood: ${config.mood ?? "none"}`
       );
     }
+
     if (config.stylePrompt) {
       console.log(`  Style:  ${chalk.dim(config.stylePrompt)}`);
     }
 
     if (config.refs.length > 0) {
       console.log(chalk.bold("\n  References:"));
+
       for (const ref of config.refs) {
         console.log(`    ${chalk.yellow(ref.tag)} → ${ref.filename}`);
+
         if (ref.description) {
           console.log(`      ${chalk.dim(ref.description)}`);
         }
@@ -201,11 +216,13 @@ export async function cmdShow(
 
     if (config.outputs.length > 0) {
       console.log(chalk.bold(`\n  Outputs (${config.outputs.length}):`));
+
       for (const out of config.outputs.slice(-5)) {
         console.log(
           `    ${chalk.dim(out.filename)} — ${out.prompt.slice(0, 50)}... (${formatRunCost(out)})`
         );
       }
+
       if (config.outputs.length > 5) {
         console.log(chalk.dim(`    ... and ${config.outputs.length - 5} more`));
       }
@@ -290,12 +307,15 @@ export async function cmdHistory(
   try {
     const config = await loadSeries(slug);
     const all = [...config.outputs].reverse();
+
     const limit = validateOption(emitOpts.format, () =>
       parseIntegerOption(opts.limit ?? "10", "limit", { min: 1 })
     );
+
     const offset = validateOption(emitOpts.format, () =>
       parseIntegerOption(opts.offset ?? "0", "offset", { min: 0 })
     );
+
     const page = all.slice(offset, offset + limit);
 
     if (emitOpts.format === "ndjson") {
@@ -304,6 +324,7 @@ export async function cmdHistory(
         page.map((out) => ({ ...out })),
         emitOpts
       );
+
       return;
     }
 
@@ -320,11 +341,13 @@ export async function cmdHistory(
         },
         emitOpts
       );
+
       return;
     }
 
     if (page.length === 0) {
       console.log(chalk.yellow("No outputs yet in this series."));
+
       return;
     }
 
@@ -333,6 +356,7 @@ export async function cmdHistory(
         `\n${config.name} — Outputs (${offset + 1}-${offset + page.length} of ${all.length}):\n`
       )
     );
+
     for (const out of page) {
       console.log(`  ${chalk.dim(out.filename)}`);
       console.log(

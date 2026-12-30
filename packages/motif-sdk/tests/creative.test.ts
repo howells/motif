@@ -15,9 +15,11 @@ import { GENERATION_MODELS } from "../src/models";
 /** The clause the taxonomy holds for an option id. */
 function clauseOf(field: CreativeField, id: string): string {
   const option = CREATIVE_TAXONOMY[field].find((entry) => entry.id === id);
+
   if (option === undefined) {
     throw new Error(`no ${field} option ${id}`);
   }
+
   return option.clause;
 }
 
@@ -55,6 +57,7 @@ describe(enrichPrompt, () => {
 
   it("joins the base prompt, look, look defaults, mood and exclusions in order", () => {
     const interior = getLook("interior");
+
     const result = enrichPrompt({
       creative: {
         mood: "overcast",
@@ -171,6 +174,7 @@ describe(enrichPrompt, () => {
       },
       prompt: "a green kitchen",
     });
+
     expect(interior.prompt).not.toContain("eye level");
     expect(interior.prompt).not.toContain("35mm");
     expect(interior.prompt).toContain("Overhead");
@@ -180,12 +184,14 @@ describe(enrichPrompt, () => {
       creative: { look: "portrait" },
       prompt: "a ceramicist",
     });
+
     expect(portraitDefault.prompt).toContain("Framed waist-up. No text.");
 
     const portraitWide = enrichPrompt({
       creative: { look: "portrait", shot: "wide" },
       prompt: "a ceramicist",
     });
+
     expect(portraitWide.prompt).not.toContain("waist-up");
     expect(portraitWide.prompt).toMatch(/No text\.$/);
 
@@ -193,11 +199,13 @@ describe(enrichPrompt, () => {
       creative: { lens: "24mm", look: "editorial" },
       prompt: "a studio",
     });
+
     expect(editorial24.prompt).not.toContain("shallow depth of field");
   });
 
   it("never emits two camera framing or lens instructions for any photographic combination", () => {
     const photographic = LOOKS.filter((look) => look.photographic);
+
     for (const look of photographic) {
       for (const shot of CREATIVE_TAXONOMY.shot) {
         for (const lens of CREATIVE_TAXONOMY.lens) {
@@ -205,11 +213,14 @@ describe(enrichPrompt, () => {
             creative: { lens: lens.id, look: look.id, shot: shot.id },
             prompt: "a room",
           });
+
           const focalLengths = prompt.match(/\b\d+mm\b/g) ?? [];
+
           expect(focalLengths.length).toBeLessThanOrEqual(1);
           expect(prompt.toLowerCase()).not.toContain("eye level");
           expect(prompt.toLowerCase()).not.toContain("waist-up");
           expect(prompt.toLowerCase()).not.toContain("editorial distance");
+
           if (lens.id === "24mm") {
             expect(prompt.toLowerCase()).not.toContain(
               "shallow depth of field"
@@ -236,6 +247,7 @@ describe(enrichPrompt, () => {
 
   it("appends look, shot, lens, mood and exclusions in that order", () => {
     const interior = getLook("interior");
+
     expect(
       enrichPrompt({
         creative: {
@@ -260,6 +272,7 @@ describe(enrichPrompt, () => {
         });
 
         expect(result.creative.selected).toStrictEqual({ [field]: option.id });
+
         const expected = [
           "a room",
           option.clause,
@@ -275,6 +288,7 @@ describe(enrichPrompt, () => {
         ]
           .map((part) => capitalise(part))
           .join(". ");
+
         expect(result.prompt).toBe(`${expected}.`);
       }
     }
@@ -285,6 +299,7 @@ describe("house looks", () => {
   it("gives every look and mood a unique id", () => {
     for (const field of CREATIVE_FIELDS) {
       const ids = CREATIVE_TAXONOMY[field].map((option) => option.id);
+
       expect(new Set(ids).size).toBe(ids.length);
     }
   });

@@ -16,6 +16,7 @@ export type { Result, ResultAsync } from "neverthrow";
 
 // ─── Result Types (re-exported from neverthrow) ─────────────────
 export { err, ok } from "neverthrow";
+
 // ─── Sizing ──────────────────────────────────────────────────────
 export {
   ASPECT_RATIOS,
@@ -24,6 +25,7 @@ export {
   ImageSizeBoundsError,
   RESOLUTIONS,
 } from "./aspects";
+
 export {
   CREATIVE_FIELDS,
   CREATIVE_TAXONOMY,
@@ -45,6 +47,7 @@ export {
   type ShotId,
   validateCreativeDirection,
 } from "./creative";
+
 export {
   ACCOUNT_LOCKED,
   INVALID_RESPONSE,
@@ -53,20 +56,26 @@ export {
   REQUEST_NOT_FOUND,
   SUBMISSION_UNCERTAIN,
 } from "./errors";
+
 export { INVALID_OPTION } from "./task-plan-shared";
+
 export {
   type PromptWarning,
   type PromptWarningRule,
   promptWarnings,
 } from "./prompt-warnings";
+
 export {
   getFalKeyFromEnv,
   type MotifEnv,
   motifEnvSchema,
   parseMotifEnv,
 } from "./env";
+
 export { MotifError } from "./errors";
+
 export { formatCost, sumCosts } from "./tool-cost";
+
 export type { OutputDimensions, ResolvedCost } from "./tool-cost";
 
 // ─── Tasks ───────────────────────────────────────────────────────
@@ -83,7 +92,9 @@ export {
   type Tier,
   TIERS,
 } from "./tasks";
+
 export { modelProfile, type ModelProfile } from "./model-profile";
+
 export {
   type Blocker,
   type Capability,
@@ -98,6 +109,7 @@ export {
   tierChangesChoice,
   type Unblocker,
 } from "./resolve";
+
 export {
   createMotif,
   type FalFetch,
@@ -122,4 +134,5 @@ export type {
   ImageSizeBounds,
   Resolution,
 } from "./types";
+
 export type { ModelSizing, SizingKind } from "./model-sizing";

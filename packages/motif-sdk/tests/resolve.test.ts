@@ -52,7 +52,9 @@ describe("resolveTask ranking", () => {
       { mask: true, tier: "balanced" },
       fal
     );
+
     expect(result.ok).toBe(true);
+
     if (result.ok) {
       expect(MODELS[result.model]?.supportsMaskImage).toBe(true);
     }
@@ -62,6 +64,7 @@ describe("resolveTask ranking", () => {
 describe("curated generation and editing", () => {
   it("uses the editing order for a generation with References", () => {
     const edited = resolveTask("vary", { source: "image", tier: "fast" }, fal);
+
     expect(edited.ok).toBe(true);
     expect(
       resolveTask("generate", { references: 1, tier: "fast" }, fal)
@@ -116,6 +119,7 @@ describe("resolveTask refusals", () => {
 
   it("fails an explicit Model the Task does not rank", () => {
     const result = resolveTask("generate", { model: "topaz-image" }, fal);
+
     expect(result).toMatchObject({
       blockedBy: "unknown-model",
       ok: false,
@@ -173,6 +177,7 @@ describe("Tier and Source", () => {
     TASK_IDS.flatMap((task) => TIERS.map((tier) => [task, tier] as const))
   )("resolves %s at the %s Tier with an empty request", (task, tier) => {
     const source = task === "generate" || task === "vary" ? undefined : "image";
+
     expect(resolveTask(task, { source, tier }, fal).ok).toBe(true);
   });
 });
@@ -181,6 +186,7 @@ describe("modes and required inputs", () => {
   it("resolves a plain erase and an erase with a mask to different Models", () => {
     const plain = resolveTask("erase", { source: "image" }, fal);
     const masked = resolveTask("erase", { mask: true }, fal);
+
     expect(plain.ok && masked.ok).toBe(true);
     expect(plain.ok && masked.ok && plain.model !== masked.model).toBe(true);
   });
@@ -253,6 +259,7 @@ describe("modes and required inputs", () => {
   it("resolves a mode at its own Tier ranking", () => {
     const fast = resolveTask("map", { mode: "edges", tier: "fast" }, fal);
     const quality = resolveTask("map", { mode: "edges", tier: "quality" }, fal);
+
     expect(fast).toMatchObject({ ok: true, tier: "fast" });
     expect(quality).toMatchObject({ ok: true, tier: "quality" });
   });
@@ -290,6 +297,7 @@ describe("modes and required inputs", () => {
       keys: ["FAL_KEY"],
       pins: { erase: "text-removal" },
     };
+
     expect(resolveTask("erase", {}, pinned)).toMatchObject({
       chosenBy: "ranking",
       model: "sunburst",
@@ -318,11 +326,13 @@ describe("fixed Models that do not fit the request", () => {
       { source: "image" },
       { keys: ["FAL_KEY"], pins: { erase: "banana3" } }
     );
+
     expect(result).toMatchObject({ blockedBy: "unknown-model", ok: false });
   });
 
   it("reports a missing key before a missing input", () => {
     const result = resolveTask("erase", { source: "image" }, { keys: [] });
+
     expect(result).toMatchObject({
       blockedBy: "key",
       missingKey: "FAL_KEY",
@@ -344,18 +354,16 @@ describe("fixed Models that do not fit the request", () => {
   });
 });
 
-describe("a refusal says what the Model takes", () => {
-  const refusal = (
-    request: Parameters<typeof resolveTask>[1],
-    model: string
-  ) => {
-    const result = resolveTask("generate", request, {
-      ...fal,
-      pins: { generate: model },
-    });
-    return result.ok ? undefined : result;
-  };
+const refusal = (request: Parameters<typeof resolveTask>[1], model: string) => {
+  const result = resolveTask("generate", request, {
+    ...fal,
+    pins: { generate: model },
+  });
 
+  return result.ok ? undefined : result;
+};
+
+describe("a refusal says what the Model takes", () => {
   it("says a Model with no resolution setting has a fixed size", () => {
     expect(refusal({ resolution: "2K" }, "muse-image-2")?.message).toBe(
       "muse-image-2 (pin) takes no resolution setting, so its size is fixed; drop the resolution."

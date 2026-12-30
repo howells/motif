@@ -30,6 +30,7 @@ describe(promptWarnings, () => {
 
   it("flags a text-bearing object alongside a request for no text", () => {
     const warnings = promptWarnings("a shop sign on a brick wall, no text");
+
     expect(
       warnings.map((warning) => [warning.rule, warning.match])
     ).toStrictEqual([["text-bearing-object", "sign"]]);
@@ -40,6 +41,7 @@ describe(promptWarnings, () => {
 
   it("points an edit that removes or extends to the verb for it", () => {
     const warnings = promptWarnings("Remove the parked car", { editing: true });
+
     expect(
       warnings.map((warning) => [warning.rule, warning.match])
     ).toStrictEqual([["edit-has-verb", "Remove"]]);

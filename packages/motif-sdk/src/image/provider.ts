@@ -72,8 +72,10 @@ export function getProviderAdapter(
   provider: ImageProviderId
 ): ImageProviderAdapter {
   const adapter = PROVIDERS[provider];
+
   if (adapter === undefined) {
     throw new MotifError(`Unsupported image provider: ${provider}`, 0);
   }
+
   return adapter;
 }

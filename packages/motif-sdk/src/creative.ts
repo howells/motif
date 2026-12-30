@@ -106,9 +106,11 @@ export class CreativeOptionError
     this.name = "CreativeOptionError";
     this.availableIds = details.availableIds;
     this.field = details.field;
+
     if (details.incompatibleFields !== undefined) {
       this.incompatibleFields = details.incompatibleFields;
     }
+
     this.value = details.value;
   }
 }
@@ -422,7 +424,10 @@ export interface EnrichPromptOptions {
  * Newline style is normalized to `\n`; other text content is left unchanged.
  */
 export function sanitizePrompt(prompt: string): string {
-  return prompt.replace(CONTROL_CHAR_REGEX, "").replaceAll("\r\n", "\n").trim();
+  return prompt
+    .replaceAll(CONTROL_CHAR_REGEX, "")
+    .replaceAll("\r\n", "\n")
+    .trim();
 }
 
 /**
@@ -432,8 +437,10 @@ export function sanitizePrompt(prompt: string): string {
 function joinSentences(parts: readonly string[]): string {
   const sentences = parts.map((part) => {
     const sentence = part.trim().replace(TRAILING_PERIODS_REGEX, "");
+
     return sentence.charAt(0).toUpperCase() + sentence.slice(1);
   });
+
   return `${sentences.join(". ")}.`;
 }
 
@@ -448,9 +455,11 @@ function joinList(items: readonly string[], conjunction: "and" | "or"): string {
   if (items.length <= 1) {
     return items[0] ?? "";
   }
+
   if (items.length === 2) {
     return `${items[0]} ${conjunction} ${items[1]}`;
   }
+
   return `${items.slice(0, -1).join(", ")} ${conjunction} ${items.at(-1)}`;
 }
 
@@ -474,12 +483,14 @@ export function validateCreativeDirection(
 
   for (const field of CREATIVE_FIELDS) {
     const optionId = creative?.[field];
+
     if (optionId === undefined || optionId === "") {
       continue;
     }
 
     const fieldOptions: readonly CreativeOption[] = CREATIVE_TAXONOMY[field];
     const option = fieldOptions.find((candidate) => candidate.id === optionId);
+
     if (!option) {
       throw new CreativeOptionError({
         availableIds: fieldOptions.map((candidate) => candidate.id),
@@ -493,14 +504,17 @@ export function validateCreativeDirection(
   }
 
   const look = selected.look === undefined ? undefined : getLook(selected.look);
+
   if (look && !look.photographic) {
     const forbidden = PHOTOGRAPHIC_ONLY_FIELDS.filter(
       (field) => selected[field] !== undefined
     );
+
     if (forbidden.length > 0) {
-      const photographicLooks = LOOKS.filter(
-        (candidate) => candidate.photographic
-      ).map((candidate) => candidate.id);
+      const photographicLooks = LOOKS.flatMap((candidate) =>
+        candidate.photographic ? [candidate.id] : []
+      );
+
       throw new CreativeOptionError(
         {
           availableIds: photographicLooks,
@@ -520,7 +534,9 @@ export function validateCreativeDirection(
     chosenClauses.mood,
     look?.exclusions,
   ];
+
   const clauses: string[] = [];
+
   for (const clause of ordered) {
     if (clause !== undefined && !clauses.includes(clause)) {
       clauses.push(clause);

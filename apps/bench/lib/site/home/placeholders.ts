@@ -9,5 +9,6 @@ const PLACEHOLDERS = new Map(Object.entries(placeholders));
  * cut-out on a transparent ground, which gets none. */
 export function placeholderOf(src: string): string | undefined {
   const found = PLACEHOLDERS.get(src);
+
   return found === undefined ? undefined : `url(${found})`;
 }

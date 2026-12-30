@@ -24,52 +24,45 @@ function detectImageExtension(
   if (buffer[0] === 0xff && buffer[1] === 0xd8) {
     return ".jpg";
   }
-  if (
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47
-  ) {
+
+  const signature = buffer.toString("latin1", 0, 4);
+
+  if (signature === "\u0089PNG") {
     return ".png";
   }
-  if (
-    buffer[0] === 0x52 &&
-    buffer[1] === 0x49 &&
-    buffer[2] === 0x46 &&
-    buffer[3] === 0x46 &&
-    buffer[8] === 0x57 &&
-    buffer[9] === 0x45 &&
-    buffer[10] === 0x42 &&
-    buffer[11] === 0x50
-  ) {
+
+  if (signature === "RIFF" && buffer.toString("latin1", 8, 12) === "WEBP") {
     return ".webp";
   }
-  if (
-    buffer[0] === 0x47 &&
-    buffer[1] === 0x49 &&
-    buffer[2] === 0x46 &&
-    buffer[3] === 0x38
-  ) {
+
+  if (signature === "GIF8") {
     return ".gif";
   }
 
   const normalized = contentType?.split(";")[0]?.trim().toLowerCase();
+
   if (normalized === "image/jpeg" || normalized === "image/jpg") {
     return ".jpg";
   }
+
   if (normalized === "image/png") {
     return ".png";
   }
+
   if (normalized === "image/webp") {
     return ".webp";
   }
+
   if (normalized === "image/gif") {
     return ".gif";
   }
+
   if (normalized === "image/svg+xml") {
     return ".svg";
   }
+
   const head = buffer.subarray(0, 256).toString("utf-8").trimStart();
+
   if (
     head.startsWith("<svg") ||
     (head.startsWith("<?xml") && head.includes("<svg"))
@@ -86,9 +79,11 @@ function detectImageExtension(
  */
 export function withExtension(path: string, extension: string): string {
   const current = extname(path).toLowerCase();
+
   if (current === extension || (current === ".jpeg" && extension === ".jpg")) {
     return path;
   }
+
   return current === ""
     ? `${path}${extension}`
     : `${path.slice(0, -current.length)}${extension}`;
@@ -108,6 +103,7 @@ export function withFileExtension(path: string, extension: string): string {
 /** Extension carried by a URL path, ignoring query and fragment. */
 export function urlExtension(url: string): string {
   const extension = extname(url.split(URL_TAIL_REGEX)[0] ?? "").toLowerCase();
+
   return FILE_EXTENSION_REGEX.test(extension) ? extension : "";
 }
 
@@ -116,6 +112,7 @@ export function decodeDataUrl(
   url: string
 ): { buffer: Buffer; contentType: string } | null {
   const match = DATA_URL_REGEX.exec(url);
+
   return match?.[1] === undefined || match[2] === undefined
     ? null
     : { buffer: Buffer.from(match[2], "base64"), contentType: match[1] };
@@ -134,14 +131,18 @@ export async function saveBytes(
   outputPath: string
 ): Promise<string> {
   const detected = detectImageExtension(buffer, contentType);
+
   const actualPath =
     detected === null ? outputPath : withExtension(outputPath, detected);
+
   if (actualPath !== outputPath && existsSync(actualPath)) {
     throw new Error(
       `${outputPath} would be saved as ${actualPath} to match its image format, but ${actualPath} already exists: name the output ${actualPath}, or move that file`
     );
   }
+
   await atomicWrite(actualPath, buffer, 0o666);
+
   return actualPath;
 }
 
@@ -155,6 +156,7 @@ export async function downloadImage(
   }
 
   const response = await fetch(url);
+
   if (!response.ok) {
     throw new Error(`Failed to download image: ${response.statusText}`);
   }
@@ -178,6 +180,7 @@ export async function imageToDataUrl(imagePath: string): Promise<string> {
   // Detect MIME type from file content (magic bytes) rather than extension,
   // because sips can output JPEG data with a .png extension
   let mimeType = "image/png";
+
   if (buffer[0] === 0xff && buffer[1] === 0xd8) {
     mimeType = "image/jpeg";
   } else if (
@@ -206,6 +209,7 @@ export async function getImageDimensions(
   try {
     const { height, pageHeight, width } = await sharp(imagePath).metadata();
     const pageOrWholeHeight = pageHeight ?? height;
+
     return width === undefined || pageOrWholeHeight === undefined
       ? null
       : { height: pageOrWholeHeight, width };
@@ -221,15 +225,18 @@ export function getFileSize(filePath: string): string {
   if (bytes < 1024) {
     return `${bytes}B`;
   }
+
   if (bytes < 1024 * 1024) {
     return `${(bytes / 1024).toFixed(1)}KB`;
   }
+
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
 
 /** Path for image `index` in a multi-image batch: out.jpg -> out-1.jpg */
 export function indexedOutputPath(outputPath: string, index: number): string {
   const { dir, name, ext } = parse(outputPath);
+
   return join(dir, `${name}-${index + 1}${ext || ".png"}`);
 }
 
@@ -237,6 +244,7 @@ export function indexedOutputPath(outputPath: string, index: number): string {
 export function generateFilename(prefix = "motif"): string {
   const now = new Date();
   const timestamp = now.toISOString().slice(0, 19).replaceAll(/[-:T]/g, "");
+
   return `${prefix}-${timestamp}.png`;
 }
 
@@ -258,13 +266,17 @@ export function openImage(imagePath: string): boolean {
     execFile("open", [absolutePath], { env: SAFE_ENV }, () => {
       // Fire-and-forget: viewer errors are non-fatal
     });
+
     return true;
   }
+
   if (process.platform === "linux") {
     execFile("xdg-open", [absolutePath], { env: SAFE_ENV }, () => {
       // Fire-and-forget: viewer errors are non-fatal
     });
+
     return true;
   }
+
   return false;
 }

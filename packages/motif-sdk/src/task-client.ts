@@ -355,10 +355,12 @@ function outputKeysFor(
 ): readonly string[] {
   if (isFalToolId(model)) {
     const keys: readonly string[] = FAL_TOOLS[model].outputKeys;
+
     return body.enable_rigging === true && keys.includes(RIGGED_MESH_KEY)
       ? [RIGGED_MESH_KEY, ...keys.filter((key) => key !== RIGGED_MESH_KEY)]
       : keys;
   }
+
   return MODELS[model]?.outputKeys ?? ["images"];
 }
 
@@ -370,6 +372,7 @@ function outputDimensions(
   return keys.flatMap((key) => {
     const value = data[key];
     const items: unknown[] = Array.isArray(value) ? value : [value];
+
     return items.flatMap((item) =>
       isRecord(item) &&
       typeof item.width === "number" &&
@@ -388,22 +391,28 @@ function finishedCost(
   keys: readonly string[]
 ): ResolvedCost {
   const reported = reportedUsd(data.usage);
+
   if (reported !== undefined) {
     return { basis: "measured", usd: reported };
   }
+
   if (billableUnits !== undefined && model?.billedInDollars === true) {
     return { basis: "measured", usd: billableUnits };
   }
+
   const price = model?.price;
+
   if (price === undefined) {
     return plan.cost;
   }
+
   const measured = measuredToolCost(
     price,
     outputDimensions(data, keys),
     plan.body,
     billableUnits
   );
+
   // A stored plan may predate compute pricing and say the call is free.
   return measured.usd === null && price.kind !== "compute-second"
     ? plan.cost
@@ -415,19 +424,24 @@ function falOutput(plan: TaskPlan, result: FalRequestResult): TaskOutput {
   const keys = outputKeysFor(plan.model, plan.body);
   const urls = collectUrls(data, keys);
   const declared = isFalToolId(plan.model) ? FAL_TOOLS[plan.model] : undefined;
+
   const labels: OutputLabels =
     declared !== undefined && "outputLabels" in declared
       ? resolveOutputLabels(declared.outputLabels, plan.body, data)
       : {};
+
   const names = labelUrls(urls, labels);
+
   const files: TaskFile[] = urls.map(({ key, url }, index) => {
     const label = names[index];
+
     return label === undefined ? { key, url } : { key, label, url };
   });
 
   const fileKeys = new Set(
     keys.filter((key) => urlsFrom(data[key]).length > 0)
   );
+
   const rest = Object.fromEntries(
     Object.entries(data).filter(([key]) => !fileKeys.has(key))
   );
@@ -455,6 +469,7 @@ function webhookUrlError(
   if (webhookUrl === undefined) {
     return undefined;
   }
+
   try {
     if (new URL(webhookUrl).protocol === "https:") {
       return undefined;
@@ -462,12 +477,31 @@ function webhookUrlError(
   } catch {
     // Handled by the shared error below.
   }
+
   return new MotifError(
     "webhookUrl must be a valid https:// URL.",
     0,
     INVALID_OPTION,
     undefined,
     { field: "webhookUrl" }
+  );
+}
+
+function notFoundError(
+  error: MotifError,
+  endpoint: string,
+  requestId: string
+): MotifError {
+  if (!NOT_FOUND_STATUSES.has(error.status)) {
+    return error;
+  }
+
+  return new MotifError(
+    `fal has no request ${requestId} on ${endpoint}: the id is wrong, it belongs to another endpoint, or fal no longer keeps its result`,
+    error.status,
+    REQUEST_NOT_FOUND,
+    requestId,
+    { endpoint, requestId }
   );
 }
 
@@ -482,6 +516,7 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
 
   function connection(): Result<FalConnection, MotifError> {
     const apiKey = presentKey(config.falKey ?? getFalKeyFromEnv());
+
     if (apiKey === undefined) {
       return err(
         new MotifError("FAL_KEY is not set.", 0, MISSING_API_KEY, undefined, {
@@ -489,6 +524,7 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
         })
       );
     }
+
     return ok(falConnection(apiKey, config));
   }
 
@@ -516,19 +552,25 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     MotifError
   > {
     const fal = connection();
+
     if (fal.isErr()) {
       return err(fal.error);
     }
+
     const planned = planTask(task, input, {
       falKey: fal.value.apiKey,
       pins: config.pins,
     });
+
     if (planned.isErr()) {
       return err(planned.error);
     }
+
     const chosen = planned.value;
+
     const headers: Record<string, string> =
       input.ephemeral === true ? { "X-Fal-Store-IO": "0" } : {};
+
     return ok({
       chosen,
       fal: fal.value,
@@ -545,10 +587,13 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     input: TaskInput
   ): Promise<Result<TaskOutput, MotifError>> {
     const ready = prepareExecution(task, input);
+
     if (ready.isErr()) {
       return err(ready.error);
     }
+
     const { chosen, fal, prepared } = ready.value;
+
     // Only fal's queue reports state or hands back a request id before the run
     // finishes. `onSubmitted` queues any Model; `onProgress` queues a generation
     // Model, and a tool Model without a queue runs synchronously and reports
@@ -561,6 +606,7 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
           input.onSubmitted
         )
       : await runRequest(fal, prepared);
+
     return result.map((value) => falOutput(chosen, value));
   }
 
@@ -570,39 +616,28 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     options: SubmitOptions = {}
   ): Promise<Result<SubmittedTask, MotifError>> {
     const badWebhook = webhookUrlError(options.webhookUrl);
+
     if (badWebhook !== undefined) {
       return err(badWebhook);
     }
+
     const ready = prepareExecution(task, input);
+
     if (ready.isErr()) {
       return err(ready.error);
     }
+
     const { chosen, fal, prepared } = ready.value;
     const job = await submitRequest(fal, prepared, options.webhookUrl);
+
     if (job.isErr()) {
       return err(job.error);
     }
+
     return ok({
       plan: chosen,
       requestId: job.value.requestId,
     });
-  }
-
-  function notFoundError(
-    error: MotifError,
-    endpoint: string,
-    requestId: string
-  ): MotifError {
-    if (!NOT_FOUND_STATUSES.has(error.status)) {
-      return error;
-    }
-    return new MotifError(
-      `fal has no request ${requestId} on ${endpoint}: the id is wrong, it belongs to another endpoint, or fal no longer keeps its result`,
-      error.status,
-      REQUEST_NOT_FOUND,
-      requestId,
-      { endpoint, requestId }
-    );
   }
 
   async function withQueuedPlan<T>(
@@ -614,14 +649,18 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     ) => Promise<Result<T, MotifError>>
   ): Promise<Result<T, MotifError>> {
     const fal = connection();
+
     if (fal.isErr()) {
       return err(fal.error);
     }
+
     const endpoint = queueAppPath(stored.endpoint);
     const result = await action(fal.value, endpoint);
+
     if (result.isErr()) {
       return err(notFoundError(result.error, endpoint, requestId));
     }
+
     return result;
   }
 
@@ -645,9 +684,11 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
       requestId,
       async (fal, endpoint) => await getJobResult(fal, { endpoint, requestId })
     );
+
     if (fetched.isErr()) {
       return err(fetched.error);
     }
+
     return ok(falOutput(stored, fetched.value));
   }
 
@@ -662,9 +703,11 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
       async (fal, endpoint) =>
         await awaitQueuedRequest(fal, { endpoint, requestId }, onProgress)
     );
+
     if (result.isErr()) {
       return err(result.error);
     }
+
     return ok(falOutput(stored, result.value));
   }
 
@@ -674,9 +717,11 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     requestId: string
   ): Promise<Result<TaskOutput, MotifError>> {
     const planned = plan(task, input);
+
     if (planned.isErr()) {
       return err(planned.error);
     }
+
     return await resumePlan(planned.value, requestId, input.onProgress);
   }
 
@@ -707,6 +752,7 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     collect,
     async deletePayloads(requestId) {
       const fal = connection();
+
       return fal.isErr()
         ? err(fal.error)
         : await deletePayloads(fal.value, requestId);
@@ -719,6 +765,7 @@ export function createMotif(config: MotifClientConfig = {}): MotifClient {
     submit,
     async upload(bytes, contentType, fileName) {
       const fal = connection();
+
       return fal.isErr()
         ? err(fal.error)
         : await uploadToFalCdn(fal.value, bytes, {

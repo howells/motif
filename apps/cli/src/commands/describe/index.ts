@@ -32,9 +32,11 @@ function generateOf(program: Command): Command {
   const generate = program.commands.find(
     (command) => command.name() === "generate"
   );
+
   if (generate === undefined) {
     throw new Error("The program has no generate command");
   }
+
   return generate;
 }
 
@@ -76,6 +78,7 @@ function commandNames(program: Command): string[] {
 /** The schema of a command that is a flag, not a subcommand. */
 function flagCommandSchema(name: string, program: Command): Schema {
   const row = commandTask(name);
+
   const schema: Schema = (() => {
     switch (name) {
       case "describe": {
@@ -95,6 +98,7 @@ function flagCommandSchema(name: string, program: Command): Schema {
           mutating: false,
         };
       }
+
       case "history": {
         return {
           command: "history",
@@ -104,12 +108,15 @@ function flagCommandSchema(name: string, program: Command): Schema {
           output: HISTORY_OUTPUT,
         };
       }
+
       default: {
         return FLAG_COMMANDS[name] ?? {};
       }
     }
   })();
+
   const cli = FLAG_CLI[name];
+
   return {
     command: schema.command,
     description: schema.description,
@@ -125,9 +132,11 @@ function schemaOf(name: string, program: Command): Schema | undefined {
   const command = program.commands.find(
     (candidate) => candidate.name() === name
   );
+
   if (command !== undefined && !UNDESCRIBED.has(name)) {
     return commandSchema(command);
   }
+
   return FLAG_COMMAND_NAMES.includes(name)
     ? flagCommandSchema(name, program)
     : undefined;
@@ -177,15 +186,18 @@ export function runDescribe(
   emitted: EmitOptions
 ): void {
   const options: EmitOptions = { ...emitted, sanitize: false };
+
   if (commandName === "tasks") {
     emitDocument(tasksSchema(), options);
   } else if (hasText(commandName)) {
     const schema = schemaOf(commandName, program);
+
     if (schema === undefined) {
       throw new Error(
         `Unknown command: ${commandName}. Available: ${[...commandNames(program), "tasks"].join(", ")}`
       );
     }
+
     emitDocument(schema, options);
   } else {
     emitDocument(fullSchema(program), options);

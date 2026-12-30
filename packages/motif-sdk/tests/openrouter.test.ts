@@ -13,6 +13,7 @@ const PNG_B64 = Buffer.from([
 ]).toString("base64");
 
 const bodySchema = z.record(z.string(), z.unknown());
+
 const referencesSchema = z.array(
   z.object({ image_url: z.object({ url: z.string() }) })
 );
@@ -39,6 +40,7 @@ function fakeOpenRouter(
       authorization: new Headers(init.headers).get("authorization"),
       body: bodySchema.parse(JSON.parse(z.string().parse(init.body))),
     });
+
     return reply();
   };
 }
@@ -48,6 +50,7 @@ describe("OpenRouter model mapping", () => {
     expect(OPENROUTER_GEMINI_IMAGE_MODELS["gemini-nano-banana-3"]).toBe(
       "google/gemini-nano-banana-3"
     );
+
     for (const [name, slug] of Object.entries(OPENROUTER_GEMINI_IMAGE_MODELS)) {
       expect(slug).toBe(`google/${name}`);
       expect(openRouterModelSlug(name)).toBe(slug);
@@ -65,10 +68,12 @@ describe("OpenRouter model mapping", () => {
 describe("OpenRouter adapter over the real image layer", () => {
   it("generates through /images with the slug, key and aspect ratio, and reports usage.cost", async () => {
     const seen: Seen[] = [];
+
     const img = createMotifImage({
       openrouter: { apiKey: "or-key" },
       fetch: fakeOpenRouter(seen),
     });
+
     const result = await img.generate({
       prompt: "a bare concrete wall",
       model: "gemini-3.1-flash-image",
@@ -84,6 +89,7 @@ describe("OpenRouter adapter over the real image layer", () => {
       prompt: "a bare concrete wall",
       aspect_ratio: "16:9",
     });
+
     if (result.isOk()) {
       expect(result.value.provider).toBe("openrouter");
       expect(result.value.images[0]?.mediaType).toBe("image/png");
@@ -96,10 +102,12 @@ describe("OpenRouter adapter over the real image layer", () => {
 
   it("sends edit images as input_references data URLs", async () => {
     const seen: Seen[] = [];
+
     const img = createMotifImage({
       openrouter: { apiKey: "or-key" },
       fetch: fakeOpenRouter(seen),
     });
+
     const result = await img.edit({
       images: [
         new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -109,17 +117,21 @@ describe("OpenRouter adapter over the real image layer", () => {
     });
 
     expect(result.isOk()).toBe(true);
+
     const refs = referencesSchema.parse(seen[0]?.body.input_references);
+
     expect(refs).toHaveLength(1);
     expect(refs[0]?.image_url.url).toMatch(/^data:image\/png;base64,/);
   });
 
   it("fails on a mask instead of dropping it", async () => {
     const seen: Seen[] = [];
+
     const img = createMotifImage({
       openrouter: { apiKey: "or-key" },
       fetch: fakeOpenRouter(seen),
     });
+
     const result = await img.edit({
       images: [new Uint8Array([1])],
       mask: new Uint8Array([2]),
@@ -141,12 +153,14 @@ describe("OpenRouter adapter over the real image layer", () => {
         )
       ),
     });
+
     const result = await img.generate({
       prompt: "x",
       model: "google/nope",
     });
 
     expect(result.isErr()).toBe(true);
+
     if (result.isErr()) {
       expect(result.error.status).toBe(404);
       expect(result.error.message).toContain("No endpoints found");
@@ -155,10 +169,12 @@ describe("OpenRouter adapter over the real image layer", () => {
 
   it("fails on an unknown bare model name before any request", async () => {
     const seen: Seen[] = [];
+
     const img = createMotifImage({
       openrouter: { apiKey: "or-key" },
       fetch: fakeOpenRouter(seen),
     });
+
     const result = await img.generate({ prompt: "x", model: "gemini-9" });
 
     expect(result.isErr()).toBe(true);

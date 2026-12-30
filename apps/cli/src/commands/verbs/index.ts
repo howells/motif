@@ -12,6 +12,7 @@ import { TASK_VERBS } from "./task-verbs";
 
 export function registerVerbs(program: Command): void {
   registerVary(program);
+
   for (const definition of TASK_VERBS) {
     registerTaskVerb(program, definition);
   }

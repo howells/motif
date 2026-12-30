@@ -22,7 +22,9 @@ export function MobileMenu({
         detailsRef.current.open = false;
       }
     };
+
     window.addEventListener("keydown", onKeyDown);
+
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };

@@ -26,12 +26,14 @@ const LOCKED_BODY = '{"detail":"User is locked. Reason: TOP_UP."}';
 
 function connectionOn(responses: Response[], retries = 0) {
   const queue = [...responses];
+
   const calls: {
     body: unknown;
     headers: unknown;
     method?: string;
     url: string;
   }[] = [];
+
   const fetch: FalFetch = async (url, init) => {
     calls.push({
       body: init.body,
@@ -40,17 +42,21 @@ function connectionOn(responses: Response[], retries = 0) {
       url,
     });
     const next = queue.shift();
+
     if (next === undefined) {
       throw new Error(`unexpected fetch of ${url}`);
     }
+
     return await Promise.resolve(next);
   };
+
   return { calls, connection: falConnection("test-key", { fetch, retries }) };
 }
 
 describe("fal request", () => {
   it("sends the key and retries a 5xx before succeeding", async () => {
     vi.useFakeTimers();
+
     try {
       const { calls, connection } = connectionOn(
         [new Response("busy", { status: 503 }), jsonResponse({ ok: true })],
@@ -60,6 +66,7 @@ describe("fal request", () => {
       const pending = request(connection, "https://fal.run/x", {
         safeToRetry: true,
       });
+
       await vi.runAllTimersAsync();
       const result = await pending;
 
@@ -113,6 +120,7 @@ describe("fal request", () => {
     });
 
     const error = result.isErr() ? result.error : undefined;
+
     expect(error?.requestId).toBe("req_fal_err_789");
     expect(error?.status).toBe(500);
   });
@@ -201,6 +209,7 @@ describe("fal runs", () => {
     });
 
     const error = result.isErr() ? result.error : undefined;
+
     expect(error?.message).toBe("out of memory");
     expect(error?.requestId).toBe("req_tool_3");
     expect(calls).toHaveLength(2);
@@ -219,7 +228,9 @@ describe("fal runs never resend a request that can bill", () => {
     const result = await runRequestQueued(connection, submission);
 
     expect(calls).toHaveLength(1);
+
     const error = result.isErr() ? result.error : undefined;
+
     expect(error?.code).toBe("SUBMISSION_UNCERTAIN");
     expect(error?.status).toBe(502);
     expect(error?.message).toMatch(/may have accepted it and may bill/);
@@ -239,9 +250,11 @@ describe("fal runs never resend a request that can bill", () => {
 
   it("attempts a submission whose connection fails exactly once", async () => {
     let attempts = 0;
+
     const connection = falConnection("test-key", {
       fetch: async () => {
         attempts += 1;
+
         return await Promise.reject(new Error("socket hang up"));
       },
       retries: 3,
@@ -255,6 +268,7 @@ describe("fal runs never resend a request that can bill", () => {
 
   it("still retries a 429, which fal refuses before doing any work", async () => {
     vi.useFakeTimers();
+
     try {
       const { calls, connection } = connectionOn(
         [
@@ -282,6 +296,7 @@ describe("fal runs never resend a request that can bill", () => {
 
   it("retries a status poll that returns 502 and finishes the run", async () => {
     vi.useFakeTimers();
+
     try {
       const { calls, connection } = connectionOn(
         [
@@ -309,13 +324,14 @@ describe("fal runs never resend a request that can bill", () => {
   });
 });
 
+const accepted = () =>
+  jsonResponse({
+    request_id: "req_9",
+    response_url: "https://queue.fal.run/fal-ai/flux-2-pro/requests/req_9",
+  });
+
 describe("fal failures after a job is accepted", () => {
   const submission = { body: {}, endpoint: "fal-ai/flux-2-pro" };
-  const accepted = () =>
-    jsonResponse({
-      request_id: "req_9",
-      response_url: "https://queue.fal.run/fal-ai/flux-2-pro/requests/req_9",
-    });
 
   it("returns an error, not a rejection, for a truncated status body, and carries the request id", async () => {
     const { connection } = connectionOn([accepted(), new Response('{"stat')]);
@@ -323,6 +339,7 @@ describe("fal failures after a job is accepted", () => {
     const result = await runRequestQueued(connection, submission);
 
     const error = result.isErr() ? result.error : undefined;
+
     expect(error?.code).toBe("INVALID_RESPONSE");
     expect(error?.requestId).toBe("req_9");
     expect(error?.details).toMatchObject({
@@ -421,11 +438,13 @@ describe("URL, header, and upload hardening", () => {
         upload_url: "http://169.254.169.254/latest/meta-data",
       }),
     ]);
+
     const res1 = await uploadToFalCdn(
       nonHttps.connection,
       new Uint8Array([1]),
       { contentType: "image/png", fileName: "a.png" }
     );
+
     expect(res1.isErr()).toBe(true);
     expect(nonHttps.calls).toHaveLength(1);
 
@@ -435,11 +454,13 @@ describe("URL, header, and upload hardening", () => {
         upload_url: "https://upload.example.test/put",
       }),
     ]);
+
     const res2 = await uploadToFalCdn(
       missingFile.connection,
       new Uint8Array([1]),
       { contentType: "image/png", fileName: "a.png" }
     );
+
     expect(res2.isErr()).toBe(true);
     expect(missingFile.calls).toHaveLength(1);
   });
@@ -470,6 +491,7 @@ describe("URL, header, and upload hardening", () => {
       },
       ["images"]
     );
+
     expect(files.map((f) => f.url)).toStrictEqual([
       "https://cdn.example.test/ok.png",
       "data:image/png;base64,AA==",

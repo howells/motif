@@ -52,6 +52,7 @@ export function acceptsResolution(
   input: TaskInput
 ): boolean {
   const planned = client.plan(task, input, { dryRun: true });
+
   return !(planned.isErr() && refusedOption(planned.error) === "resolution");
 }
 
@@ -62,6 +63,7 @@ export function planCost(
   input: TaskInput
 ): { cost: string } | { error: string } {
   const planned = client.plan(task, input, { dryRun: true });
+
   return planned.isOk()
     ? { cost: formatRunCost(costFields(planned.value.cost)) }
     : { error: planned.error.message };
@@ -92,22 +94,28 @@ export async function saveRun(
     failed: [failure],
     written: [file],
   } = await saveFiles(output.files, { paths: [outputPath] });
+
   const cost = formatRunCost(costFields(output.cost));
+
   if (file === undefined) {
     if (failure === undefined) {
       throw new Error("The run returned no image.");
     }
+
     const problem = await recordingFailure(async () => {
       await addGenerations([], output.cost);
     });
+
     const recovery =
       failure.remoteUrl === undefined
         ? ""
         : ` Fetch it from ${failure.remoteUrl}.`;
+
     throw new Error(
       `The run finished (${cost}), but ${failure.path} was not saved: ${failure.message}.${recovery}${problem === undefined ? "" : " The cost could not be recorded."}`
     );
   }
+
   const historyFailure = await recordingFailure(async () => {
     await addGeneration(
       newGeneration({
@@ -118,7 +126,9 @@ export async function saveRun(
       })
     );
   });
+
   openImage(file.path);
+
   return {
     cost,
     dims:
@@ -138,8 +148,10 @@ export async function runTask(
   input: TaskInput
 ): Promise<TaskOutput> {
   const result = await client.run(task, input);
+
   if (result.isErr()) {
     throw result.error;
   }
+
   return result.value;
 }

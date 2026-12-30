@@ -71,6 +71,7 @@ export function SettingsScreen({
       } else {
         onBack();
       }
+
       return;
     }
 
@@ -89,6 +90,7 @@ export function SettingsScreen({
     if (key.return) {
       // biome-ignore lint/style/noNonNullAssertion: index guaranteed within bounds
       const setting = SETTINGS[selectedIndex]!;
+
       if (setting.type === "text") {
         const raw = readSetting(shown, setting.key);
         setEditValue(typeof raw === "string" ? raw : "");
@@ -120,12 +122,15 @@ export function SettingsScreen({
 
   const formatValue = (setting: SettingItem): string => {
     const value = readSetting(shown, setting.key);
+
     if (typeof value !== "string" || value === "") {
       return "Not set";
     }
+
     if (setting.key === "apiKey") {
       return `${value.slice(0, 8)}...${value.slice(-4)}`;
     }
+
     return value;
   };
 

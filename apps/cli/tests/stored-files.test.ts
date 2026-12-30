@@ -52,15 +52,18 @@ const GENERATION = {
 
 function parseJson(text: string): Record<string, unknown> {
   const value: unknown = JSON.parse(text);
+
   if (typeof value !== "object" || value === null) {
     throw new Error("expected a JSON object");
   }
+
   return Object.fromEntries(Object.entries(value));
 }
 
 function writeStored(name: string, contents: string): string {
   const path = join(motifDir, name);
   writeFileSync(path, contents);
+
   return path;
 }
 
@@ -80,6 +83,7 @@ function validHistory(): string {
 describe("history", () => {
   it("is empty when the file is missing", async () => {
     const { loadHistory } = await import("../src/utils/config");
+
     await expect(loadHistory()).resolves.toMatchObject({ generations: [] });
   });
 
@@ -219,7 +223,9 @@ describe("through the CLI", () => {
     const result = await runMotifIn(home, ["--history", "--format", "json"]);
 
     expect(result.code).toBe(2);
+
     const error = parseJson(result.stderr.trim());
+
     expect(error).toMatchObject({
       code: "CORRUPT_FILE",
       details: { path },

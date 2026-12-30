@@ -50,10 +50,12 @@ function Split({
  * opens as Before, and the object goes. */
 function Erase() {
   const erase = entryWithId(EDIT, "remove-an-object");
+
   const after = {
     ...figureAt(erase, 1),
     before: figureAt(erase, 0).image,
   };
+
   return (
     <article id={erase.id}>
       <Grid className="home-edit-erase items-start">
@@ -87,6 +89,7 @@ function Erase() {
 function Cutout() {
   const cutout = entryWithId(EDIT, "remove-the-background");
   const cut = figureAt(cutout, 1);
+
   return (
     <article id={cutout.id}>
       <Grid row>
@@ -120,6 +123,7 @@ function Cutout() {
  * beside it on their foot. The frame opens from the outline to the square. */
 function Reframe() {
   const reframe = entryWithId(EDIT, "extend-the-frame");
+
   return (
     <article id={reframe.id}>
       <Grid row>
@@ -152,6 +156,7 @@ function Reframe() {
  * sharing a bottom edge. On a phone the words follow, indented a column. */
 function Upscale() {
   const upscale = entryWithId(EDIT, "upscale");
+
   return (
     <article id={upscale.id}>
       <Grid className="home-edit-shared" row>
@@ -184,6 +189,7 @@ function Upscale() {
 
 function Relight() {
   const relight = entryWithId(EDIT, "relight");
+
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={relight.id}>
       <Grid>
@@ -215,6 +221,7 @@ const RESTYLE_REFERENCE: Crop = {
  * side under it. */
 function Restyle() {
   const restyle = entryWithId(EDIT, "match-the-style");
+
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={restyle.id}>
       <Grid className="home-edit-restyle gap-y-6">
@@ -254,6 +261,7 @@ const TRY_ON_SOURCE: Crop = { phoneRatio: "168 / 208", ratio: "312 / 392" };
  * the jacket at the foot, all three pictures sharing a bottom edge. */
 function TryOn() {
   const tryOn = entryWithId(EDIT, "put-on-a-garment");
+
   return (
     <article id={tryOn.id}>
       <Grid className="home-edit-shared home-edit-tryon" row>
@@ -287,6 +295,7 @@ function TryOn() {
 
 function Restore() {
   const restore = entryWithId(EDIT, "repair-a-damaged-photo");
+
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={restore.id}>
       <Grid>

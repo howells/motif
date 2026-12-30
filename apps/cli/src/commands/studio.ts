@@ -18,9 +18,11 @@ export function registerStudio(program: Command): void {
         loadConfig(),
         loadHistory(),
       ]);
+
       const { waitUntilExit } = render(
         React.createElement(App, { config, history })
       );
+
       await waitUntilExit();
     });
 }

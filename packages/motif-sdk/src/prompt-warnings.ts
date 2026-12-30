@@ -36,6 +36,7 @@ const EDIT_VERBS: Record<string, string> = {
 
 const NEGATED_OBJECT_REGEX = /\bno\s+(?:a |an |the )?([a-z-]+)/gi;
 const TEXT_NEGATION_REGEX = /\bno\s+(?:text|words)\b/i;
+
 const TEXT_BEARING_OBJECT_REGEX =
   /\b(sign|label|poster|book|menu|newspaper|packaging|card|ticket|magazine|screen)s?\b/i;
 
@@ -75,6 +76,7 @@ export function promptWarnings(
 
   const editVerb =
     context.editing === true ? EDIT_VERB_REGEX.exec(prompt) : null;
+
   if (editVerb !== null) {
     const word = editVerb[1]?.toLowerCase() ?? "";
     warnings.push({
@@ -86,6 +88,7 @@ export function promptWarnings(
 
   for (const match of prompt.matchAll(NEGATED_OBJECT_REGEX)) {
     const word = match[1]?.toLowerCase();
+
     if (word !== undefined && !ALLOWED_NEGATIONS.has(word)) {
       warnings.push({
         match: match[0],
@@ -96,6 +99,7 @@ export function promptWarnings(
   }
 
   const textBearing = TEXT_BEARING_OBJECT_REGEX.exec(prompt);
+
   if (textBearing && TEXT_NEGATION_REGEX.test(prompt)) {
     warnings.push({
       match: textBearing[0],

@@ -16,6 +16,7 @@ export function Spinner({ text }: SpinnerProps) {
       setFrame((f) => (f + 1) % SPINNER_FRAMES.length);
       timeoutRef.current = setTimeout(tick, 80);
     };
+
     timeoutRef.current = setTimeout(tick, 80);
 
     return () => {

@@ -27,6 +27,7 @@ const SHOWN = 0.6;
 
 function isShown(entry: IntersectionObserverEntry): boolean {
   const screen = entry.rootBounds?.height ?? window.innerHeight;
+
   return (
     entry.intersectionRatio >= SHOWN ||
     entry.intersectionRect.height >= screen * SHOWN
@@ -57,6 +58,7 @@ async function play(element: HTMLElement) {
  * to call it off, back to finished. */
 function hold(element: HTMLElement): () => void {
   element.dataset.moment = "held";
+
   const observer = new IntersectionObserver(
     (entries) => {
       if (entries.some((entry) => isShown(entry))) {
@@ -66,7 +68,9 @@ function hold(element: HTMLElement): () => void {
     },
     { threshold: Array.from({ length: 11 }, (_, step) => step / 10) }
   );
+
   observer.observe(element);
+
   return () => {
     observer.disconnect();
     delete element.dataset.moment;
@@ -93,6 +97,7 @@ export function Moment({
 
   useEffect(() => {
     const element = ref.current;
+
     return element !== null && isAhead(element) ? hold(element) : undefined;
   }, []);
 

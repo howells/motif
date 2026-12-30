@@ -28,11 +28,11 @@ export function Film({
     <div className="relative">
       {children}
       {playing ? (
-        // oxlint-disable-next-line jsx-a11y/media-has-caption -- the film has no speech or sound to caption
         <video
           autoPlay
           className="bg-surface absolute inset-0 size-full object-cover"
           controls
+          muted
           playsInline
           ref={videoRef}
           src={film.src}

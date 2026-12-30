@@ -13,8 +13,8 @@ import {
   RESOLUTIONS,
 } from "./aspects";
 import { buildGenerateBody } from "./generate";
-import { FAL_TOOL_PARAMETERS } from "./tool-parameters.generated";
-import type { FalToolParameter } from "./tool-parameters.generated";
+import { FAL_TOOL_PARAMETERS } from "./tool-parameters";
+import type { FalToolParameter } from "./tool-parameters";
 import type { CustomImageSize, ModelConfig, Resolution } from "./types";
 
 /**
@@ -48,10 +48,13 @@ export function generationSizing(id: string, config: ModelConfig): ModelSizing {
   const resolutions = config.supportsResolution
     ? (config.supportedResolutions ?? RESOLUTIONS)
     : [];
+
   const defaultResolution = resolutions.includes(DEFAULT_GENERATION_RESOLUTION)
     ? DEFAULT_GENERATION_RESOLUTION
     : undefined;
+
   const mode = config.sizeMode ?? "aspect_ratio";
+
   const sizeAt = (resolution: Resolution): CustomImageSize | null => {
     try {
       const { body } = buildGenerateBody({
@@ -60,14 +63,17 @@ export function generationSizing(id: string, config: ModelConfig): ModelSizing {
         prompt: "size",
         resolution,
       });
+
       return requestedSize(body);
     } catch {
       return null;
     }
   };
+
   if (mode === "none") {
     return { kind: "none", resolutions };
   }
+
   if (mode === "aspect_ratio") {
     return {
       kind: "model",
@@ -75,13 +81,17 @@ export function generationSizing(id: string, config: ModelConfig): ModelSizing {
       ...(defaultResolution !== undefined && { defaultResolution }),
     };
   }
+
   const tierSizes: Partial<Record<Resolution, CustomImageSize>> = {};
+
   for (const resolution of resolutions) {
     const size = sizeAt(resolution);
+
     if (size !== null) {
       tierSizes[resolution] = size;
     }
   }
+
   return {
     kind: "exact",
     resolutions,
@@ -92,6 +102,7 @@ export function generationSizing(id: string, config: ModelConfig): ModelSizing {
 
 export function enumValues(parameter: FalToolParameter | undefined): string[] {
   const match = ENUM_TYPE_REGEX.exec(parameter?.type ?? "");
+
   return match?.[1] === undefined ? [] : match[1].split("|");
 }
 
@@ -105,16 +116,19 @@ export const EXACT_TOOL_RESOLUTIONS: readonly Resolution[] = [
 export function toolSizing(tool: string): ModelSizing {
   const parameters = FAL_TOOL_PARAMETERS[tool] ?? [];
   const resolutionParam = parameters.find(({ key }) => key === "resolution");
+
   if (resolutionParam !== undefined) {
     const resolutions = enumValues(resolutionParam).filter((value) =>
       isResolution(value)
     );
+
     if (resolutions.length > 0) {
       const fallback =
         typeof resolutionParam.fallback === "string" &&
         isResolution(resolutionParam.fallback)
           ? resolutionParam.fallback
           : undefined;
+
       return {
         ...(fallback !== undefined && { defaultResolution: fallback }),
         kind: "model",
@@ -122,18 +136,24 @@ export function toolSizing(tool: string): ModelSizing {
       };
     }
   }
+
   const imageSize = parameters.find(({ key }) => key === "image_size");
+
   const exact =
     parameters.some(({ key }) => key === "canvas_size") ||
     (imageSize !== undefined && imageSize.type.includes("object"));
+
   if (exact) {
     const tierSizes: Partial<Record<Resolution, CustomImageSize>> = {};
+
     for (const resolution of EXACT_TOOL_RESOLUTIONS) {
       const size = exactImageSize("1:1", resolution);
+
       if (size !== null) {
         tierSizes[resolution] = size;
       }
     }
+
     return {
       defaultResolution: DEFAULT_TOOL_RESOLUTION,
       kind: "exact",
@@ -141,12 +161,15 @@ export function toolSizing(tool: string): ModelSizing {
       tierSizes,
     };
   }
+
   if (imageSize !== undefined) {
     const resolutions = enumValues(imageSize)
       .filter((value) => value.startsWith(AUTO_TIER_PREFIX))
       .map((value) => value.slice(AUTO_TIER_PREFIX.length))
       .filter(isResolution);
+
     return { kind: "source", resolutions };
   }
+
   return { kind: "none", resolutions: [] };
 }

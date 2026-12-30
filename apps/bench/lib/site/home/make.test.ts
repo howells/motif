@@ -15,8 +15,11 @@ describe("the Create chapter", () => {
     // The homepage's own types are out of reach from here; reading it as
     // plain data is enough to find the chapter's place.
     const home: unknown = HOME;
+
     expect(home).toHaveProperty(["chapters", 0], MAKE);
+
     const { intro, nav, title, tone } = MAKE;
+
     expect({ intro, nav, title, tone }).toStrictEqual({
       intro: "Start with a prompt and add reference photos if you like.",
       nav: "Examples",
@@ -42,6 +45,7 @@ describe("the Create chapter", () => {
     const phone = MAKE.entries.flatMap(({ id, phoneCommand }) =>
       phoneCommand === undefined ? [] : [{ command: phoneCommand.text, id }]
     );
+
     expect(phone).toStrictEqual([
       {
         command: 'motif "…" -e cup.jpg -e vase.jpg …',
@@ -57,12 +61,15 @@ describe("the Create chapter", () => {
   it("plays a film that exists for the film entry", () => {
     const film = MAKE.entries.find((entry) => entry.id === "film")?.figures[0]
       ?.film;
+
     expect(film?.play).toBe("Play the film");
+
     const file = path.resolve(
       import.meta.dirname,
       "../../../public",
       `.${film?.src ?? ""}`
     );
+
     expect(film?.src.endsWith(".mp4")).toBe(true);
     expect(existsSync(file)).toBe(true);
   });
@@ -86,6 +93,7 @@ describe("the Create chapter", () => {
         figure.caption === undefined ? [] : [`${entry.id}: ${figure.caption}`]
       )
     );
+
     expect(captions).toStrictEqual([
       "variations: Original",
       "variations: Variation 1",

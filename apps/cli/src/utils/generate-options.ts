@@ -17,12 +17,39 @@ import { hasText } from "./text";
 // -- Constants --
 
 export const OUTPUT_FORMATS = ["jpeg", "png", "webp", "gif", "svg"] as const;
+
 /** The aspect and resolution a run reports, and the part of them it sends. */
 export interface ResolvedSize {
   aspect: AspectRatio;
   /** What goes to the SDK: only what the caller, a preset or a Look chose. */
   request: { aspect?: AspectRatio; resolution?: Resolution };
   resolution: Resolution;
+}
+
+function resolvePreset(presetId: string | undefined) {
+  const preset = hasText(presetId) ? findPreset(presetId) : undefined;
+
+  if (hasText(presetId) && preset === undefined) {
+    throw new Error(
+      `preset must be one of ${PRESET_IDS.toSorted().join(", ")}: ${JSON.stringify(presetId)}`
+    );
+  }
+
+  return preset;
+}
+
+function resolveResolution(
+  preset: ReturnType<typeof findPreset>,
+  flag: string | undefined,
+  fallback: Resolution
+): Resolution {
+  if (preset !== undefined) {
+    return preset.resolution ?? fallback;
+  }
+
+  return hasText(flag)
+    ? validateEnumOption(flag, RESOLUTIONS, "resolution")
+    : fallback;
 }
 
 /**
@@ -44,34 +71,31 @@ export function resolveSize(
   const flagResolution = options.resolution ?? stdin?.resolution;
   const flagAspect = options.aspect ?? stdin?.aspect;
   const presetId = chosenPreset(options) ?? stdin?.preset;
-  const preset = hasText(presetId) ? findPreset(presetId) : undefined;
-  if (hasText(presetId) && preset === undefined) {
-    throw new Error(
-      `preset must be one of ${PRESET_IDS.toSorted().join(", ")}: ${JSON.stringify(presetId)}`
-    );
-  }
+  const preset = resolvePreset(presetId);
 
   const aspect =
     preset?.aspect ??
     (hasText(flagAspect)
       ? validateEnumOption(flagAspect, ASPECT_RATIOS, "aspect")
       : (defaults.lookAspect ?? defaults.aspect));
-  const resolution =
-    preset === undefined
-      ? hasText(flagResolution)
-        ? validateEnumOption(flagResolution, RESOLUTIONS, "resolution")
-        : defaults.resolution
-      : (preset.resolution ?? defaults.resolution);
+
+  const resolution = resolveResolution(
+    preset,
+    flagResolution,
+    defaults.resolution
+  );
 
   const aspectChosen =
     preset !== undefined ||
     hasText(flagAspect) ||
     defaults.lookAspect !== undefined ||
     defaults.aspect !== "1:1";
+
   const resolutionChosen =
     hasText(flagResolution) ||
     defaults.resolution !== "2K" ||
     resolution !== "2K";
+
   return {
     aspect,
     request: {
@@ -89,6 +113,7 @@ export function resolveEditPaths(
   if (editFiles === undefined || editFiles.length === 0) {
     return undefined;
   }
+
   try {
     return editFiles.map((path) => validateEditPath(path));
   } catch (error) {

@@ -23,12 +23,12 @@ import type { GenerateOptions, ModelConfig } from "../src/types";
 
 const OPENAPI_URL =
   "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=";
+
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_CONCURRENCY = 6;
 const IMAGE = "https://example.com/image.png";
 
-const describeDrift =
-  process.env.RUN_REGISTRY_DRIFT === "1" ? describe : describe.skip;
+const checkRegistry = process.env.RUN_REGISTRY_DRIFT === "1";
 
 type Schema = Record<string, unknown>;
 
@@ -46,29 +46,38 @@ function propertiesOf(schema: unknown): Schema {
 
 async function fetchSchema(endpoint: string): Promise<EndpointSchema | string> {
   const url = `${OPENAPI_URL}${encodeURIComponent(endpoint)}`;
+
   const response = await fetch(url, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
+
   if (response.status === 404) {
     return `${endpoint} is gone from fal`;
   }
+
   if (!response.ok) {
     throw new Error(`fal returned HTTP ${response.status} for ${url}`);
   }
+
   const doc: unknown = await response.json();
+
   const schemas =
     isRecord(doc) &&
     isRecord(doc.components) &&
     isRecord(doc.components.schemas)
       ? doc.components.schemas
       : {};
+
   const named = (suffix: string): unknown =>
     Object.entries(schemas).find(([name]) => name.endsWith(suffix))?.[1];
+
   const input = named("Input");
   const outputKeys = Object.keys(propertiesOf(named("Output")));
+
   if (!isRecord(input) || outputKeys.length === 0) {
     return `${endpoint} has no input or output schema`;
   }
+
   return { input, outputKeys, schemas };
 }
 
@@ -77,16 +86,21 @@ function accepts(schemas: Schema, schema: unknown, value: unknown): boolean {
   if (!isRecord(schema)) {
     return true;
   }
+
   if (typeof schema.$ref === "string") {
     return accepts(schemas, schemas[schema.$ref.split("/").pop() ?? ""], value);
   }
+
   const options = schema.anyOf ?? schema.oneOf ?? schema.allOf;
+
   if (Array.isArray(options)) {
     return options.some((option) => accepts(schemas, option, value));
   }
+
   if (Array.isArray(schema.enum)) {
     return schema.enum.includes(value);
   }
+
   switch (schema.type) {
     case "array": {
       return (
@@ -94,9 +108,11 @@ function accepts(schemas: Schema, schema: unknown, value: unknown): boolean {
         value.length <= Number(schema.maxItems ?? Number.POSITIVE_INFINITY)
       );
     }
+
     case "boolean": {
       return typeof value === "boolean";
     }
+
     case "integer":
     case "number": {
       return (
@@ -105,12 +121,15 @@ function accepts(schemas: Schema, schema: unknown, value: unknown): boolean {
         value >= Number(schema.minimum ?? Number.NEGATIVE_INFINITY)
       );
     }
+
     case "null": {
       return value === null;
     }
+
     case "object": {
       return isRecord(value);
     }
+
     default: {
       return typeof value === "string";
     }
@@ -120,9 +139,11 @@ function accepts(schemas: Schema, schema: unknown, value: unknown): boolean {
 /** What fal would refuse in this request body. */
 function refusedFields(schema: EndpointSchema, body: Schema): string[] {
   const properties = propertiesOf(schema.input);
+
   const required = Array.isArray(schema.input.required)
     ? schema.input.required.map(String)
     : [];
+
   return [
     ...required
       .filter((key) => !(key in body))
@@ -131,6 +152,7 @@ function refusedFields(schema: EndpointSchema, body: Schema): string[] {
       if (!(key in properties)) {
         return [`has no ${key}`];
       }
+
       return accepts(schema.schemas, properties[key], value)
         ? []
         : [`does not take ${key} ${JSON.stringify(value).slice(0, 80)}`];
@@ -154,13 +176,16 @@ function claimedRequests(
       ),
     }),
   };
+
   const has = (
     claimed: boolean | undefined,
     options: Partial<GenerateOptions>
   ): GenerateOptions[] => (claimed === true ? [{ ...base, ...options }] : []);
+
   const aspects = config.supportedAspects ?? ASPECT_RATIOS;
   const resolutions = config.supportedResolutions ?? RESOLUTIONS;
   const formats = outputFormatsOf(config, editing);
+
   return [
     base,
     ...(config.supportsAspect
@@ -194,15 +219,22 @@ function claimedRequests(
 async function modelDrift(id: string, config: ModelConfig): Promise<string[]> {
   if (config.type !== "generation") {
     const schema = await fetchSchema(config.endpoint);
+
     if (typeof schema === "string") {
       return [schema];
     }
+
     const properties = propertiesOf(schema.input);
-    return [config.scaleField, config.startFrameField]
-      .filter((key) => key !== undefined && !(key in properties))
-      .map((key) => `${config.endpoint} has no ${key}`);
+
+    return [config.scaleField, config.startFrameField].flatMap((key) =>
+      key !== undefined && !(key in properties)
+        ? [`${config.endpoint} has no ${key}`]
+        : []
+    );
   }
+
   const problems: string[] = [];
+
   for (const editing of config.supportsEdit ? [false, true] : [false]) {
     const requests = claimedRequests(id, config, editing).flatMap((options) => {
       try {
@@ -212,21 +244,27 @@ async function modelDrift(id: string, config: ModelConfig): Promise<string[]> {
         return [];
       }
     });
+
     const [first] = requests;
+
     if (first === undefined) {
       problems.push("Motif refuses even a plain request");
       continue;
     }
+
     const schema = await fetchSchema(first.endpoint);
+
     if (typeof schema === "string") {
       problems.push(schema);
       continue;
     }
+
     const refused = requests.flatMap(({ body }) => refusedFields(schema, body));
     problems.push(
       ...[...new Set(refused)].map((what) => `${first.endpoint} ${what}`)
     );
   }
+
   return problems;
 }
 
@@ -234,18 +272,23 @@ async function modelDrift(id: string, config: ModelConfig): Promise<string[]> {
 async function toolDrift(id: FalToolId): Promise<string[]> {
   const tool: FalToolConfig = FAL_TOOLS[id];
   const schema = await fetchSchema(tool.endpoint);
+
   if (typeof schema === "string") {
     return [schema];
   }
+
   const properties = propertiesOf(schema.input);
   const sent = [tool.inputField, ...Object.keys(tool.defaultOptions ?? {})];
+
   return [
-    ...sent
-      .filter((key) => !(key in properties))
-      .map((key) => `${tool.endpoint} has no input ${key}`),
-    ...tool.outputKeys
-      .filter((key) => !schema.outputKeys.includes(key))
-      .map((key) => `${tool.endpoint} no longer returns ${key}`),
+    ...sent.flatMap((key) =>
+      key in properties ? [] : [`${tool.endpoint} has no input ${key}`]
+    ),
+    ...tool.outputKeys.flatMap((key) =>
+      schema.outputKeys.includes(key)
+        ? []
+        : [`${tool.endpoint} no longer returns ${key}`]
+    ),
   ];
 }
 
@@ -264,20 +307,24 @@ async function findDrift<Id extends string>(
       }
     })
   );
+
   return found.toSorted();
 }
 
-describeDrift("fal registry drift", () => {
+describe("fal registry drift", { skip: !checkRegistry }, () => {
   it("keeps every tool's endpoint, inputs and outputs as fal has them", async () => {
     const drift = await findDrift(FAL_TOOL_IDS, toolDrift);
+
     expect(drift).toStrictEqual([]);
   }, 300_000);
 
   it("claims only requests fal takes on every Model", async () => {
     const drift = await findDrift(Object.keys(MODELS), async (id) => {
       const config = MODELS[id];
+
       return config === undefined ? [] : await modelDrift(id, config);
     });
+
     expect(drift).toStrictEqual([]);
   }, 300_000);
 });

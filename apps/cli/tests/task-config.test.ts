@@ -12,20 +12,24 @@ const tempHomes: string[] = [];
 function tempHome(): string {
   const dir = mkdtempSync(join(tmpdir(), "motif-task-config-"));
   tempHomes.push(dir);
+
   return dir;
 }
 
 function motifDir(home: string): string {
   const dir = join(home, ".motif");
   mkdirSync(dir, { recursive: true });
+
   return dir;
 }
 
 function parseJson(text: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(text);
+
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new Error("expected a JSON object");
   }
+
   return Object.fromEntries(Object.entries(parsed));
 }
 
@@ -65,6 +69,7 @@ function seedLastGeneration(home: string, model: string): void {
 afterEach(() => {
   while (tempHomes.length > 0) {
     const dir = tempHomes.pop();
+
     if (dir !== undefined) {
       rmSync(dir, { force: true, recursive: true });
     }
@@ -84,6 +89,7 @@ describe("config layers", () => {
       },
       { tasks: { generate: { model: "sunburst" } } }
     );
+
     expect(merged.tasks).toStrictEqual({
       cutout: { model: "bria-rmbg" },
       generate: { model: "sunburst" },
@@ -142,7 +148,9 @@ describe("vary Model choice (spawned CLI)", () => {
 
     expect(result.stderr).toBe("");
     expect(result.code).toBe(0);
+
     const dryRun = parseJson(result.stdout);
+
     expect(dryRun).toMatchObject({ varyModel: "resolved" });
     expect(dryRun.model).not.toBe("flux2-turbo");
   });

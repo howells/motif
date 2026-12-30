@@ -38,11 +38,13 @@ export function registerSeries(root: Command): void {
       "--fields <fields>",
       "Select JSON fields by name, separated by commas."
     );
+
   const emitOpts = (): EmitOptions => {
     const { fields, format } = program.opts<{
       fields?: string;
       format?: string;
     }>();
+
     return { fields, format: resolveFormat(format), sanitize: true };
   };
 

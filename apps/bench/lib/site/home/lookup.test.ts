@@ -36,6 +36,7 @@ describe("looking up homepage content", () => {
 
   it("fails, naming the chapter and the id, when the chapter has no such entry", () => {
     const loose: Chapter = chapter;
+
     expect(() => entryWithId(loose, "restore")).toThrow(
       'The edit chapter has no entry "restore"'
     );

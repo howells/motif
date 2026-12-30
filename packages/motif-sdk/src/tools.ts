@@ -24,18 +24,13 @@ export const FAL_TOOLS = {
   ...STRUCTURE_TOOLS,
 } as const satisfies Record<string, FalToolConfig>;
 
-// `Object.keys` is typed as `string[]`; narrowing to the concrete key union is
-// sound here because `FAL_TOOLS` is a closed literal object, but TS cannot prove
-// it. Preserves the exported `FalToolId` union derived below.
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-export const FAL_TOOL_IDS = Object.keys(
-  FAL_TOOLS
-) as (keyof typeof FAL_TOOLS)[];
-export type FalToolId = (typeof FAL_TOOL_IDS)[number];
+export type FalToolId = keyof typeof FAL_TOOLS;
 
 export function isFalToolId(tool: string): tool is FalToolId {
   return Object.hasOwn(FAL_TOOLS, tool);
 }
+
+export const FAL_TOOL_IDS = Object.keys(FAL_TOOLS).filter(isFalToolId);
 
 export function buildFalToolRequest(
   options: FalToolRunOptions
@@ -43,19 +38,24 @@ export function buildFalToolRequest(
   if (!isFalToolId(options.tool)) {
     throw new Error(`Unknown fal tool: ${options.tool}`);
   }
+
   const tool = FAL_TOOLS[options.tool];
+
   const values =
     options.inputs ??
     (options.input !== undefined && options.input !== ""
       ? [options.input]
       : []);
+
   if (values.length === 0) {
     throw new Error(`${options.tool} requires input media`);
   }
 
   const mediaValue = tool.inputKind === "images" ? values : values[0];
+
   const defaultOptions =
     "defaultOptions" in tool ? tool.defaultOptions : undefined;
+
   const body = {
     ...defaultOptions,
     ...options.options,

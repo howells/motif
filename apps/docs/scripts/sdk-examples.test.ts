@@ -12,8 +12,10 @@ describe("SDK guide and READMEs", () => {
   it("typechecks each standalone SDK example and plans every documented task offline", () => {
     // Keep the examples under this package so Node and tsc find the built SDK.
     const dir = mkdtempSync(here("../node_modules/.motif-examples-"));
+
     try {
       const files: string[] = [];
+
       for (const [name, document] of Object.entries({
         guide,
         readme: readFileSync(
@@ -25,7 +27,9 @@ describe("SDK guide and READMEs", () => {
         const examples = [
           ...document.matchAll(/```(?:ts|js)\n([\s\S]*?)\n```/gu),
         ];
+
         expect(examples.length, name).toBeGreaterThan(0);
+
         for (const [index, match] of examples.entries()) {
           const file = `${name}-${index + 1}.mts`;
           writeFileSync(join(dir, file), match[1] ?? "");
@@ -36,6 +40,7 @@ describe("SDK guide and READMEs", () => {
       const rows = guide.matchAll(
         /\[([\w-]+)\]\(\/commands\/\1\)\s*\|\s*`([^`]+)`/gu
       );
+
       const inputs = [...rows].map(([, task, input]) => `"${task}": ${input},`);
       writeFileSync(
         join(dir, "plans.mts"),
@@ -60,6 +65,7 @@ describe("SDK guide and READMEs", () => {
         env: { PATH: process.env.PATH },
         stdio: "inherit",
       } as const;
+
       execFileSync(
         "tsc",
         [

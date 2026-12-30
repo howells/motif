@@ -1,6 +1,7 @@
 {
   "extends": "@howells/typescript-config/nextjs",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./*"]
     }

@@ -4,7 +4,7 @@
  */
 
 import { isPlainRecord } from "./fal-parse";
-import type { FalToolConfig } from "./tool-types";
+import type { FalToolConfig, FalToolRequest } from "./tool-types";
 
 /** One URL and the output key it came from. */
 export interface OutputUrl {
@@ -34,6 +34,7 @@ function extractUrl(value: unknown): string | undefined {
   if (!isPlainRecord(value)) {
     return undefined;
   }
+
   return urlOf(value) ?? Object.values(value).map(urlOf).find(Boolean);
 }
 
@@ -42,18 +43,24 @@ export function urlsFrom(value: unknown): string[] {
   if (isSafeOutputUrl(value)) {
     return [value];
   }
+
   const direct = extractUrl(value);
+
   if (direct !== undefined) {
     return [direct];
   }
+
   if (!Array.isArray(value)) {
     return [];
   }
+
   return value.flatMap((item: unknown) => {
     if (isSafeOutputUrl(item)) {
       return [item];
     }
+
     const itemUrl = extractUrl(item);
+
     return itemUrl === undefined ? [] : [itemUrl];
   });
 }
@@ -74,6 +81,7 @@ export function collectUrls(
 export type OutputLabels = Record<string, readonly string[]>;
 
 type LabelRule = NonNullable<FalToolConfig["outputLabels"]>[string];
+
 type ItemRule = Extract<LabelRule, { fromItem: unknown }>["fromItem"];
 
 const SLUG_SEPARATOR_REGEX = /[^a-z0-9]+/g;
@@ -89,12 +97,14 @@ function slugify(value: unknown): string | undefined {
   if (typeof value !== "string") {
     return undefined;
   }
+
   const slug = value
     .toLowerCase()
-    .replace(SLUG_SEPARATOR_REGEX, "-")
-    .replace(SLUG_EDGE_REGEX, "")
+    .replaceAll(SLUG_SEPARATOR_REGEX, "-")
+    .replaceAll(SLUG_EDGE_REGEX, "")
     .slice(0, SLUG_MAX_LENGTH)
-    .replace(SLUG_EDGE_REGEX, "");
+    .replaceAll(SLUG_EDGE_REGEX, "");
+
   return slug.length === 0 ? undefined : slug;
 }
 
@@ -106,28 +116,37 @@ function orderPrefixes(
   if (field === undefined) {
     return undefined;
   }
+
   const prefixes: string[] = [];
+
   for (const item of items) {
     const value = isPlainRecord(item) ? item[field] : undefined;
+
     if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
       return undefined;
     }
+
     prefixes.push(String(value));
   }
+
   return prefixes;
 }
 
 /** Make each name unique, so two layers named "Bottle" stay distinct. */
 function deduplicate(names: readonly string[]): string[] {
   const used = new Set<string>();
+
   return names.map((name) => {
     let candidate = name;
     let attempt = 2;
+
     while (used.has(candidate)) {
       candidate = `${name}-${attempt}`;
       attempt += 1;
     }
+
     used.add(candidate);
+
     return candidate;
   });
 }
@@ -137,17 +156,23 @@ function itemLabels(value: unknown, rule: ItemRule): string[] | undefined {
   if (!Array.isArray(value) || value.length === 0) {
     return undefined;
   }
+
   const names: string[] = [];
+
   for (const item of value) {
     const slug = slugify(
       isPlainRecord(item) ? item[rule.nameField] : undefined
     );
+
     if (slug === undefined) {
       return undefined;
     }
+
     names.push(slug);
   }
+
   const prefixes = orderPrefixes(value, rule.orderField);
+
   return deduplicate(
     names.map((name, index) =>
       prefixes === undefined ? name : `${prefixes[index]}-${name}`
@@ -156,10 +181,11 @@ function itemLabels(value: unknown, rule: ItemRule): string[] | undefined {
 }
 
 function stringArrayOption(
-  body: Record<string, unknown>,
+  body: FalToolRequest["body"],
   key: string
 ): string[] | undefined {
   const value = body[key];
+
   return Array.isArray(value) &&
     value.every((item: unknown) => typeof item === "string")
     ? value
@@ -169,16 +195,18 @@ function stringArrayOption(
 function labelsForKey(
   key: string,
   rule: LabelRule,
-  body: Record<string, unknown>,
+  body: FalToolRequest["body"],
   result: Record<string, unknown>
 ): readonly string[] | undefined {
   if ("fromItem" in rule) {
     return itemLabels(result[key], rule.fromItem);
   }
+
   const requested =
     rule.fromOption === undefined
       ? undefined
       : stringArrayOption(body, rule.fromOption);
+
   return requested ?? rule.fallback;
 }
 
@@ -189,19 +217,23 @@ function labelsForKey(
  */
 export function resolveOutputLabels(
   declared: FalToolConfig["outputLabels"],
-  body: Record<string, unknown>,
+  body: FalToolRequest["body"],
   result: Record<string, unknown>
 ): OutputLabels {
   if (declared === undefined) {
     return {};
   }
+
   const labels: OutputLabels = {};
+
   for (const [key, rule] of Object.entries(declared)) {
     const names = labelsForKey(key, rule, body, result);
+
     if (names !== undefined) {
       labels[key] = names;
     }
   }
+
   return labels;
 }
 
@@ -214,14 +246,18 @@ export function labelUrls(
   labels: OutputLabels
 ): (string | undefined)[] {
   const totals = new Map<string, number>();
+
   for (const { key } of urls) {
     totals.set(key, (totals.get(key) ?? 0) + 1);
   }
+
   const seen = new Map<string, number>();
+
   return urls.map(({ key }) => {
     const occurrence = seen.get(key) ?? 0;
     seen.set(key, occurrence + 1);
     const names = labels[key];
+
     return names !== undefined && names.length === totals.get(key)
       ? names[occurrence]
       : undefined;

@@ -16,6 +16,7 @@ describe(emitStream, () => {
     writtenData = "";
     vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
       writtenData += typeof chunk === "string" ? chunk : chunk.toString();
+
       return true;
     });
   });
@@ -35,6 +36,7 @@ describe(emitStream, () => {
     );
 
     const lines = writtenData.split("\n").filter(Boolean);
+
     expect(lines).toHaveLength(2);
     expect(JSON.parse(lines[0] ?? "")).toStrictEqual({ id: 1, name: "a" });
     expect(JSON.parse(lines[1] ?? "")).toStrictEqual({ id: 2, name: "b" });
@@ -52,9 +54,12 @@ describe(emitStream, () => {
     );
 
     const lines = writtenData.split("\n").filter(Boolean);
+
     expect(lines).toHaveLength(3);
+
     for (const [index, line] of lines.entries()) {
       const parsed: unknown = JSON.parse(line);
+
       expect(parsed).toStrictEqual({ id: index + 1 });
       expect(parsed).not.toHaveProperty("secret");
     }
@@ -62,6 +67,7 @@ describe(emitStream, () => {
 
   it("emits nothing for an empty item list", () => {
     emitStream([], { format: "json" });
+
     expect(writtenData).toBe("");
   });
 });
@@ -77,6 +83,7 @@ const tempHomes: string[] = [];
 function tempHome(): string {
   const dir = mkdtempSync(join(tmpdir(), "motif-ndjson-test-"));
   tempHomes.push(dir);
+
   return dir;
 }
 
@@ -140,6 +147,7 @@ async function runMotif(args: string[], home: string): Promise<CliResult> {
 afterEach(() => {
   while (tempHomes.length > 0) {
     const dir = tempHomes.pop();
+
     if (dir !== undefined && dir !== "") {
       rmSync(dir, { force: true, recursive: true });
     }
@@ -178,14 +186,17 @@ describe("history --format ndjson (spawned CLI)", () => {
     expect(result.stderr).toBe("");
 
     const lines = result.stdout.split("\n").filter(Boolean);
+
     expect(lines).toHaveLength(2);
 
     const records = lines.map((line): unknown => JSON.parse(line));
+
     // History is newest-first.
     // Records carry the stored model id; the display name is not looked up.
     expect(records[0]).toMatchObject({ id: "gen-two", model: "muse-image-2" });
     expect(records[0]).not.toHaveProperty("modelName");
     expect(records[1]).toMatchObject({ id: "gen-one" });
+
     for (const record of records) {
       expect(record).toHaveProperty("prompt");
       expect(record).toHaveProperty("cost");

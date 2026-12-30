@@ -31,13 +31,16 @@ export function billableUnitsOf(
   header: string | null | undefined
 ): number | undefined {
   const value = header?.trim();
+
   if (
     value === undefined ||
     !/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu.test(value)
   ) {
     return undefined;
   }
+
   const units = Number(value);
+
   return Number.isFinite(units) ? units : undefined;
 }
 
@@ -45,7 +48,9 @@ export function parseLogs(value: unknown): JobStatus["logs"] {
   if (!Array.isArray(value)) {
     return undefined;
   }
+
   const entries: { message: string; timestamp: string }[] = [];
+
   for (const entry of value) {
     if (isRecord(entry)) {
       entries.push({
@@ -54,6 +59,7 @@ export function parseLogs(value: unknown): JobStatus["logs"] {
       });
     }
   }
+
   return entries;
 }
 
@@ -71,15 +77,20 @@ export function endpointFromQueueUrl(
   fallback: string
 ): string {
   const safeFallback = queueAppPath(fallback);
+
   if (url === undefined || url === "") {
     return safeFallback;
   }
+
   try {
     const parsed = new URL(url);
+
     if (parsed.protocol !== "https:") {
       return safeFallback;
     }
+
     const match = /^\/(.+)\/requests\//.exec(parsed.pathname);
+
     return match?.[1] ?? safeFallback;
   } catch {
     return safeFallback;
@@ -101,6 +112,7 @@ export function parseQueueSubmission(data: unknown): QueueSubmission {
   if (!isRecord(data)) {
     return { requestId: "" };
   }
+
   return {
     requestId: asString(data.request_id) ?? "",
     responseUrl: asString(data.response_url),
@@ -119,20 +131,27 @@ export function toHeaderRecord(
   if (headers === undefined) {
     return {};
   }
+
   if (headers instanceof Headers) {
     const record: Record<string, string> = {};
+
     for (const [key, value] of headers.entries()) {
       record[key] = value;
     }
+
     return record;
   }
+
   if (Array.isArray(headers)) {
     const record: Record<string, string> = {};
+
     for (const [key, value] of headers) {
       record[key] = value;
     }
+
     return record;
   }
+
   return headers;
 }
 
@@ -145,14 +164,17 @@ export function toHeaderRecord(
  */
 export function requestIdFromBody(text: string): string | undefined {
   let parsed: unknown;
+
   try {
     parsed = JSON.parse(text);
   } catch {
     return undefined;
   }
+
   if (!isRecord(parsed)) {
     return undefined;
   }
+
   return (
     asString(parsed.request_id) ??
     asString(parsed.requestId) ??

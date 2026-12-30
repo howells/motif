@@ -26,15 +26,19 @@ export const FAL_API_KEY_ENV = "FAL_KEY";
  */
 const FAL_IMAGE_PRICE_USD: Readonly<Record<string, number>> = (() => {
   const prices: Record<string, number> = {};
+
   for (const config of Object.values(MODELS)) {
     if (typeof config.pricePerImageUsd !== "number") {
       continue;
     }
+
     prices[config.endpoint] = config.pricePerImageUsd;
+
     if (config.editEndpoint !== undefined) {
       prices[config.editEndpoint] = config.pricePerImageUsd;
     }
   }
+
   return prices;
 })();
 
@@ -49,12 +53,14 @@ export function resolveModel(
   fetch?: FalFetch
 ): ImageModel {
   const key = apiKey ?? process.env[FAL_API_KEY_ENV];
+
   if (key === undefined || key === "") {
     throw new MotifError(
       `fal image generation requires an API key (config.fal.apiKey or ${FAL_API_KEY_ENV})`,
       0
     );
   }
+
   return createFal({ apiKey: key, ...toProviderFetch(fetch) }).image(modelId);
 }
 

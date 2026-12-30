@@ -44,6 +44,7 @@ const VIDEO_TYPES: Readonly<Record<string, string>> = {
 /** Build the SDK client from this process's fal key and the config's pins. */
 export function motifClient(config: MotifConfig): MotifClient {
   const falKey = getFalKeyFromEnv() ?? config.apiKey;
+
   return createMotif({
     ...(hasText(falKey) ? { falKey } : {}),
     pins: taskPins(config),
@@ -60,6 +61,7 @@ export async function imageSource(path: string): Promise<string> {
   if (REMOTE_URL_REGEX.test(path)) {
     return path;
   }
+
   return await imageToDataUrl(validateEditPath(path));
 }
 
@@ -83,19 +85,26 @@ export async function videoSource(
   if (REMOTE_URL_REGEX.test(path) || dryRun) {
     return path;
   }
+
   const localPath = resolve(path);
+
   if (!existsSync(localPath)) {
     throw new Error(`Video not found: ${path}`);
   }
+
   const contentType = VIDEO_TYPES[extname(localPath).toLowerCase()];
+
   if (contentType === undefined) {
     throw new Error(`Not a supported video file: ${path}`);
   }
+
   const bytes = new Uint8Array(await readFile(localPath));
   const uploaded = await client.upload(bytes, contentType);
+
   if (uploaded.isErr()) {
     throw uploaded.error;
   }
+
   return uploaded.value;
 }
 
@@ -129,10 +138,12 @@ export function planForOutput(
   dryRun: boolean
 ): Result<{ input: TaskInput; plan: TaskPlan }, MotifError> {
   const base = client.plan(task, input, { dryRun });
+
   const format =
     outputPath === undefined
       ? undefined
       : IMAGE_FORMAT_BY_EXTENSION[extname(outputPath).toLowerCase()];
+
   if (
     base.isErr() ||
     format === undefined ||
@@ -141,11 +152,14 @@ export function planForOutput(
   ) {
     return base.map((plan) => ({ input, plan }));
   }
+
   const withFormat = { ...input, outputFormat: format };
   const formatted = client.plan(task, withFormat, { dryRun });
+
   if (formatted.isOk() && formatted.value.model === base.value.model) {
     return formatted.map((plan) => ({ input: withFormat, plan }));
   }
+
   if (NON_DEFAULT_FORMATS.has(format)) {
     return err(
       new MotifError(
@@ -157,6 +171,7 @@ export function planForOutput(
       )
     );
   }
+
   return base.map((plan) => ({ input, plan }));
 }
 
@@ -169,13 +184,16 @@ export function redactDataUrls(value: unknown): unknown {
       ? `<data url, ${Buffer.byteLength(value)} bytes>`
       : value;
   }
+
   if (Array.isArray(value)) {
     return value.map(redactDataUrls);
   }
+
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [key, redactDataUrls(item)])
     );
   }
+
   return value;
 }

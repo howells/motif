@@ -22,12 +22,15 @@ export function resolveCreativeDirection(
   base?: CreativeInput
 ): CreativeDirection | undefined {
   const creative: CreativeDirection = {};
+
   for (const field of CREATIVE_FIELDS) {
     const flag = flags[field];
     const value = flag === undefined ? base?.[field] : flag;
+
     if (typeof value === "string" && value !== "") {
       creative[field] = value;
     }
   }
+
   return Object.keys(creative).length > 0 ? creative : undefined;
 }

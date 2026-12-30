@@ -28,22 +28,26 @@ async function fixture(
   })
     .png()
     .toFile(path);
+
   return path;
 }
 
 describe(hasTransparentPixels, () => {
   it("accepts a PNG with fully transparent pixels", async () => {
     const path = await fixture("clear.png", 4, 0);
+
     await expect(hasTransparentPixels(path)).resolves.toBe(true);
   });
 
   it("refuses a PNG with no alpha channel", async () => {
     const path = await fixture("rgb.png", 3, 1);
+
     await expect(hasTransparentPixels(path)).resolves.toBe(false);
   });
 
   it("refuses a PNG whose alpha channel is opaque everywhere", async () => {
     const path = await fixture("opaque.png", 4, 1);
+
     await expect(hasTransparentPixels(path)).resolves.toBe(false);
   });
 });
@@ -51,6 +55,7 @@ describe(hasTransparentPixels, () => {
 describe(TransparencyMissingError, () => {
   it("carries the catalogued code and the offending paths", () => {
     const error = new TransparencyMissingError(["/tmp/a.png"]);
+
     expect(error.code).toBe("TRANSPARENCY_MISSING");
     expect(error.paths).toStrictEqual(["/tmp/a.png"]);
     expect(error.message).toContain("no transparent pixels");

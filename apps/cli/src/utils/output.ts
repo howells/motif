@@ -29,6 +29,7 @@ export function resolveFormat(explicit?: string): OutputFormat {
   if (explicit === "json" || explicit === "ndjson" || explicit === "human") {
     return explicit;
   }
+
   return isInteractive() ? "human" : "json";
 }
 
@@ -38,11 +39,13 @@ function applyFieldMask(
   fields: string[]
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
+
   for (const field of fields) {
     if (field in data) {
       result[field] = data[field];
     }
   }
+
   return result;
 }
 
@@ -60,12 +63,15 @@ function sanitizeValue(value: unknown): unknown {
       )
       .replaceAll(/<\/?(?:system|instruction|prompt)[^>]*>/gi, "[FILTERED]");
   }
+
   if (Array.isArray(value)) {
     return value.map(sanitizeValue);
   }
+
   if (isRecord(value)) {
     return sanitizeObject(value);
   }
+
   return value;
 }
 
@@ -86,9 +92,11 @@ const UNSANITIZED_FIELDS = new Set([
 
 function sanitizeObject(obj: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
+
   for (const [key, val] of Object.entries(obj)) {
     result[key] = UNSANITIZED_FIELDS.has(key) ? val : sanitizeValue(val);
   }
+
   return result;
 }
 
@@ -109,6 +117,7 @@ export function maskFields(
   if (!hasText(fields)) {
     return data;
   }
+
   return applyFieldMask(
     data,
     fields.split(",").map((f) => f.trim())
@@ -136,8 +145,10 @@ export function emitDocument(
 ): void {
   if (options.format === "human") {
     process.stdout.write(`${JSON.stringify(shaped(data, options), null, 2)}\n`);
+
     return;
   }
+
   emit(data, options);
 }
 
@@ -147,10 +158,13 @@ function shaped(
   options: EmitOptions
 ): Record<string, unknown> {
   const output = options.sanitize === true ? sanitizeObject(data) : data;
+
   if (!hasText(options.fields)) {
     return output;
   }
+
   const fieldList = options.fields.split(",").map((f) => f.trim());
+
   return applyFieldMask(output, fieldList);
 }
 
@@ -248,6 +262,7 @@ export function savedLine(file: {
     file.width !== undefined && file.height !== undefined
       ? `${file.width}x${file.height}, `
       : "";
+
   return (
     chalk.green(`✓ Saved: ${file.path}`) + chalk.dim(` (${dims}${file.size})`)
   );

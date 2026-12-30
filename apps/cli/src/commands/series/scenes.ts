@@ -12,6 +12,7 @@ import type { SeriesConfig } from "../../utils/series";
 import { hasText } from "../../utils/text";
 
 export const SERIES_RUN_MAX_COUNT = 24;
+
 const SERIES_RUN_SCENE_FOCI = [
   "wide establishing composition",
   "hero subject composition",
@@ -31,6 +32,7 @@ const SERIES_RUN_SCENE_FOCI = [
 export function midSentenceTheme(theme: string): string {
   const [first = "", second = ""] = theme;
   const acronym = second !== second.toLowerCase();
+
   return acronym ? theme : `${first.toLowerCase()}${theme.slice(1)}`;
 }
 
@@ -39,9 +41,11 @@ export function buildSeriesRunStylePrompt(
   style?: string
 ): string {
   const base = style?.trim();
+
   if (hasText(base)) {
     return base;
   }
+
   return [
     `Cohesive visual series about ${midSentenceTheme(theme)}`,
     "consistent tone, style, color palette, lighting, lens language, framing discipline, material treatment, and post-processing across every image",
@@ -51,6 +55,7 @@ export function buildSeriesRunStylePrompt(
 export function buildSeriesRunScenes(theme: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => {
     const focus = SERIES_RUN_SCENE_FOCI[index % SERIES_RUN_SCENE_FOCI.length];
+
     return [
       `Image ${index + 1} of ${count} in a cohesive visual series about ${midSentenceTheme(theme)}`,
       focus,
@@ -75,9 +80,11 @@ export async function loadOrCreateRunSeries(options: {
 
   // The same theme again continues the series it made the first time.
   const slug = slugify(options.theme);
+
   if (seriesExists(slug)) {
     return await loadSeries(slug);
   }
+
   return await createSeries({
     defaultAspect: options.aspect,
     defaultResolution: options.resolution,

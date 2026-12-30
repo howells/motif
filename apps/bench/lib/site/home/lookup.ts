@@ -21,9 +21,11 @@ export function entryWithId<E extends Entry, Id extends E["id"]>(
   const found = chapter.entries.find(
     (item): item is EntryWithId<E, Id> => item.id === id
   );
+
   if (found === undefined) {
     throw new Error(`The ${chapter.id} chapter has no entry "${id}"`);
   }
+
   return found;
 }
 
@@ -33,8 +35,10 @@ export function figureAt<F extends Figure>(
   index: number
 ): F {
   const found = item.figures[index];
+
   if (found === undefined) {
     throw new Error(`Entry "${item.id}" has no figure ${String(index)}`);
   }
+
   return found;
 }

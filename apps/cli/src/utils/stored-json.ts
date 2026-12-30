@@ -1,7 +1,5 @@
 import { readFile } from "node:fs/promises";
 
-import { parseJsonAs } from "./json";
-
 /**
  * A file Motif keeps (config, history, a series) that exists but cannot be
  * used. Motif never replaces such a file: a write over it would erase what the
@@ -46,8 +44,14 @@ function errnoCode(error: unknown): string {
     : "unknown";
 }
 
-/** Returns what is wrong with a parsed value, or undefined when it is fine. */
-export type ShapeCheck = (value: unknown) => string | undefined;
+export function requireValidFile(
+  path: string,
+  problem: string | undefined
+): void {
+  if (problem !== undefined) {
+    throw new CorruptFileError(path, problem);
+  }
+}
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -60,10 +64,13 @@ export function optionalFieldProblem(
   type: "boolean" | "number" | "object" | "string"
 ): string | undefined {
   const field = value[key];
+
   if (field === undefined) {
     return undefined;
   }
+
   const ok = type === "object" ? isRecord(field) : typeof field === type;
+
   return ok
     ? undefined
     : `"${key}" must be a${type === "object" ? "n" : ""} ${type}`;
@@ -91,30 +98,32 @@ function isMissingFile(error: unknown): boolean {
  */
 export async function readJsonFile<T>(
   path: string,
-  check: ShapeCheck
+  check: (value: unknown, path: string) => asserts value is T
 ): Promise<T | undefined> {
   let raw: string;
+
   try {
     raw = await readFile(path, "utf-8");
   } catch (error) {
     if (isMissingFile(error)) {
       return undefined;
     }
+
     throw new StorageError(path, "read", error);
   }
 
-  let parsed: T;
+  let parsed: unknown;
+
   try {
-    parsed = parseJsonAs<T>(raw);
+    parsed = JSON.parse(raw);
   } catch (error) {
     throw new CorruptFileError(
       path,
       `not valid JSON (${error instanceof Error ? error.message : String(error)})`
     );
   }
-  const problem = check(parsed);
-  if (problem !== undefined) {
-    throw new CorruptFileError(path, problem);
-  }
+
+  check(parsed, path);
+
   return parsed;
 }

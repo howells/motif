@@ -14,7 +14,7 @@ import { enumValues } from "./model-sizing";
 import type { TaskInput } from "./task-client";
 import { invalidOption, isCustomSize } from "./task-plan-shared";
 import type { TaskId } from "./tasks";
-import type { FalToolParameter } from "./tool-parameters.generated";
+import type { FalToolParameter } from "./tool-parameters";
 import type { ModelConfig } from "./types";
 
 type Params = NonNullable<TaskInput["params"]>;
@@ -26,12 +26,15 @@ function isObject(value: unknown): boolean {
 /** What `type` wants in words when `value` is not it, else undefined. */
 function scalarProblem(type: string, value: unknown): string | undefined {
   const accepted = enumValues({ key: "", type });
+
   if (accepted.length > 0) {
     const known =
       (typeof value === "string" || typeof value === "number") &&
       accepted.includes(String(value));
+
     return known ? undefined : `one of ${accepted.join(", ")}`;
   }
+
   const checks: Record<string, [(value: unknown) => boolean, string]> = {
     boolean: [(v) => typeof v === "boolean", "true or false"],
     integer: [Number.isInteger, "a whole number"],
@@ -39,7 +42,9 @@ function scalarProblem(type: string, value: unknown): string | undefined {
     object: [isObject, "an object"],
     string: [(v) => typeof v === "string", "a string"],
   };
+
   const check = checks[type];
+
   return check === undefined || check[0](value) ? undefined : check[1];
 }
 
@@ -51,15 +56,19 @@ function typeProblem(
 ): string | undefined {
   if (type.startsWith("list[")) {
     const inner = type.slice("list[".length, -1);
+
     if (!Array.isArray(value)) {
       return `a list of ${inner}`;
     }
+
     return value.some((item) => scalarProblem(inner, item) !== undefined)
       ? `a list of ${inner}`
       : undefined;
   }
+
   if (type.startsWith("object|")) {
     const inner = type.slice("object|".length);
+
     if (isObject(value)) {
       if (key === "image_size") {
         const validSize =
@@ -68,17 +77,22 @@ function typeProblem(
           Number.isFinite(value.height) &&
           value.width > 0 &&
           value.height > 0;
+
         return validSize
           ? undefined
           : `{ width, height } with positive dimensions, or ${scalarProblem(inner, "")}`;
       }
+
       return undefined;
     }
+
     const innerProblem = scalarProblem(inner, value);
+
     return innerProblem === undefined
       ? undefined
       : `an object, or ${innerProblem}`;
   }
+
   return scalarProblem(type, value);
 }
 
@@ -90,15 +104,19 @@ export function toolParamsRefusal(
   params: Params
 ): MotifError | undefined {
   const keys = parameters.map((parameter) => parameter.key);
+
   for (const [key, value] of Object.entries(params)) {
     const parameter = parameters.find((candidate) => candidate.key === key);
+
     if (parameter === undefined) {
       return invalidOption(
         `params.${key} is not a parameter of ${model}. ${keys.length === 0 ? "It takes no params" : `It takes: ${keys.join(", ")}`}.`,
         { accepts: keys, field: "params", key, model, task }
       );
     }
+
     const wanted = typeProblem(parameter.type, value, key);
+
     if (wanted !== undefined) {
       return invalidOption(
         `params.${key} for ${model} must be ${wanted}, not ${JSON.stringify(value)}.`,
@@ -106,6 +124,7 @@ export function toolParamsRefusal(
       );
     }
   }
+
   return undefined;
 }
 
@@ -138,8 +157,10 @@ export function generationParamsRefusal(
   editing: boolean
 ): MotifError | undefined {
   const { aspect_ratio: aspect, image_size: size } = params;
+
   const unsupported = (key: string, what: string): MotifError =>
     refusal(task, model, key, `${model} does not take ${what}.`);
+
   const listed = (
     key: string,
     value: unknown,
@@ -159,15 +180,19 @@ export function generationParamsRefusal(
     if ((config.sizeMode ?? "aspect_ratio") !== "aspect_ratio") {
       return unsupported("aspect_ratio", "an aspect ratio");
     }
+
     const bad = listed("aspect_ratio", aspect, config.supportedAspects);
+
     if (bad !== undefined) {
       return bad;
     }
   }
+
   if (params.resolution !== undefined) {
     if (!config.supportsResolution) {
       return unsupported("resolution", "a resolution");
     }
+
     // The endpoint has no such field: Motif turns a resolution into image_size.
     if (config.sizeMode === "image_size_enum") {
       return refusal(
@@ -177,32 +202,39 @@ export function generationParamsRefusal(
         `${model} is sized by image_size; use the resolution option, or params.image_size.`
       );
     }
+
     const bad = listed(
       "resolution",
       params.resolution,
       config.supportedResolutions
     );
+
     if (bad !== undefined) {
       return bad;
     }
   }
+
   if (params.output_format !== undefined) {
     if (config.supportsOutputFormat !== true) {
       return unsupported("output_format", "an output format");
     }
+
     const bad = listed(
       "output_format",
       params.output_format,
       outputFormatsOf(config, editing)
     );
+
     if (bad !== undefined) {
       return bad;
     }
   }
+
   if (params.seed !== undefined) {
     if (config.supportsSeed !== true) {
       return unsupported("seed", "a seed");
     }
+
     if (!(Number.isInteger(params.seed) && Number(params.seed) >= 0)) {
       return refusal(
         task,
@@ -212,9 +244,11 @@ export function generationParamsRefusal(
       );
     }
   }
+
   if (params.negative_prompt !== undefined) {
     return unsupported("negative_prompt", "a negative prompt");
   }
+
   return size === undefined || config.sizeMode !== "image_size_enum"
     ? undefined
     : imageSizeRefusal(task, model, config, size);
@@ -228,14 +262,17 @@ function imageSizeRefusal(
 ): MotifError | undefined {
   if (isCustomSize(size)) {
     const bounds = config.customImageSize;
+
     if (bounds === undefined || !withinImageSizeBounds(size, bounds)) {
       return invalidOption(
         `${model} cannot take image_size ${size.width}x${size.height}.`,
         { bounds, field: "params", key: "image_size", model, task }
       );
     }
+
     return undefined;
   }
+
   if (typeof size !== "string") {
     return refusal(
       task,
@@ -244,6 +281,7 @@ function imageSizeRefusal(
       `${model} takes image_size as a preset name or { width, height }.`
     );
   }
+
   return FAL_IMAGE_SIZE_PRESETS.includes(size)
     ? undefined
     : refusal(

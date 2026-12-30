@@ -16,6 +16,8 @@
  *   node scripts/fal-schema.mjs --no-price fal-ai/sam-3/image   # schema only
  */
 
+import { importSdkSource } from "./sdk-source.mjs";
+
 const OPENAPI = "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=";
 const PRICING = "https://api.fal.ai/v1/models/pricing";
 
@@ -23,49 +25,60 @@ const PRICING = "https://api.fal.ai/v1/models/pricing";
 function deref(schemas, node) {
   if (node && typeof node.$ref === "string") {
     const name = node.$ref.split("/").at(-1);
+
     return schemas[name] ?? {};
   }
+
   return node ?? {};
 }
 
 /** Render a property's type compactly: `string`, `list[string]`, `enum(a|b)`. */
 function typeOf(schemas, prop) {
   const node = deref(schemas, prop);
+
   if (Array.isArray(node.enum)) {
     return `enum(${node.enum.join("|")})`;
   }
+
   if (node.type === "array") {
     return `list[${typeOf(schemas, node.items)}]`;
   }
+
   if (Array.isArray(node.anyOf)) {
     return node.anyOf
       .map((entry) => typeOf(schemas, entry))
       .filter((name) => name !== "null")
       .join("|");
   }
+
   return node.type ?? node.title ?? "object";
 }
 
 function pick(schemas, suffix) {
   const name = Object.keys(schemas).find((key) => key.endsWith(suffix));
+
   return name ? { name, schema: schemas[name] } : null;
 }
 
 /** Preserve fal's original unit and full USD rate, including fractional cents. */
-async function fetchPrice(endpointId) {
+async function fetchPrice(endpointId, apiKey) {
   const url = new URL(PRICING);
   url.searchParams.set("endpoint_id", endpointId);
+
   const response = await fetch(url, {
-    headers: { Authorization: `Key ${process.env.FAL_KEY}` },
+    headers: { Authorization: `Key ${apiKey}` },
     redirect: "error",
   });
+
   if (!response.ok) {
     throw new Error(
       `Pricing for ${endpointId} failed (HTTP ${response.status}).`
     );
   }
+
   const { prices } = await response.json();
   const row = prices.find((entry) => entry.endpoint_id === endpointId);
+
   if (
     row?.currency !== "USD" ||
     !Number.isFinite(row.unit_price) ||
@@ -74,11 +87,13 @@ async function fetchPrice(endpointId) {
   ) {
     throw new Error(`No USD rate and unit for ${endpointId}.`);
   }
+
   return { price: row.unit_price, unit: row.unit };
 }
 
-async function describe(endpointId, withPrice) {
+async function describe(endpointId, apiKey) {
   const response = await fetch(`${OPENAPI}${encodeURIComponent(endpointId)}`);
+
   if (!response.ok) {
     return {
       endpointId,
@@ -95,16 +110,19 @@ async function describe(endpointId, withPrice) {
     return { endpointId, error: "no Input/Output schema in document" };
   }
 
-  const required = new Set(input.schema.required ?? []);
+  const required = new Set(input.schema.required);
+
   const inputs = Object.entries(input.schema.properties ?? {}).map(
-    ([key, prop]) => ({
-      key,
-      required: required.has(key),
-      type: typeOf(schemas, prop),
-      ...(deref(schemas, prop).default === undefined
-        ? {}
-        : { default: deref(schemas, prop).default }),
-    })
+    ([key, prop]) => {
+      const fallback = deref(schemas, prop).default;
+
+      return {
+        key,
+        required: required.has(key),
+        type: typeOf(schemas, prop),
+        ...(fallback !== undefined && { default: fallback }),
+      };
+    }
   );
 
   return {
@@ -122,7 +140,7 @@ async function describe(endpointId, withPrice) {
       )
       .map(({ key }) => key),
     outputs: Object.keys(output.schema.properties ?? {}),
-    ...(withPrice ? { price: await fetchPrice(endpointId) } : {}),
+    ...(apiKey && { price: await fetchPrice(endpointId, apiKey) }),
   };
 }
 
@@ -138,7 +156,10 @@ if (ids.length === 0) {
   process.exit(2);
 }
 
-if (withPrice && !process.env.FAL_KEY?.trim()) {
+const env = withPrice ? await importSdkSource("env.ts") : undefined;
+const apiKey = env?.getFalKeyFromEnv();
+
+if (withPrice && !apiKey?.trim()) {
   console.error(
     "Set FAL_KEY to read unit prices or pass --no-price for the public schema alone."
   );
@@ -146,8 +167,9 @@ if (withPrice && !process.env.FAL_KEY?.trim()) {
 }
 
 const results = [];
+
 for (const id of ids) {
-  results.push(await describe(id, withPrice));
+  results.push(await describe(id, apiKey));
 }
 
 if (asJson) {
@@ -158,23 +180,30 @@ if (asJson) {
       console.log(`\n✗ ${result.endpointId}\n  ${result.error}`);
       continue;
     }
+
     console.log(`\n✓ ${result.endpointId}`);
-    console.log(`  media in : ${result.mediaFields.join(", ") || "(none)"}`);
+    console.log(
+      `  media in : ${result.mediaFields.length > 0 ? result.mediaFields.join(", ") : "(none)"}`
+    );
     console.log(`  outputs  : ${result.outputs.join(", ")}`);
     const required = result.inputs.filter((entry) => entry.required);
+
     if (required.length > 0) {
       console.log(
         `  required : ${required.map((entry) => `${entry.key}:${entry.type}`).join(", ")}`
       );
     }
+
     const defaulted = result.inputs.filter(
       (entry) => entry.default !== undefined
     );
+
     if (defaulted.length > 0) {
       console.log(
         `  defaults : ${defaulted.map((entry) => `${entry.key}=${JSON.stringify(entry.default)}`).join(", ")}`
       );
     }
+
     if (withPrice) {
       console.log(`  price    : $${result.price.price}/${result.price.unit}`);
     }

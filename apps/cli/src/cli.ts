@@ -47,17 +47,20 @@ function collectRepeatable(value: string, previous?: string[]): string[] {
 
 async function showLastGeneration(emitOpts: EmitOptions): Promise<void> {
   const last = await getLastGeneration();
+
   if (!last) {
     if (isStructured(emitOpts.format)) {
       emit({ command: "last", result: null }, emitOpts);
     } else {
       console.log(chalk.yellow("No previous generations found"));
     }
+
     return;
   }
 
   if (isStructured(emitOpts.format)) {
     emit({ command: "last", ...last }, emitOpts);
+
     return;
   }
 
@@ -78,9 +81,11 @@ async function showLastGeneration(emitOpts: EmitOptions): Promise<void> {
  */
 function refuseTaskWord(positionals: string[], format: OutputFormat): void {
   const correction = taskCorrection(positionals);
+
   if (correction === null) {
     return;
   }
+
   const { invocation, row } = correction;
   emitError(
     {
@@ -153,6 +158,7 @@ export function registerGenerate(program: Command, parseFormat: OutputFormat) {
     .option("-r, --resolution <res>", `Resolution (${RESOLUTIONS.join(", ")})`)
     .option("-o, --output <file>", "Output filename")
     .option("-n, --num <count>", "Number of images");
+
   addPresetOptions(command, PRESET_IDS);
   command
     // Output options
@@ -200,14 +206,27 @@ export function registerGenerate(program: Command, parseFormat: OutputFormat) {
   command.action(async (prompt: string | undefined, options: CliOptions) => {
     await runGenerate(program, prompt, options);
   });
+
   return command;
 }
 
-async function runGenerate(
-  program: Command,
+function historyNumber(
+  format: EmitOptions["format"],
+  name: "limit" | "offset",
+  value: string | undefined
+): number | undefined {
+  return hasText(value)
+    ? validateOption(format, () =>
+        parseIntegerOption(value, name, { min: name === "limit" ? 1 : 0 })
+      )
+    : undefined;
+}
+
+async function generateStdin(
   prompt: string | undefined,
-  options: CliOptions
-): Promise<void> {
+  options: CliOptions,
+  format: OutputFormat
+): Promise<StdinPayload | null> {
   /**
    * Whether argv alone says what to do. When it does, stdin can only add to a
    * decided action, so waiting on it forever is what made the CLI hang under
@@ -220,70 +239,17 @@ async function runGenerate(
     options.history === true ||
     options.last === true;
 
-  // Resolve output format (TTY detection + explicit flag)
-  const format = resolveFormat(options.format);
-  const emitOpts: EmitOptions = {
-    fields: options.fields,
-    format,
-    sanitize: true, // Always sanitize API responses
-  };
-
-  // -- Read stdin JSON if piped --
-  let stdinData: StdinPayload | null = null;
   try {
-    stdinData = await readStdinJson<StdinPayload>(!argvDecidesAction);
+    return await readStdinJson(!argvDecidesAction);
   } catch (error) {
     handleError(error, "INVALID_STDIN", format);
   }
+}
 
-  // Stdin can specify a command
-  const stdinCommand = stdinData?.command;
-  if (stdinData?.dryRun === true) {
-    options.dryRun = true;
-  }
-
-  // -- Describe (schema introspection) --
-  if (options.describe !== undefined || stdinCommand === "describe") {
-    const cmdName =
-      typeof options.describe === "string" ? options.describe : undefined;
-    try {
-      runDescribe(program, cmdName, emitOpts);
-    } catch (error) {
-      handleError(error, "DESCRIBE_FAILED", format);
-    }
-    return;
-  }
-
-  // -- History --
-  if (options.history === true || stdinCommand === "history") {
-    await runHistory(
-      {
-        limit:
-          stdinData?.limit ??
-          (hasText(options.limit)
-            ? validateOption(format, () =>
-                parseIntegerOption(options.limit ?? "", "limit", { min: 1 })
-              )
-            : undefined),
-        offset:
-          stdinData?.offset ??
-          (hasText(options.offset)
-            ? validateOption(format, () =>
-                parseIntegerOption(options.offset ?? "", "offset", { min: 0 })
-              )
-            : undefined),
-      },
-      emitOpts
-    );
-    return;
-  }
-
-  // -- Last --
-  if (options.last === true || stdinCommand === "last") {
-    await showLastGeneration(emitOpts);
-    return;
-  }
-
+function checkPositionalPrompt(
+  prompt: string | undefined,
+  format: OutputFormat
+): void {
   // Refuse a bare positional prompt that is exactly a motif command word
   // (e.g. `motif history`): almost always a mistyped command, and generating
   // from it would spend credits. Checked before the API-key gate so the
@@ -292,6 +258,7 @@ async function runGenerate(
   // prompts that collide with command words.
   if (hasText(prompt)) {
     const didYouMean = reservedPromptSuggestion(prompt);
+
     if (didYouMean !== null) {
       emitError(
         {
@@ -304,11 +271,75 @@ async function runGenerate(
       exitForErrorCode("RESERVED_PROMPT");
     }
   }
+}
+
+async function runGenerate(
+  program: Command,
+  prompt: string | undefined,
+  options: CliOptions
+): Promise<void> {
+  // Resolve output format (TTY detection + explicit flag)
+  const format = resolveFormat(options.format);
+
+  const emitOpts: EmitOptions = {
+    fields: options.fields,
+    format,
+    sanitize: true, // Always sanitize API responses
+  };
+
+  const stdinData = await generateStdin(prompt, options, format);
+
+  // Stdin can specify a command
+  const stdinCommand = stdinData?.command;
+
+  if (stdinData?.dryRun === true) {
+    options.dryRun = true;
+  }
+
+  // -- Describe (schema introspection) --
+  if (options.describe !== undefined || stdinCommand === "describe") {
+    const cmdName =
+      typeof options.describe === "string" ? options.describe : undefined;
+
+    try {
+      runDescribe(program, cmdName, emitOpts);
+    } catch (error) {
+      handleError(error, "DESCRIBE_FAILED", format);
+    }
+
+    return;
+  }
+
+  // -- History --
+  if (options.history === true || stdinCommand === "history") {
+    await runHistory(
+      {
+        limit:
+          stdinData?.limit ?? historyNumber(format, "limit", options.limit),
+        offset:
+          stdinData?.offset ?? historyNumber(format, "offset", options.offset),
+      },
+      emitOpts
+    );
+
+    return;
+  }
+
+  // -- Last --
+  if (options.last === true || stdinCommand === "last") {
+    await showLastGeneration(emitOpts);
+
+    return;
+  }
+
+  checkPositionalPrompt(prompt, format);
 
   // -- Generate --
   const resolvedPrompt = firstText(prompt, stdinData?.prompt);
+
   if (resolvedPrompt !== undefined) {
     const sanitized = sanitizePrompt(resolvedPrompt);
+
     if (!sanitized) {
       emitError(
         { code: "EMPTY_PROMPT", message: "Prompt is empty after sanitization" },
@@ -316,6 +347,7 @@ async function runGenerate(
       );
       exitForErrorCode("EMPTY_PROMPT");
     }
+
     await generateImage(
       sanitized,
       options,
@@ -323,6 +355,7 @@ async function runGenerate(
       await loadConfig(),
       emitOpts
     );
+
     return;
   }
 

@@ -30,11 +30,15 @@ function pricedRows(value: unknown): Priced[] {
   if (Array.isArray(value)) {
     return value.flatMap((item) => pricedRows(item));
   }
+
   const record = z.record(z.string(), z.unknown()).safeParse(value);
+
   if (!record.success) {
     return [];
   }
+
   const row = PRICED.safeParse(value);
+
   return [
     ...(row.success ? [row.data] : []),
     ...Object.values(record.data).flatMap((item) => pricedRows(item)),
@@ -51,6 +55,7 @@ const PUBLIC = path.resolve(import.meta.dirname, "../../../public");
 /** The CLI as built in this checkout. Pricing runs through it, as the docs
  * site's dry-run script does, so the page quotes what a reader would see. */
 const CLI = path.resolve(import.meta.dirname, "../../../../cli/bin/motif");
+
 const CLI_BUILD = path.resolve(
   import.meta.dirname,
   "../../../../cli/dist/index.js"
@@ -68,29 +73,36 @@ function dryRunPrice(request: readonly string[]): string {
       "The CLI is not built; run `pnpm --filter @howells/motif-cli build`"
     );
   }
+
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), "motif-price-")));
   const home = path.join(root, "home");
   const work = path.join(root, "work");
   mkdirSync(home);
   mkdirSync(work);
+
   try {
     const init = spawnSync("git", ["init", "--quiet"], {
       cwd: work,
       encoding: "utf-8",
     });
+
     if (init.error !== undefined || init.status !== 0) {
       throw new Error(
         `git init failed (exit ${String(init.status)}): ${init.error?.message ?? init.stderr}`
       );
     }
+
     const args = request.map((arg) => {
       if (!arg.startsWith("/demo/")) {
         return arg;
       }
+
       const name = path.basename(arg);
       cpSync(path.join(PUBLIC, arg), path.join(work, name));
+
       return name;
     });
+
     const result = spawnSync(
       process.execPath,
       [CLI, ...args, "--dry-run", "--format", "json"],
@@ -105,12 +117,15 @@ function dryRunPrice(request: readonly string[]): string {
         },
       }
     );
+
     if (result.status !== 0) {
       throw new Error(
         `motif ${request.join(" ")} --dry-run failed (exit ${String(result.status)}): ${result.stderr}${result.stdout}`
       );
     }
+
     const { cost } = PLAN.parse(JSON.parse(result.stdout));
+
     return formatCost(cost);
   } finally {
     rmSync(root, { force: true, recursive: true });
@@ -127,12 +142,14 @@ describe("the homepage prices", () => {
   it("quotes what a dry run of the same request quotes", () => {
     const wrong = rows.flatMap((row) => {
       const quoted = dryRunPrice(row.request);
+
       return quoted === row.price
         ? []
         : [
             `${row.request.join(" ")}: page says ${row.price}, dry run quotes ${quoted}`,
           ];
     });
+
     expect(wrong).toStrictEqual([]);
   }, 60_000);
 });

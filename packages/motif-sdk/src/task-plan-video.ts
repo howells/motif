@@ -29,13 +29,14 @@ const VIDEO_DURATIONS: ReadonlySet<string> = new Set(
 );
 
 function checkVideoDuration(
-  body: Record<string, unknown>,
+  body: PlanBody["body"],
   model: string,
   task: TaskId
 ): MotifError | undefined {
   if (VIDEO_DURATIONS.has(String(body.duration))) {
     return undefined;
   }
+
   return invalidOption(
     `${model} takes a duration of 3 to 15 whole seconds, not ${String(body.duration)}.`,
     { field: "duration", model, task }
@@ -49,17 +50,23 @@ export function videoPlan(
   input: TaskInput
 ): Result<PlanBody, MotifError> {
   const { price, startFrameField } = config;
+
   if (price === undefined || startFrameField === undefined) {
     throw new MotifError(`${model} has no start frame field or price`, 0);
   }
+
   const refused = refuseOthers(input, VIDEO_FIELDS, model, task);
+
   if (refused !== undefined) {
     return err(refused);
   }
+
   const owned = new Set([startFrameField, "prompt"]);
+
   if (input.duration !== undefined) {
     owned.add("duration");
   }
+
   // A Model that makes audio has it on by default, as the CLI's video path had
   // it, and is priced that way; `params: { generate_audio: false }` turns it off.
   const merged = mergeParams(
@@ -72,14 +79,18 @@ export function videoPlan(
     input.params,
     owned
   );
+
   if (merged.isErr()) {
     return err(merged.error);
   }
+
   const body = merged.value;
   const badDuration = checkVideoDuration(body, model, task);
+
   if (badDuration !== undefined) {
     return err(badDuration);
   }
+
   return ok({
     body,
     cost: projectedToolCost(price, body),

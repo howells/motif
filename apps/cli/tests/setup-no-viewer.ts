@@ -8,12 +8,14 @@ import { delimiter, join } from "node:path";
  * file runs, and spawned CLI runs inherit it through `spawnEnv`.
  */
 const stubs = join(import.meta.dirname, "no-viewer");
+
 process.env.PATH = [stubs, process.env.PATH ?? ""].join(delimiter);
 
 for (const opener of ["open", "xdg-open"]) {
   const found = execFileSync("/bin/sh", ["-c", `command -v ${opener}`], {
     encoding: "utf-8",
   }).trim();
+
   if (found !== join(stubs, opener)) {
     throw new Error(
       `Tests would run the real ${opener} at ${found}; refusing to start.`

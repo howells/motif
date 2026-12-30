@@ -14,6 +14,7 @@ export const EVAL_DIR = import.meta.dirname;
 export const REPO_ROOT = join(import.meta.dirname, "../../../..");
 const CLI_ENTRY = join(REPO_ROOT, "apps/cli/dist/index.js");
 const CLI_GUIDE = "apps/cli/AGENTS.md";
+
 /** A markdown link to a `.md` target, capturing the path without its anchor. */
 const MARKDOWN_LINK = /\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)/g;
 const URL_SCHEME = /^[a-z][a-z\d+.-]*:/i;
@@ -48,29 +49,37 @@ function isNonEmptyString(value: unknown): value is string {
 function parseCase(line: string, lineNumber: number): RoutingCase {
   const problem = (text: string) =>
     new Error(`cases.jsonl line ${lineNumber}: ${text}`);
+
   const value: unknown = JSON.parse(line);
+
   if (!isRecord(value)) {
     throw problem("not a JSON object");
   }
+
   const { id, request, command, flags, args, source } = value;
+
   if (
     !(isNonEmptyString(id) && isNonEmptyString(request)) ||
     !isNonEmptyString(source)
   ) {
     throw problem("id, request and source must be non-empty strings");
   }
+
   if (
     !isNonEmptyString(command) &&
     !(isStringList(command) && command.length > 0)
   ) {
     throw problem("command must be a string or a non-empty list of strings");
   }
+
   if (flags !== undefined && !isFlagList(flags)) {
     throw problem("flags must be a list of strings or lists of alternatives");
   }
+
   if (args !== undefined && !isStringList(args)) {
     throw problem("args must be a list of strings");
   }
+
   return { id, request, command, flags, args, source };
 }
 
@@ -79,21 +88,27 @@ export function loadCases(): RoutingCase[] {
   const lines = readFileSync(join(EVAL_DIR, "cases.jsonl"), "utf-8").split(
     "\n"
   );
+
   const cases: RoutingCase[] = [];
   const seen = new Set<string>();
+
   for (const [index, line] of lines.entries()) {
     if (line.trim() === "") {
       continue;
     }
+
     const testCase = parseCase(line, index + 1);
+
     if (seen.has(testCase.id)) {
       throw new Error(
         `cases.jsonl line ${index + 1}: repeated id ${testCase.id}`
       );
     }
+
     seen.add(testCase.id);
     cases.push(testCase);
   }
+
   return cases;
 }
 
@@ -106,10 +121,12 @@ export function runCli(args: readonly string[]): Surface {
   if (!existsSync(CLI_ENTRY)) {
     throw new Error(`${CLI_ENTRY} is missing. Run pnpm build first.`);
   }
+
   const output = execFileSync(process.execPath, [CLI_ENTRY, ...args], {
     cwd: REPO_ROOT,
     encoding: "utf-8",
   });
+
   return {
     label: `motif ${args.join(" ")}`,
     text: stripVTControlCharacters(output),
@@ -121,18 +138,25 @@ export function shippedCommands(): Map<string, string> {
   const tasks: unknown = JSON.parse(
     runCli(["--describe", "tasks", "--format", "json"]).text
   );
+
   const commands = isRecord(tasks) ? tasks.commands : undefined;
+
   if (!isRecord(commands)) {
     throw new Error("motif --describe tasks has no commands object");
   }
+
   const usages = new Map<string, string>();
+
   for (const [command, row] of Object.entries(commands)) {
     const usage = isRecord(row) ? row.usage : undefined;
+
     if (typeof usage !== "string") {
       throw new TypeError(`motif --describe tasks: ${command} has no usage`);
     }
+
     usages.set(command, usage);
   }
+
   return usages;
 }
 
@@ -141,22 +165,28 @@ export function shippedCommands(): Map<string, string> {
  * the guide's directory, in first-linked order.
  */
 export function linkedPages(guidePath: string, guide: string): string[] {
-  const pages = [...guide.matchAll(MARKDOWN_LINK)]
-    .map((match) => match[1] ?? "")
-    .filter((target) => !(URL_SCHEME.test(target) || target.startsWith("/")))
-    .map((target) => join(dirname(guidePath), target));
+  const pages = [...guide.matchAll(MARKDOWN_LINK)].flatMap((match) => {
+    const target = match[1] ?? "";
+
+    return URL_SCHEME.test(target) || target.startsWith("/")
+      ? []
+      : [join(dirname(guidePath), target)];
+  });
+
   return [...new Set(pages)];
 }
 
 /** Everything Motif ships to an agent, in the order an agent would meet it. */
 export function loadSurfaces(): Surface[] {
   const guide = readFileSync(join(REPO_ROOT, CLI_GUIDE), "utf-8");
+
   const paths = new Set([
     "AGENTS.md",
     CLI_GUIDE,
     ...linkedPages(CLI_GUIDE, guide),
     "llms.txt",
   ]);
+
   return [
     ...[...paths].map(repoFile),
     runCli(["--help"]),

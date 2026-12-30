@@ -27,9 +27,11 @@ function edit(): z.infer<typeof Entry>[] {
   const found = Home.parse(home).chapters.find(
     (chapter) => chapter.title === "Edit"
   );
+
   if (found === undefined) {
     throw new Error("The homepage has no Edit chapter");
   }
+
   return found.entries;
 }
 
@@ -57,6 +59,7 @@ describe("the Edit chapter", () => {
       ...(entry.sides ?? []),
       ...(entry.original === undefined ? [] : [entry.original]),
     ]);
+
     expect(labels).toStrictEqual([
       ["Before", "After"],
       [],
@@ -73,6 +76,7 @@ describe("the Edit chapter", () => {
     const cutout = edit().find(
       (entry) => entry.command.text === "motif cutout"
     );
+
     expect(cutout?.figures.map((figure) => figure.image.alt)).toStrictEqual([
       expect.stringMatching(/^The original photo: /),
       expect.stringMatching(/^The cut-out: /),

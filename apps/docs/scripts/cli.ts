@@ -29,5 +29,6 @@ export function motif(
     encoding: "utf-8",
     env: cliEnv(home),
   });
+
   return { code: result.status ?? 1, err: result.stderr, out: result.stdout };
 }

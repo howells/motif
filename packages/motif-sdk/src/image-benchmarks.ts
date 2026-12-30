@@ -124,9 +124,11 @@ export function imageModelBenchmark(
   task: ImageBenchmarkTask
 ): ImageModelBenchmark | null {
   const score = BOARDS[task][model];
+
   if (score === undefined) {
     return null;
   }
+
   return {
     ...score,
     source: SOURCES[task],

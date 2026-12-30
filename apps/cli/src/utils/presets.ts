@@ -12,6 +12,7 @@ export function findPreset(id: string): FormatPreset | undefined {
 /** The first preset flag set to true in parsed options, in table order. */
 export function chosenPreset(options: object): string | undefined {
   const flags = new Map(Object.entries(options));
+
   return PRESET_IDS.find((id) => flags.get(id) === true);
 }
 
@@ -20,6 +21,7 @@ function presetHelp(preset: FormatPreset): string {
     preset.resolution === undefined
       ? preset.aspect
       : `${preset.aspect}, ${preset.resolution}`;
+
   return `${preset.description} (${ratio})`;
 }
 
@@ -30,10 +32,13 @@ export function addPresetOptions(
 ): Command {
   for (const id of ids) {
     const preset = findPreset(id);
+
     if (preset === undefined) {
       throw new Error(`No format preset named ${id}`);
     }
+
     command.option(`--${id}`, presetHelp(preset));
   }
+
   return command;
 }

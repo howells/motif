@@ -89,7 +89,9 @@ async function assertTransparent(paths: string[]): Promise<void> {
       path: resolve(path),
     }))
   );
-  const opaque = checks.filter((check) => !check.ok).map((check) => check.path);
+
+  const opaque = checks.flatMap((check) => (check.ok ? [] : [check.path]));
+
   if (opaque.length > 0) {
     throw new TransparencyMissingError(opaque);
   }
@@ -119,9 +121,11 @@ export async function saveGeneratedImages(
 
   const now = new Date().toISOString();
   const firstEditPath = meta.editPaths?.[0];
+
   const editedFrom = hasText(firstEditPath)
     ? resolve(firstEditPath)
     : undefined;
+
   const generations = written.map((file) =>
     newGeneration({
       aspect: meta.aspect,
@@ -141,6 +145,7 @@ export async function saveGeneratedImages(
       timestamp: now,
     })
   );
+
   const historyFailure = historyRecorded
     ? await recordingFailure(async () => {
         await addGenerations(generations, meta.cost);
@@ -148,6 +153,7 @@ export async function saveGeneratedImages(
     : undefined;
 
   const lastGen = generations.at(-1);
+
   return {
     ...(failed.length > 0 && { failed }),
     historyFailure,
@@ -155,6 +161,7 @@ export async function saveGeneratedImages(
     id: lastGen?.id,
     images: written.map((file, i): SavedImage => {
       const url = files[i]?.url;
+
       return {
         height: file.height,
         path: file.path,
@@ -180,11 +187,15 @@ export async function deleteEphemeralPayloads(
       payloadsDeleted: false,
     };
   }
+
   const deleted = await client.deletePayloads(requestId);
+
   if (deleted.isOk()) {
     return { payloadsDeleted: true };
   }
+
   const payloadDeleteError = deleted.error.message;
+
   if (!isStructured(format)) {
     console.warn(
       chalk.yellow(
@@ -192,6 +203,7 @@ export async function deleteEphemeralPayloads(
       )
     );
   }
+
   return { payloadDeleteError, payloadsDeleted: false };
 }
 
@@ -203,6 +215,7 @@ export function exitIfTransparencyMissing(
   if (!(error instanceof TransparencyMissingError)) {
     return;
   }
+
   emitError(
     {
       code: "TRANSPARENCY_MISSING",

@@ -72,9 +72,11 @@ interface Baseline {
 
 function positiveInteger(name: string, raw: string): number {
   const value = Number(raw);
+
   if (!Number.isInteger(value) || value < 1) {
     throw new Error(`--${name} must be a positive integer, got ${raw}`);
   }
+
   return value;
 }
 
@@ -98,7 +100,9 @@ function parseOptions(): Options {
       "write-baseline": { type: "boolean", default: false },
     },
   });
+
   modelInfo(values.model);
+
   return {
     dryRun: values["dry-run"],
     model: values.model,
@@ -113,12 +117,16 @@ function parseOptions(): Options {
 function selectCases(ids: readonly string[]): RoutingCase[] {
   const all = loadCases();
   const unknown = ids.filter((id) => !all.some((c) => c.id === id));
+
   if (unknown.length > 0) {
     throw new Error(`Unknown case id: ${unknown.join(", ")}`);
   }
+
+  const selected = new Set(ids);
+
   return ids.length === 0
     ? all
-    : all.filter((testCase) => ids.includes(testCase.id));
+    : all.filter((testCase) => selected.has(testCase.id));
 }
 
 async function runPool<T, R>(
@@ -128,14 +136,17 @@ async function runPool<T, R>(
 ): Promise<R[]> {
   const results: R[] = [];
   const queue = items.entries();
+
   async function worker(): Promise<void> {
     for (const [index, item] of queue) {
       results[index] = await work(item);
     }
   }
+
   await Promise.all(
     Array.from({ length: Math.min(concurrency, items.length) }, worker)
   );
+
   return results;
 }
 
@@ -148,14 +159,17 @@ function printEstimate(
   const info = modelInfo(options.model);
   const systemTokens = estimateTokens(system);
   let userTokens = 0;
+
   for (const testCase of cases) {
     userTokens += estimateTokens(buildUserPrompt(testCase.request));
   }
+
   const calls = cases.length * options.runs;
   const perInput = info.input / 1_000_000;
   const outputCost = calls * ASSUMED_OUTPUT_TOKENS * (info.output / 1_000_000);
   const userCost = userTokens * options.runs * perInput;
   const uncached = calls * systemTokens * perInput + userCost + outputCost;
+
   const cached =
     systemTokens * perInput * CACHE_WRITE_MULTIPLIER +
     (calls - 1) * systemTokens * perInput * CACHE_READ_MULTIPLIER +
@@ -163,11 +177,13 @@ function printEstimate(
     outputCost;
 
   console.log("Surfaces given to the model (rough tokens):");
+
   for (const surface of surfaces) {
     console.log(
       `  ${String(estimateTokens(surface.text)).padStart(7)}  ${surface.label}`
     );
   }
+
   console.log(`  ${String(systemTokens).padStart(7)}  system prompt in total`);
   console.log(
     `Per call: ~${systemTokens} system + ~${Math.round(userTokens / cases.length)} request tokens in, ~${ASSUMED_OUTPUT_TOKENS} out (assumed)`
@@ -188,25 +204,32 @@ async function runCases(
   const jobs: Job[] = Array.from({ length: options.runs }, (_, run) =>
     cases.map((testCase) => ({ testCase, run: run + 1 }))
   ).flat();
+
   let done = 0;
+
   const work = async (job: Job): Promise<Outcome> => {
     const answer = await backend({
       model: options.model,
       effort: options.effort,
       user: buildUserPrompt(job.testCase.request),
     });
+
     const result = grade(job.testCase, answer.text);
     done++;
     console.log(
       `[${done}/${jobs.length}] ${job.testCase.id} run ${job.run}: ${result.pass ? "pass" : "fail"} (${result.command ?? "none"})`
     );
+
     return { ...job, answer, grade: result };
   };
+
   // The first call writes the prompt cache; the rest read it.
   const [first, ...rest] = jobs;
+
   if (first === undefined) {
     return [];
   }
+
   return [
     await work(first),
     ...(await runPool(rest, options.concurrency, work)),
@@ -219,6 +242,7 @@ function totalUsage(outcomes: readonly Outcome[]): Usage & { costUsd: number } {
   let cacheRead = 0;
   let output = 0;
   let costUsd = 0;
+
   for (const { answer } of outcomes) {
     input += answer.usage.input;
     cacheWrite += answer.usage.cacheWrite;
@@ -226,6 +250,7 @@ function totalUsage(outcomes: readonly Outcome[]): Usage & { costUsd: number } {
     output += answer.usage.output;
     costUsd += answer.costUsd;
   }
+
   return { input, cacheWrite, cacheRead, output, costUsd };
 }
 
@@ -240,9 +265,9 @@ function caseProblems(
       : [`want ${expectedCommandLabel(result.testCase)}`]),
     ...shown.missingFlags.map((flag) => `missing ${flag}`),
     ...shown.missingArgs.map((arg) => `missing ${arg}`),
-    ...answers
-      .filter((answer) => answer.stopReason !== "end_turn")
-      .map((answer) => `stop ${answer.stopReason}`),
+    ...answers.flatMap((answer) =>
+      answer.stopReason === "end_turn" ? [] : [`stop ${answer.stopReason}`]
+    ),
   ];
 }
 
@@ -252,11 +277,14 @@ function printSummary(
   runs: number
 ): void {
   const width = Math.max(...results.map((result) => result.testCase.id.length));
+
   for (const [index, result] of results.entries()) {
     const shown = result.grades.find((g) => !g.pass) ?? result.grades[0];
+
     if (shown === undefined) {
       continue;
     }
+
     const problems = caseProblems(result, shown, answers[index] ?? []);
     console.log(
       [
@@ -269,12 +297,14 @@ function printSummary(
       ].join("  ")
     );
   }
+
   const { overall, byCommand } = summarise(results);
   console.log(
     `\nOverall: ${percent(overall.accuracy)} of ${overall.runs} calls pass; ${percent(overall.passAll)} of ${overall.cases} cases pass every run (pass^${runs})`
   );
   console.log("By command (calls passing, pass^k):");
   const labelWidth = Math.max(...Object.keys(byCommand).map((l) => l.length));
+
   for (const [label, commandTally] of Object.entries(byCommand)) {
     console.log(
       `  ${label.padEnd(labelWidth)}  ${String(commandTally.cases).padStart(2)} cases  ${percent(commandTally.accuracy).padStart(6)}  ${percent(commandTally.passAll).padStart(6)}`
@@ -286,14 +316,19 @@ function readBaseline(): Baseline | null {
   if (!existsSync(BASELINE_PATH)) {
     return null;
   }
+
   const malformed = new Error(
     `${BASELINE_PATH} is malformed. Rewrite it with --write-baseline.`
   );
+
   const value: unknown = JSON.parse(readFileSync(BASELINE_PATH, "utf-8"));
+
   if (!isRecord(value)) {
     throw malformed;
   }
+
   const { model, runs, recordedAt, passAll, cases } = value;
+
   if (
     typeof model !== "string" ||
     typeof runs !== "number" ||
@@ -303,13 +338,17 @@ function readBaseline(): Baseline | null {
   ) {
     throw malformed;
   }
+
   const passes: Record<string, boolean> = {};
+
   for (const [id, pass] of Object.entries(cases)) {
     if (typeof pass !== "boolean") {
       throw malformed;
     }
+
     passes[id] = pass;
   }
+
   return { model, runs, recordedAt, passAll, cases: passes };
 }
 
@@ -318,20 +357,26 @@ function printBaselineDelta(
   passAll: number
 ): void {
   const baseline = readBaseline();
+
   if (baseline === null) {
     console.log("\nNo baseline.json yet. Record one with --write-baseline.");
+
     return;
   }
+
   console.log(
     `\nBaseline (${baseline.model}, ${baseline.runs} runs, ${baseline.recordedAt}): pass^k ${percent(baseline.passAll)} -> ${percent(passAll)}`
   );
+
   for (const result of results) {
-    const before = baseline.cases[result.testCase.id];
+    const id = result.testCase.id;
+    const before = baseline.cases[id];
     const now = passedEveryRun(result);
+
     if (before === undefined) {
-      console.log(`  new     ${result.testCase.id}`);
+      console.log(`  new     ${id}`);
     } else if (before !== now) {
-      console.log(`  ${now ? "fixed  " : "broken "} ${result.testCase.id}`);
+      console.log(`  ${now ? "fixed  " : "broken "} ${id}`);
     }
   }
 }
@@ -358,22 +403,30 @@ function writeReport(
       flags: result.testCase.flags ?? [],
       args: result.testCase.args ?? [],
       passAll: passedEveryRun(result),
-      runs: outcomes
-        .filter((outcome) => outcome.testCase === result.testCase)
-        .map((outcome) => ({
-          ...outcome.grade,
-          stopReason: outcome.answer.stopReason,
-          answer: outcome.answer.text,
-        })),
+      runs: outcomes.flatMap((outcome) =>
+        outcome.testCase === result.testCase
+          ? [
+              {
+                ...outcome.grade,
+                stopReason: outcome.answer.stopReason,
+                answer: outcome.answer.text,
+              },
+            ]
+          : []
+      ),
     })),
   };
+
   const resultsDir = join(EVAL_DIR, "results");
   mkdirSync(resultsDir, { recursive: true });
+
   const reportPath = join(
     resultsDir,
     `${recordedAt.replaceAll(":", "-")}-${options.model}.json`
   );
+
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+
   return reportPath;
 }
 
@@ -393,6 +446,7 @@ function writeBaseline(
       results.map((result) => [result.testCase.id, passedEveryRun(result)])
     ),
   };
+
   writeFileSync(BASELINE_PATH, `${JSON.stringify(baseline, null, 2)}\n`);
   console.log(`Baseline written to ${BASELINE_PATH}`);
 }
@@ -409,8 +463,10 @@ async function main(): Promise<void> {
   console.log(
     `Backend: ${backend} (ANTHROPIC_API_KEY is ${apiKey === undefined ? "not set" : "set"})`
   );
+
   if (options.dryRun) {
     console.log(`Dry run: built ${cases.length} prompts, made no model call.`);
+
     return;
   }
 
@@ -419,21 +475,24 @@ async function main(): Promise<void> {
     system,
     async (call) => await runCases(options, cases, call)
   );
+
   const results: CaseResult[] = cases.map((testCase) => ({
     testCase,
-    grades: outcomes
-      .filter((outcome) => outcome.testCase === testCase)
-      .map((outcome) => outcome.grade),
+    grades: outcomes.flatMap((outcome) =>
+      outcome.testCase === testCase ? [outcome.grade] : []
+    ),
   }));
+
   const answers = cases.map((testCase) =>
-    outcomes
-      .filter((outcome) => outcome.testCase === testCase)
-      .map((outcome) => outcome.answer)
+    outcomes.flatMap((outcome) =>
+      outcome.testCase === testCase ? [outcome.answer] : []
+    )
   );
 
   console.log("");
   printSummary(results, answers, options.runs);
   const recordedAt = new Date().toISOString();
+
   const reportPath = writeReport(
     options,
     backend,
@@ -441,11 +500,13 @@ async function main(): Promise<void> {
     outcomes,
     results
   );
+
   const { overall } = summarise(results);
   printBaselineDelta(results, overall.passAll);
   console.log(
     `\nCost: ${usd(totalUsage(outcomes).costUsd)}. Report: ${reportPath}`
   );
+
   if (options.writeBaseline) {
     writeBaseline(options, recordedAt, overall, results);
   }

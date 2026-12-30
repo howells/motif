@@ -28,10 +28,12 @@ export function formatRunCost({
   if (cost === null && costRate !== undefined) {
     return `metered ($${costRate.usd}/${costRate.kind})`;
   }
+
   const amount = formatCost(
     cost,
     costBasis === "projected" ? "quote" : "amount"
   );
+
   return costBasis === "projected" ? `${amount} estimated` : amount;
 }
 
@@ -42,15 +44,19 @@ export function formatTotal(
   projected = 0
 ): string {
   const parts = [];
+
   if (known > 0 || (unknown === 0 && projected === 0)) {
     parts.push(formatCost(known, "total"));
   }
+
   if (projected > 0) {
     parts.push(`${formatCost(projected, "total")} estimated`);
   }
+
   if (unknown > 0) {
     parts.push(`${unknown} metered`);
   }
+
   return parts.join(" + ");
 }
 

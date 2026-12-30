@@ -34,6 +34,7 @@ export async function runHistory(
       page.map((g) => ({ ...g })),
       emitOpts
     );
+
     return;
   }
 
@@ -52,6 +53,7 @@ export async function runHistory(
       },
       { ...emitOpts, fields: undefined }
     );
+
     return;
   }
 

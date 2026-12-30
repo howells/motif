@@ -15,6 +15,7 @@ describe("the Read and convert chapter", () => {
 
   it("sits on the mount with the intro the Paper file gives it", () => {
     const { intro, tone } = READ_AND_CONVERT;
+
     expect({ intro, tone }).toStrictEqual({
       intro: "Get captions, masks, layers and 3D models from your images.",
       tone: "mount",
@@ -78,6 +79,7 @@ describe("the Ask entry", () => {
     const ask = READ_AND_CONVERT.entries.find(
       (entry) => entry.command.text === "motif ask"
     );
+
     expect(ask?.exchange).toStrictEqual({
       question: {
         speaker: "You",
@@ -94,6 +96,7 @@ describe("the Ask entry", () => {
     const ask = READ_AND_CONVERT.entries.find(
       (entry) => entry.command.text === "motif ask"
     );
+
     expect(ask?.figures.map((figure) => figure.image.src)).toStrictEqual([
       "/demo/series/02.jpg",
     ]);
@@ -124,6 +127,7 @@ describe("the chapter's pictures", () => {
     const depth = READ_AND_CONVERT.entries
       .flatMap((entry) => entry.figures)
       .find((figure) => figure.caption === "Depth");
+
     expect(depth?.image.src).toBe("/demo/depth/studio.png");
   });
 });

@@ -5,5 +5,6 @@
 
 export function anthropicApiKey(): string | undefined {
   const key = process.env.ANTHROPIC_API_KEY;
+
   return key === undefined || key === "" ? undefined : key;
 }

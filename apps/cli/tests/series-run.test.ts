@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock(import("../src/utils/image"), async (importActual) => {
   const actual = await importActual<typeof import("../src/utils/image")>();
+
   return {
     ...actual,
     downloadImage: vi.fn(),
@@ -61,6 +62,7 @@ describe("buildSeriesRunStylePrompt", () => {
   it("prefers an explicit style over the generated fallback", async () => {
     const { buildSeriesRunStylePrompt } =
       await import("../src/commands/series/scenes");
+
     expect(buildSeriesRunStylePrompt("towers", "brutalist concrete")).toBe(
       "brutalist concrete"
     );
@@ -69,7 +71,9 @@ describe("buildSeriesRunStylePrompt", () => {
   it("synthesizes a cohesive style prompt from the theme", async () => {
     const { buildSeriesRunStylePrompt } =
       await import("../src/commands/series/scenes");
+
     const prompt = buildSeriesRunStylePrompt("towers");
+
     expect(prompt).toContain("towers");
   });
 });
@@ -77,6 +81,7 @@ describe("buildSeriesRunStylePrompt", () => {
 describe("midSentenceTheme", () => {
   it("lower-cases a theme's first letter mid-sentence, but not an acronym", async () => {
     const { midSentenceTheme } = await import("../src/commands/series/scenes");
+
     expect(midSentenceTheme("A ceramics studio")).toBe("a ceramics studio");
     expect(midSentenceTheme("Brutalist Towers")).toBe("brutalist Towers");
     expect(midSentenceTheme("NASA missions")).toBe("NASA missions");
@@ -87,7 +92,9 @@ describe("buildSeriesRunScenes", () => {
   it("produces one indexed scene prompt per requested image", async () => {
     const { buildSeriesRunScenes } =
       await import("../src/commands/series/scenes");
+
     const scenes = buildSeriesRunScenes("towers", 3);
+
     expect(scenes).toHaveLength(3);
     expect(scenes[0]).toContain("Image 1 of 3");
     expect(scenes[1]).toContain("Image 2 of 3");
@@ -97,7 +104,9 @@ describe("buildSeriesRunScenes", () => {
   it("cycles through the scene foci for large counts", async () => {
     const { buildSeriesRunScenes } =
       await import("../src/commands/series/scenes");
+
     const scenes = buildSeriesRunScenes("towers", 9);
+
     expect(scenes).toHaveLength(9);
     // Focus list has 8 entries, so scene 9 reuses the first focus.
     expect(scenes[8]?.split(";")[1]).toBe(scenes[0]?.split(";")[1]);
@@ -107,10 +116,12 @@ describe("buildSeriesRunScenes", () => {
 describe("loadOrCreateRunSeries", () => {
   it("loads an existing series when a slug is supplied", async () => {
     const { createSeries } = await import("../src/utils/series");
+
     const { loadOrCreateRunSeries } =
       await import("../src/commands/series/scenes");
 
     const created = await createSeries({ name: "Existing Run" });
+
     const loaded = await loadOrCreateRunSeries({
       aspect: "1:1",
       resolution: "2K",
@@ -125,6 +136,7 @@ describe("loadOrCreateRunSeries", () => {
 
   it("creates a new series from the theme when none is supplied", async () => {
     const { loadSeries } = await import("../src/utils/series");
+
     const { loadOrCreateRunSeries } =
       await import("../src/commands/series/scenes");
 
@@ -162,6 +174,7 @@ describe("loadOrCreateRunSeries", () => {
 
   it("falls back to loading when the theme slug already exists", async () => {
     const { createSeries } = await import("../src/utils/series");
+
     const { loadOrCreateRunSeries } =
       await import("../src/commands/series/scenes");
 
@@ -198,9 +211,11 @@ describe("series run full generate flow (mocked fal)", () => {
         const body: unknown = JSON.parse(
           typeof init?.body === "string" ? init.body : "{}"
         );
+
         if (typeof body === "object" && body !== null) {
           requests.push({ ...body });
         }
+
         return new Response(
           JSON.stringify({
             images: [{ url: `https://cdn.example/generated-${counter++}.png` }],
@@ -212,6 +227,7 @@ describe("series run full generate flow (mocked fal)", () => {
     vi.mocked(image.downloadImage).mockImplementation(
       async (_url, outputPath) => {
         writeFileSync(outputPath, PNG_1X1);
+
         return outputPath;
       }
     );
@@ -224,6 +240,7 @@ describe("series run full generate flow (mocked fal)", () => {
     const writes: string[] = [];
     vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
       writes.push(String(chunk));
+
       return true;
     });
 
@@ -247,9 +264,11 @@ describe("series run full generate flow (mocked fal)", () => {
     expect(String(requests[0]?.prompt)).toContain("brutalist Towers");
 
     const payload: unknown = JSON.parse(writes.join("").trim());
+
     if (!isRecord(payload)) {
       throw new Error("expected a JSON object");
     }
+
     expect(payload).toMatchObject({
       command: "series-run",
       dryRun: false,
@@ -258,6 +277,7 @@ describe("series run full generate flow (mocked fal)", () => {
     expect(payload.images).toHaveLength(2);
 
     const persisted = await loadSeries("brutalist-towers");
+
     expect(persisted.outputs).toHaveLength(2);
     expect(persisted.outputs[1]?.refsUsed).toContain("series-anchor");
   });
@@ -275,6 +295,7 @@ describe("series run when a later scene fails", () => {
       "fetch",
       vi.fn(async () => {
         requests += 1;
+
         return requests <= 2
           ? new Response(
               JSON.stringify({
@@ -291,6 +312,7 @@ describe("series run when a later scene fails", () => {
     vi.mocked(image.downloadImage).mockImplementation(
       async (_url, outputPath) => {
         writeFileSync(outputPath, PNG_1X1);
+
         return outputPath;
       }
     );
@@ -320,9 +342,13 @@ describe("series run when a later scene fails", () => {
     ).rejects.toThrow("process.exit");
 
     const history = await loadHistory();
+
     expect(history.generations).toHaveLength(2);
+
     const series = await loadSeries("failing-towers");
+
     expect(series.outputs).toHaveLength(2);
+
     for (const [index, generation] of history.generations.entries()) {
       expect(generation.output).toContain(series.outputs[index]?.filename);
     }

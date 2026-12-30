@@ -1,41 +1,20 @@
 import { ASPECT_RATIOS, DEFAULT_TIER, RESOLUTIONS } from "@howells/motif-sdk";
-import type {
-  AspectRatio,
-  Resolution,
-  TaskInput,
-  Tier,
-} from "@howells/motif-sdk";
+import type { AspectRatio, Tier } from "@howells/motif-sdk";
 import { Box, Text, useInput } from "ink";
 import TextInput from "ink-text-input";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import type { MotifConfig } from "../../utils/config";
-import { generateFilename } from "../../utils/image";
-import { motifClient } from "../../utils/motif-client";
 import { findPreset } from "../../utils/presets";
+import { ImageSaved } from "../components/image-saved";
 import { Select } from "../components/select";
 import { Spinner } from "../components/spinner";
-import {
-  acceptsResolution,
-  planCost,
-  runTask,
-  saveRun,
-  TIER_OPTIONS,
-  tierMatters,
-} from "../task";
-import type { RunResult } from "../task";
-
-type Step =
-  | "prompt"
-  | "preset"
-  | "tier"
-  | "aspect"
-  | "resolution"
-  | "confirm"
-  | "generating"
-  | "done";
-
-type ConfirmField = "tier" | "aspect" | "resolution";
+import { TIER_OPTIONS } from "../task";
+import { useGeneration } from "./use-generation";
+import type {
+  ConfirmField,
+  GenerateScreenProps,
+  PostAction,
+} from "./use-generation";
 
 const TIERS: readonly Tier[] = TIER_OPTIONS.map(({ tier }) => tier);
 
@@ -53,13 +32,13 @@ const PRESETS = [
   { description: "16:9 social share", key: "og", label: "Social share" },
 ].map((entry) => {
   const preset = findPreset(entry.key);
+
   if (preset === undefined) {
     throw new Error(`No format preset named ${entry.key}`);
   }
+
   return { ...entry, aspect: preset.aspect, resolution: preset.resolution };
 });
-
-type PostAction = "edit" | "regenerate" | "new" | "home";
 
 const POST_ACTIONS: { key: PostAction; label: string; description: string }[] =
   [
@@ -81,273 +60,28 @@ function tierNote(tier: Tier): string {
   return TIER_OPTIONS.find((option) => option.tier === tier)?.note ?? "";
 }
 
-interface GenerateScreenProps {
-  config: MotifConfig;
-  onBack: () => void;
-  onComplete: (nextScreen?: "home" | "edit" | "generate") => void;
-  onError: (err: Error) => void;
-}
-
-export function GenerateScreen({
-  config,
-  onBack,
-  onComplete,
-  onError,
-}: GenerateScreenProps) {
-  const client = useMemo(() => motifClient(config), [config]);
-  const [step, setStep] = useState<Step>("prompt");
-  const [prompt, setPrompt] = useState("");
-  const [tier, setTier] = useState<Tier>(DEFAULT_TIER);
-  const [aspect, setAspect] = useState<AspectRatio>(config.defaultAspect);
-  const [resolution, setResolution] = useState<Resolution>(
-    config.defaultResolution
-  );
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [confirmField, setConfirmField] = useState<ConfirmField | null>(null);
-  const [confirmIndex, setConfirmIndex] = useState(0);
-  const [confirmReturnStep, setConfirmReturnStep] = useState<Step>("preset");
-  const [status, setStatus] = useState("");
-  const [result, setResult] = useState<RunResult | null>(null);
-
-  const showTier = useMemo(
-    () => tierMatters(config, "generate", { aspect }),
-    [config, aspect]
-  );
-  const showResolution = useMemo(
-    () =>
-      step === "prompt"
-        ? true
-        : acceptsResolution(client, "generate", {
-            aspect,
-            prompt: prompt || "preview",
-            resolution,
-            tier,
-          }),
-    [client, step, aspect, prompt, resolution, tier]
-  );
-  const input: TaskInput = useMemo(
-    () => ({
-      aspect,
-      prompt,
-      tier,
-      ...(showResolution && { resolution }),
-    }),
-    [aspect, prompt, tier, showResolution, resolution]
-  );
-  const planned = useMemo(
-    () =>
-      step === "confirm"
-        ? planCost(client, "generate", input)
-        : ({ cost: "" } as const),
-    [client, step, input]
-  );
-
-  const goToConfirm = (from: Step = step) => {
-    setConfirmReturnStep(from);
-    setSelectedIndex(0);
-    setConfirmIndex(0);
-    setConfirmField(null);
-    setStep("confirm");
-  };
-
-  const manualSteps = (): Step[] => [
-    "prompt",
-    "preset",
-    ...(showTier ? (["tier"] as const) : []),
-    "aspect",
-    ...(showResolution ? (["resolution"] as const) : []),
-    "confirm",
-  ];
-
-  const handleEscapeKey = () => {
-    if (step === "generating") {
-      return;
-    }
-    if (step === "confirm" && confirmField) {
-      setConfirmField(null);
-      setSelectedIndex(0);
-      return;
-    }
-    if (step === "prompt") {
-      onBack();
-    } else if (step === "done") {
-      onComplete();
-    } else if (step === "confirm") {
-      setStep(confirmReturnStep);
-      setSelectedIndex(0);
-    } else {
-      const steps = manualSteps();
-      const currentIdx = steps.indexOf(step);
-      if (currentIdx > 0) {
-        // biome-ignore lint/style/noNonNullAssertion: index guaranteed within bounds
-        setStep(steps[currentIdx - 1]!);
-        setSelectedIndex(0);
-      }
-    }
-  };
-
-  const handlePresetInput = (key: { tab?: boolean }) => {
-    if (key.tab === true) {
-      setSelectedIndex(0);
-      setStep(showTier ? "tier" : "aspect");
-    }
-  };
-
-  const handleAspectInput = (key: {
-    leftArrow?: boolean;
-    rightArrow?: boolean;
-    upArrow?: boolean;
-    downArrow?: boolean;
-    return?: boolean;
-  }) => {
-    const cols = 5;
-    const total = ASPECT_RATIOS.length;
-    const row = Math.floor(selectedIndex / cols);
-    const col = selectedIndex % cols;
-
-    if (key.leftArrow === true) {
-      setSelectedIndex((i) => (col > 0 ? i - 1 : i));
-    } else if (key.rightArrow === true) {
-      setSelectedIndex((i) => (col < cols - 1 && i < total - 1 ? i + 1 : i));
-    } else if (key.upArrow === true) {
-      setSelectedIndex((i) => (row > 0 ? i - cols : i));
-    } else if (key.downArrow === true) {
-      const newIndex = selectedIndex + cols;
-      if (newIndex < total) {
-        setSelectedIndex(newIndex);
-      }
-    } else if (key.return === true) {
-      // biome-ignore lint/style/noNonNullAssertion: index guaranteed within bounds
-      const chosen = ASPECT_RATIOS[selectedIndex]!;
-      setAspect(chosen);
-      if (
-        acceptsResolution(client, "generate", {
-          aspect: chosen,
-          prompt,
-          resolution,
-          tier,
-        })
-      ) {
-        setSelectedIndex(0);
-        setStep("resolution");
-      } else {
-        goToConfirm("aspect");
-      }
-    }
-  };
-
-  const confirmFields: ConfirmField[] = [
-    ...(showTier ? (["tier"] as const) : []),
-    "aspect",
-    ...(showResolution ? (["resolution"] as const) : []),
-  ];
-
-  const handleConfirmInput = (
-    input: string,
-    key: { upArrow?: boolean; downArrow?: boolean; return?: boolean }
-  ) => {
-    if (confirmField) {
-      return; // the field's own list is handling the keys
-    }
-
-    if (key.upArrow === true) {
-      setConfirmIndex((i) => (i > 0 ? i - 1 : confirmFields.length - 1));
-    } else if (key.downArrow === true) {
-      setConfirmIndex((i) => (i < confirmFields.length - 1 ? i + 1 : 0));
-    } else if (key.return === true) {
-      const field = confirmFields[confirmIndex];
-      if (field !== undefined) {
-        setConfirmField(field);
-      }
-    } else if (input === "y" && "cost" in planned) {
-      // Fire-and-forget: ink input handlers are synchronous, and
-      // runGeneration reports failures through its own try/catch + onError.
-      void runGeneration();
-    } else if (input === "n") {
-      onBack();
-    }
-  };
-
-  const handleDoneAction = (action: PostAction | undefined) => {
-    switch (action) {
-      case "edit": {
-        onComplete("edit");
-        break;
-      }
-      case "regenerate": {
-        setStep("preset");
-        setSelectedIndex(0);
-        break;
-      }
-      case "new": {
-        setPrompt("");
-        setResult(null);
-        setStep("prompt");
-        setSelectedIndex(0);
-        break;
-      }
-      case "home": {
-        onComplete("home");
-        break;
-      }
-      case undefined: {
-        break;
-      }
-    }
-  };
-
-  useInput((input, key) => {
-    if (key.escape) {
-      handleEscapeKey();
-      return;
-    }
-
-    if (step === "preset") {
-      handlePresetInput(key);
-    } else if (step === "aspect") {
-      handleAspectInput(key);
-    } else if (step === "confirm") {
-      handleConfirmInput(input, key);
-    }
-  });
-
-  const runGeneration = async () => {
-    setStep("generating");
-    setStatus("Generating...");
-
-    try {
-      const output = await runTask(client, "generate", input);
-
-      setStatus("Saving...");
-      setResult(
-        await saveRun(output, generateFilename(), {
-          aspect,
-          prompt,
-          resolution,
-        })
-      );
-
-      setSelectedIndex(0);
-      setStep("done");
-    } catch (error) {
-      onError(error instanceof Error ? error : new Error(String(error)));
-      setStep("confirm");
-    }
-  };
-
-  const handlePromptSubmit = (value: string) => {
-    if (value.trim()) {
-      setPrompt(value.trim());
-      setSelectedIndex(0);
-      setStep("preset");
-    }
-  };
+function GenerationReview({
+  generation,
+}: {
+  generation: ReturnType<typeof useGeneration>;
+}) {
+  const {
+    aspect,
+    closeField,
+    confirmField,
+    confirmFields,
+    confirmIndex,
+    planned,
+    prompt,
+    resolution,
+    setAspect,
+    setResolution,
+    setTier,
+    tier,
+  } = generation;
 
   const renderConfirmField = (field: ConfirmField) => {
     if (confirmField === field) {
-      const done = () => {
-        setConfirmField(null);
-      };
       if (field === "tier") {
         return (
           <Select
@@ -359,11 +93,12 @@ export function GenerateScreen({
             labelWidth={10}
             onSelect={(index) => {
               setTier(TIERS[index] ?? tier);
-              done();
+              closeField();
             }}
           />
         );
       }
+
       if (field === "aspect") {
         return (
           <Select
@@ -371,34 +106,39 @@ export function GenerateScreen({
             items={ASPECT_RATIOS.map((label) => ({ label }))}
             onSelect={(index) => {
               setAspect(ASPECT_RATIOS[index] ?? aspect);
-              done();
+              closeField();
             }}
           />
         );
       }
+
       return (
         <Select
           initialIndex={RESOLUTIONS.indexOf(resolution)}
           items={RESOLUTIONS.map((label) => ({ label }))}
           onSelect={(index) => {
             setResolution(RESOLUTIONS[index] ?? resolution);
-            done();
+            closeField();
           }}
         />
       );
     }
+
     const isActive =
       confirmFields[confirmIndex] === field && confirmField === null;
+
     const labels: Record<ConfirmField, string> = {
       aspect: "Aspect",
       resolution: "Resolution",
       tier: "Tier",
     };
+
     const values: Record<ConfirmField, string> = {
       aspect,
       resolution,
       tier,
     };
+
     return (
       <Text>
         {isActive ? "◆ " : "  "}
@@ -409,7 +149,7 @@ export function GenerateScreen({
     );
   };
 
-  const renderConfirmStep = () => (
+  return (
     <Box flexDirection="column">
       <Text bold>Review</Text>
       {confirmField && <Text dimColor>esc back</Text>}
@@ -448,45 +188,38 @@ export function GenerateScreen({
       )}
     </Box>
   );
+}
 
-  const renderDoneStep = () => (
-    <Box flexDirection="column">
-      <Text bold color="green">
-        ◆ Image saved
-      </Text>
-      <Box flexDirection="column" marginLeft={2} marginTop={1}>
-        <Text>
-          Saved: <Text color="cyan">{result?.path}</Text>
-        </Text>
-        <Text dimColor>
-          {result?.dims} · {result?.size} · {result?.cost}
-        </Text>
-        {result?.historyFailure !== undefined && (
-          <Text color="yellow">
-            Not recorded in history: {result.historyFailure.message}
-          </Text>
-        )}
-      </Box>
+function AspectGrid({ onChoose }: { onChoose: (choice: AspectRatio) => void }) {
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  useInput((_input, key) => {
+    const cols = 5;
+    const total = ASPECT_RATIOS.length;
+    const row = Math.floor(selectedIndex / cols);
+    const col = selectedIndex % cols;
 
-      <Box flexDirection="column" marginTop={1}>
-        <Text bold>Next</Text>
-        <Box flexDirection="column" marginLeft={1}>
-          <Select
-            items={POST_ACTIONS.map((action) => ({
-              detail: action.description,
-              label: action.label,
-            }))}
-            labelWidth={14}
-            onSelect={(index) => {
-              handleDoneAction(POST_ACTIONS[index]?.key);
-            }}
-          />
-        </Box>
-      </Box>
-    </Box>
-  );
+    if (key.leftArrow) {
+      setSelectedIndex((i) => (col > 0 ? i - 1 : i));
+    } else if (key.rightArrow) {
+      setSelectedIndex((i) => (col < cols - 1 && i < total - 1 ? i + 1 : i));
+    } else if (key.upArrow) {
+      setSelectedIndex((i) => (row > 0 ? i - cols : i));
+    } else if (key.downArrow) {
+      const newIndex = selectedIndex + cols;
 
-  const renderAspectStep = () => (
+      if (newIndex < total) {
+        setSelectedIndex(newIndex);
+      }
+    } else if (key.return) {
+      const chosen = ASPECT_RATIOS[selectedIndex];
+
+      if (chosen !== undefined) {
+        onChoose(chosen);
+      }
+    }
+  });
+
+  return (
     <Box flexDirection="column">
       <Text bold>Aspect ratio</Text>
       <Text dimColor>↑↓←→ navigate · enter select</Text>
@@ -495,6 +228,7 @@ export function GenerateScreen({
           <Box flexDirection="row" key={row}>
             {ASPECT_RATIOS.slice(row * 5, row * 5 + 5).map((a, colIdx) => {
               const i = row * 5 + colIdx;
+
               return (
                 <Box key={a} width={12}>
                   <Text
@@ -512,6 +246,26 @@ export function GenerateScreen({
       </Box>
     </Box>
   );
+}
+
+export function GenerateScreen(props: GenerateScreenProps) {
+  const generation = useGeneration(props);
+
+  const {
+    chooseAspect,
+    chooseTier,
+    goToConfirm,
+    handleDoneAction,
+    handlePromptSubmit,
+    prompt,
+    resolution,
+    result,
+    setAspect,
+    setPrompt,
+    setResolution,
+    status,
+    step,
+  } = generation;
 
   return (
     <Box flexDirection="column">
@@ -543,11 +297,14 @@ export function GenerateScreen({
               labelWidth={14}
               onSelect={(index) => {
                 const preset = PRESETS[index];
+
                 if (preset !== undefined) {
                   setAspect(preset.aspect);
+
                   if (preset.resolution) {
                     setResolution(preset.resolution);
                   }
+
                   goToConfirm("preset");
                 }
               }}
@@ -567,16 +324,14 @@ export function GenerateScreen({
               }))}
               labelWidth={10}
               onSelect={(index) => {
-                setTier(TIERS[index] ?? DEFAULT_TIER);
-                setSelectedIndex(0);
-                setStep("aspect");
+                chooseTier(TIERS[index] ?? DEFAULT_TIER);
               }}
             />
           </Box>
         </Box>
       )}
 
-      {step === "aspect" && renderAspectStep()}
+      {step === "aspect" && <AspectGrid onChoose={chooseAspect} />}
 
       {step === "resolution" && (
         <Box flexDirection="column">
@@ -593,7 +348,7 @@ export function GenerateScreen({
         </Box>
       )}
 
-      {step === "confirm" && renderConfirmStep()}
+      {step === "confirm" && <GenerationReview generation={generation} />}
 
       {step === "generating" && (
         <Box>
@@ -601,7 +356,27 @@ export function GenerateScreen({
         </Box>
       )}
 
-      {step === "done" && result && renderDoneStep()}
+      {step === "done" && result && (
+        <Box flexDirection="column">
+          <ImageSaved result={result} />
+
+          <Box flexDirection="column" marginTop={1}>
+            <Text bold>Next</Text>
+            <Box flexDirection="column" marginLeft={1}>
+              <Select
+                items={POST_ACTIONS.map((action) => ({
+                  detail: action.description,
+                  label: action.label,
+                }))}
+                labelWidth={14}
+                onSelect={(index) => {
+                  handleDoneAction(POST_ACTIONS[index]?.key);
+                }}
+              />
+            </Box>
+          </Box>
+        </Box>
+      )}
     </Box>
   );
 }

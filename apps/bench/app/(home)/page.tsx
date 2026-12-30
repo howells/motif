@@ -31,9 +31,11 @@ const LAYOUTS = new Map<string, ComponentType>([
 
 function layout(id: string): ComponentType {
   const found = LAYOUTS.get(id);
+
   if (found === undefined) {
     throw new Error(`The homepage has no layout for the chapter "${id}"`);
   }
+
   return found;
 }
 
@@ -48,6 +50,7 @@ function HomePage() {
         <Hero />
         {CHAPTERS.map((chapter) => {
           const Layout = layout(chapter.id);
+
           return <Layout key={chapter.id} />;
         })}
       </main>

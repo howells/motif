@@ -68,6 +68,7 @@ export function stringOption(
   key: string
 ): string | undefined {
   const value = options[key];
+
   return typeof value === "string" && value !== "" ? value : undefined;
 }
 
@@ -100,6 +101,7 @@ function promptToken(definition: VerbDefinition): string | undefined {
   if (!takesPositionalPrompt(definition)) {
     return undefined;
   }
+
   return definition.usage
     .split(" ")
     .find((token) => !SOURCE_TOKENS.has(token.replaceAll(BRACKETS_REGEX, "")));
@@ -116,15 +118,18 @@ const BRACKETS_REGEX = /^[[<]|[\]>]$/g;
  */
 export function promptSource(definition: VerbDefinition): string | undefined {
   const token = promptToken(definition);
-  const flags = definition.modes
-    .filter((flag) => flag.valueIsPrompt === true)
-    .map((flag) => `--${flag.mode}`);
+
+  const flags = definition.modes.flatMap((flag) =>
+    flag.valueIsPrompt === true ? [`--${flag.mode}`] : []
+  );
+
   const sources = [
     ...(token === undefined
       ? []
       : [`the "${token.replaceAll(BRACKETS_REGEX, "")}" positional`]),
     ...(flags.length > 0 ? [`the value of ${flags.join(" or ")}`] : []),
   ];
+
   return sources.length > 0 ? sources.join(", or ") : undefined;
 }
 
@@ -134,11 +139,13 @@ export function promptSource(definition: VerbDefinition): string | undefined {
  */
 export function tableUsage(definition: VerbDefinition): string {
   const token = promptToken(definition);
+
   const tail = usageTail(definition)
     .split(" ")
     .map((word) =>
       word === token ? `"${word.replaceAll(BRACKETS_REGEX, "")}"` : word
     )
     .join(" ");
+
   return `motif ${definition.command} ${tail}`;
 }

@@ -91,7 +91,9 @@ export async function readJson(
   what: string
 ): Promise<Result<unknown, MotifError>> {
   try {
-    return ok((await response.json()) as unknown);
+    const data: unknown = await response.json();
+
+    return ok(data);
   } catch {
     return err(
       new MotifError(
@@ -102,6 +104,34 @@ export async function readJson(
       )
     );
   }
+}
+
+function authenticatedHeaders(headers: RequestInit["headers"], apiKey: string) {
+  const callerHeaders = toHeaderRecord(headers);
+  const mergedHeaders: Record<string, string> = {};
+  let hasContentType = false;
+
+  for (const [key, value] of Object.entries(callerHeaders)) {
+    const lower = key.toLowerCase();
+
+    if (lower === "authorization") {
+      continue;
+    }
+
+    if (lower === "content-type") {
+      hasContentType = true;
+    }
+
+    mergedHeaders[key] = value;
+  }
+
+  if (!hasContentType) {
+    mergedHeaders["Content-Type"] = "application/json";
+  }
+
+  mergedHeaders.Authorization = `Key ${apiKey}`;
+
+  return mergedHeaders;
 }
 
 /** Authenticated fetch to fal.ai APIs with retry logic. */
@@ -115,31 +145,15 @@ export async function request(
 
   for (let attempt = 0; attempt <= connection.retries; attempt++) {
     const controller = new AbortController();
+
     const timeoutId = setTimeout(() => {
       controller.abort();
     }, connection.timeout);
 
     try {
-      const callerHeaders = toHeaderRecord(options.headers);
-      const mergedHeaders: Record<string, string> = {};
-      let hasContentType = false;
-      for (const [key, value] of Object.entries(callerHeaders)) {
-        const lower = key.toLowerCase();
-        if (lower === "authorization") {
-          continue;
-        }
-        if (lower === "content-type") {
-          hasContentType = true;
-        }
-        mergedHeaders[key] = value;
-      }
-      if (!hasContentType) {
-        mergedHeaders["Content-Type"] = "application/json";
-      }
-      mergedHeaders.Authorization = `Key ${connection.apiKey}`;
       const response = await connection.fetch(url, {
         ...options,
-        headers: mergedHeaders,
+        headers: authenticatedHeaders(options.headers, connection.apiKey),
         signal: controller.signal,
       });
 
@@ -160,8 +174,10 @@ export async function request(
       if (!response.ok) {
         const text = await response.text();
         clearTimeout(timeoutId);
+
         const requestId =
           response.headers.get("x-fal-request-id") ?? requestIdFromBody(text);
+
         if (!safeToRetry && response.status >= 500) {
           return err(
             submissionUncertain(
@@ -171,10 +187,12 @@ export async function request(
             )
           );
         }
+
         return err(falHttpError(response.status, text, requestId));
       }
 
       clearTimeout(timeoutId);
+
       return ok(response);
     } catch (error) {
       clearTimeout(timeoutId);
@@ -184,9 +202,11 @@ export async function request(
       }
 
       const reason = error instanceof Error ? error.message : String(error);
+
       if (!safeToRetry) {
         return err(submissionUncertain(0, reason));
       }
+
       lastError = new MotifError(
         reason,
         0,
@@ -214,19 +234,23 @@ export async function getJobStatus(
 ): Promise<Result<JobStatus, MotifError>> {
   const url = `${FAL_QUEUE_URL}/${endpoint}/requests/${encodeURIComponent(requestId)}/status?logs=1`;
   const response = await request(connection, url, { safeToRetry: true });
+
   if (response.isErr()) {
     return err(response.error);
   }
 
   const parsed = await readJson(response.value, "job status");
+
   if (parsed.isErr()) {
     return err(parsed.error);
   }
+
   const data = parsed.value;
   const record = isRecord(data) ? data : {};
   const rawStatus = asString(record.status);
 
   let status: JobStatus["status"];
+
   if (rawStatus === "IN_QUEUE") {
     status = "queued";
   } else if (rawStatus === "IN_PROGRESS") {
@@ -274,6 +298,7 @@ export async function uploadToFalCdn(
       safeToRetry: true,
     }
   );
+
   if (initiateResponse.isErr()) {
     return err(initiateResponse.error);
   }
@@ -282,13 +307,17 @@ export async function uploadToFalCdn(
     initiateResponse.value,
     "upload initiate response"
   );
+
   if (initiateJson.isErr()) {
     return err(initiateJson.error);
   }
+
   const initiateData = initiateJson.value;
+
   const fileUrl = isRecord(initiateData)
     ? (asString(initiateData.file_url) ?? "")
     : "";
+
   const uploadUrl = isRecord(initiateData)
     ? asString(initiateData.upload_url)
     : undefined;
@@ -298,9 +327,11 @@ export async function uploadToFalCdn(
       new MotifError("Upload initiate response missing upload_url", 0)
     );
   }
+
   if (fileUrl === "") {
     return err(new MotifError("Upload initiate response missing file_url", 0));
   }
+
   try {
     if (new URL(uploadUrl).protocol !== "https:") {
       return err(
@@ -314,14 +345,18 @@ export async function uploadToFalCdn(
   }
 
   const putController = new AbortController();
+
   const putTimeoutId = setTimeout(() => {
     putController.abort();
   }, connection.timeout);
+
   let putResponse: Response;
+
   try {
     const body = Buffer.from(
       file instanceof Uint8Array ? file : new Uint8Array(file)
     );
+
     putResponse = await connection.fetch(uploadUrl, {
       body,
       headers: { "Content-Type": options.contentType },
@@ -330,6 +365,7 @@ export async function uploadToFalCdn(
     });
   } catch (error) {
     clearTimeout(putTimeoutId);
+
     return err(
       new MotifError(
         `Upload PUT failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -342,9 +378,11 @@ export async function uploadToFalCdn(
   if (!putResponse.ok) {
     const text = await putResponse.text();
     clearTimeout(putTimeoutId);
+
     if (isFalAccountLocked(putResponse.status, text)) {
       return err(falHttpError(putResponse.status, text));
     }
+
     return err(
       new MotifError(
         `Upload PUT failed: ${putResponse.status}`,
@@ -352,6 +390,7 @@ export async function uploadToFalCdn(
       )
     );
   }
+
   clearTimeout(putTimeoutId);
   await putResponse.body?.cancel();
 
@@ -374,9 +413,12 @@ export async function deletePayloads(
     `${FAL_API_URL}/v1/models/requests/${encodeURIComponent(requestId)}/payloads`,
     { method: "DELETE", safeToRetry: true }
   );
+
   if (response.isErr()) {
     return err(response.error);
   }
+
   await response.value.body?.cancel();
+
   return ok();
 }

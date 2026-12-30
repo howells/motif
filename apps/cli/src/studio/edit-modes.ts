@@ -45,9 +45,11 @@ export function outputPathFor(sourcePath: string, mode: Mode): string {
   if (mode === "upscale") {
     return derivedOutputPath(sourcePath, "-upscale", ".png");
   }
+
   if (mode === "rmbg") {
     return derivedOutputPath(sourcePath, "-cutout", ".png");
   }
+
   return generateFilename("motif-edit");
 }
 
@@ -59,11 +61,14 @@ export function promptLabelFor(
   if (mode === "edit") {
     return prompts.edit;
   }
+
   if (mode === "upscale") {
     return historyPrompt("upscale", prompts.source);
   }
+
   if (mode === "rmbg") {
     return historyPrompt("cutout", prompts.source);
   }
+
   return prompts.source;
 }

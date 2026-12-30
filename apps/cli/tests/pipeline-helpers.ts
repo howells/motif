@@ -21,15 +21,20 @@ import { spawnEnv } from "./cli-env";
  */
 
 export const CLI_ROOT = join(import.meta.dirname, "..");
+
 const TSX = pathToFileURL(
   join(CLI_ROOT, "node_modules/tsx/dist/esm/index.mjs")
 );
+
 const FAKE_FAL = pathToFileURL(join(CLI_ROOT, "tests/fixtures/fake-fal.ts"));
+
 export const PNG_1X1 = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64"
 );
+
 export const REMOTE_PNG = { url: "https://cdn.fake/out.png" };
+
 export const INLINE_PNG = {
   url: `data:image/png;base64,${PNG_1X1.toString("base64")}`,
 };
@@ -41,6 +46,7 @@ export function project(): string {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "motif-pipelines-")));
   projects.push(dir);
   writeFileSync(join(dir, "in.png"), PNG_1X1);
+
   return dir;
 }
 
@@ -85,6 +91,7 @@ export async function motif(
       stdio: ["pipe", "pipe", "pipe"],
     }
   );
+
   child.stdin.end();
   let stdout = "";
   let stderr = "";
@@ -96,19 +103,23 @@ export async function motif(
   child.stderr.on("data", (chunk: string) => {
     stderr += chunk;
   });
+
   const code = await new Promise<number>((resolve) => {
     child.on("close", (exitCode) => {
       resolve(exitCode ?? -1);
     });
   });
+
   return { code, stderr, stdout };
 }
 
 export function json(text: string): Record<string, unknown> {
   const value: unknown = JSON.parse(text.trim());
+
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new TypeError(`expected a JSON object, got ${text}`);
   }
+
   return Object.fromEntries(Object.entries(value));
 }
 
@@ -116,10 +127,12 @@ export function objects(value: unknown): Record<string, unknown>[] {
   if (!Array.isArray(value)) {
     throw new TypeError("expected an array");
   }
+
   return value.map((entry) => json(JSON.stringify(entry)));
 }
 
 export function history(dir: string): Record<string, unknown>[] {
   const file = json(readFileSync(join(dir, ".motif/history.json"), "utf-8"));
+
   return objects(file.generations);
 }

@@ -6,6 +6,7 @@ import sharp from "sharp";
 
 export const alt =
   "Motif seamless texture checker: a limestone wall tile repeated, with one tile outlined";
+
 export const contentType = "image/png";
 export const size = { height: 630, width: 1200 };
 
@@ -18,7 +19,9 @@ async function OpenGraphImage() {
     readFile(join(process.cwd(), "assets/fonts/FacultyGlyphic-Regular.ttf")),
     readFile(join(process.cwd(), "public/demo/tile/wall.jpg")),
   ]);
+
   const tile = await sharp(still).resize(TILE, TILE).toBuffer();
+
   // Centre one whole tile, with a little of the repeats above and below.
   const wall = await sharp({
     create: {

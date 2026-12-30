@@ -28,6 +28,7 @@ const tempHomes: string[] = [];
 function tempHome(): string {
   const dir = mkdtempSync(join(tmpdir(), "motif-fixture-test-"));
   tempHomes.push(dir);
+
   return dir;
 }
 
@@ -76,9 +77,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function parseJsonLine(text: string): Record<string, unknown> {
   const value: unknown = JSON.parse(text.trim());
+
   if (!isRecord(value)) {
     throw new Error("expected a JSON object");
   }
+
   return value;
 }
 
@@ -92,15 +95,18 @@ function isGenerateSchema(value: unknown): value is GenerateDescribeSchema {
 
 function parseGenerateSchema(text: string): GenerateDescribeSchema {
   const value: unknown = JSON.parse(text.trim());
+
   if (!isGenerateSchema(value)) {
     throw new Error("expected a generate describe schema");
   }
+
   return value;
 }
 
 afterEach(() => {
   while (tempHomes.length > 0) {
     const dir = tempHomes.pop();
+
     if (dir !== undefined && dir !== "") {
       rmSync(dir, { force: true, recursive: true });
     }
@@ -124,6 +130,7 @@ describe("agent fixtures: describe schema contract", () => {
 
     for (const [field, options] of Object.entries(CREATIVE_TAXONOMY)) {
       const expectedIds = options.map((option) => option.id);
+
       expect(properties[field]?.enum).toStrictEqual(expectedIds);
     }
   });
@@ -144,6 +151,7 @@ describe("agent fixtures: semantic exit codes", () => {
     expect(result.stdout).toBe("");
 
     const error = parseJsonLine(result.stderr);
+
     expect(error).toMatchObject({
       code: "UNKNOWN_MODEL",
       error: true,
@@ -161,6 +169,7 @@ describe("agent fixtures: semantic exit codes", () => {
     expect(result.stdout).toBe("");
 
     const error = parseJsonLine(result.stderr);
+
     expect(error).toMatchObject({
       code: "MISSING_API_KEY",
       error: true,
@@ -181,6 +190,7 @@ describe("agent fixtures: semantic exit codes", () => {
     expect(result.stdout).toBe("");
 
     const error = parseJsonLine(result.stderr);
+
     expect(error).toMatchObject({
       code: "SERIES_NOT_FOUND",
       error: true,

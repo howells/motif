@@ -22,8 +22,10 @@ export function taskDetails(command: string): Record<string, unknown> {
   if (!isTaskId(command)) {
     return {};
   }
+
   const definition: TaskDefinition = TASKS[command];
   const plain = definition.models.filter((entry) => entry.mode === undefined);
+
   return {
     task: command,
     taskSummary: definition.summary,
@@ -50,9 +52,11 @@ export function taskDetails(command: string): Record<string, unknown> {
 /** What a resolution tier means for a ranked Model, from the SDK's tables. */
 function rankedSizing(model: string): ModelSizing {
   const profile = modelProfile(model);
+
   if (profile === undefined) {
     throw new Error(`Ranked Model ${model} is in no registry.`);
   }
+
   return profile.sizing;
 }
 
@@ -66,9 +70,11 @@ function rankedLimits(
   generation: boolean
 ): { maxCount?: number | null; scaleRange?: { max: number; min: number } } {
   const profile = modelProfile(model);
+
   if (profile === undefined) {
     throw new Error(`Ranked Model ${model} is in no registry.`);
   }
+
   return {
     ...(profile.scaleRange !== undefined && { scaleRange: profile.scaleRange }),
     ...(generation && {
@@ -84,22 +90,28 @@ export function imageCountBounds(task: "generate" | "vary"): {
   maximum?: number;
 } {
   let maximum = 1;
+
   for (const id of taskModelIds(task)) {
     const { maxCount } = rankedLimits(id, true);
+
     if (maxCount === null || maxCount === undefined) {
       return { minimum: 1 };
     }
+
     maximum = Math.max(maximum, maxCount);
   }
+
   return { minimum: 1, maximum };
 }
 
 /** The display name of a ranked Model; every ranked Model is in a registry. */
 function rankedName(model: string): string {
   const profile = modelProfile(model);
+
   if (profile === undefined) {
     throw new Error(`Ranked Model ${model} is in no registry.`);
   }
+
   return profile.name;
 }
 

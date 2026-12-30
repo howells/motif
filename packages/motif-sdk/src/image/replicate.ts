@@ -41,12 +41,14 @@ export function resolveModel(
   fetch?: FalFetch
 ): ImageModel {
   const token = apiKey ?? process.env[REPLICATE_API_KEY_ENV];
+
   if (token === undefined || token === "") {
     throw new MotifError(
       `Replicate image generation requires an API token (config.replicate.apiToken or ${REPLICATE_API_KEY_ENV})`,
       0
     );
   }
+
   // Replicate's SDK option is `apiToken`, not `apiKey`.
   return createReplicate({ apiToken: token, ...toProviderFetch(fetch) }).image(
     modelId

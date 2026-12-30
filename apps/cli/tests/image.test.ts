@@ -88,15 +88,15 @@ describe("downloadImage", () => {
   });
 });
 
-describe("writing a downloaded image", () => {
-  const jpegResponse = () => ({
-    arrayBuffer: async () =>
-      Buffer.from(JPEG_16X16_WITH_DENSITY, "base64").buffer,
-    headers: new Headers({ "content-type": "image/jpeg" }),
-    ok: true,
-    statusText: "OK",
-  });
+const jpegResponse = () => ({
+  arrayBuffer: async () =>
+    Buffer.from(JPEG_16X16_WITH_DENSITY, "base64").buffer,
+  headers: new Headers({ "content-type": "image/jpeg" }),
+  ok: true,
+  statusText: "OK",
+});
 
+describe("writing a downloaded image", () => {
   it("refuses to overwrite a file the user never named when the extension is corrected", async () => {
     testDir = mkdtempSync(join(tmpdir(), "motif-image-test-"));
     const unnamed = join(testDir, "icon.jpg");

@@ -19,22 +19,26 @@ import {
  */
 
 const RESULT = { images: [REMOTE_PNG] };
+
 /** A status poll whose body is not JSON: the run was accepted, then the poll failed. */
 const POLL_FAILS = { FAKE_FAL_STATUS_BODY: "not json" };
 
 function pendingFiles(dir: string): string[] {
   const path = join(dir, ".motif", "pending");
+
   return existsSync(path) ? readdirSync(path) : [];
 }
 
 function suggestionsOf(stderr: string): string[] {
   const { suggestions } = json(stderr);
+
   return Array.isArray(suggestions) ? suggestions.map(String) : [];
 }
 
 describe("a failed queued run", () => {
   it("prints the exact resume command and keeps a record to resume from", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["a cat", "-o", "cat.png", "--format", "json"],
@@ -43,7 +47,9 @@ describe("a failed queued run", () => {
     );
 
     expect(run.code).toBe(5);
+
     const error = json(run.stderr);
+
     expect(error.instance).toBe("urn:fal:request:fake-request");
     expect(suggestionsOf(run.stderr).join("\n")).toContain(
       "motif resume fake-request"
@@ -54,13 +60,16 @@ describe("a failed queued run", () => {
 
   it("is not resumable when fal says the job failed, and says fal's reason", async () => {
     const dir = project();
+
     const run = await motif(dir, ["a cat", "--format", "json"], RESULT, {
       FAKE_FAL_STATUS: "FAILED",
       FAKE_FAL_STATUS_ERROR: "out of memory",
     });
 
     expect(run.code).toBe(5);
+
     const error = json(run.stderr);
+
     expect(error).toMatchObject({
       code: "TASK_FAILED",
       message: "out of memory",
@@ -71,6 +80,7 @@ describe("a failed queued run", () => {
 
   it("leaves no record for a synchronous run, and says it cannot be resumed", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["erase", "the car", "in.png", "--format", "json"],
@@ -86,6 +96,7 @@ describe("a failed queued run", () => {
 
   it("keeps no record for an ephemeral run, which asks fal to keep nothing", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["a cat", "--ephemeral", "--format", "json"],
@@ -115,7 +126,9 @@ describe("resume", () => {
     );
 
     expect(resumed.code).toBe(0);
+
     const payload = json(resumed.stdout);
+
     expect(payload).toMatchObject({
       command: "generate",
       requestId: "fake-request",
@@ -135,6 +148,7 @@ describe("resume", () => {
       ["resume", "fake-request", "--format", "json"],
       RESULT
     );
+
     expect(again.code).toBe(4);
     expect(json(again.stderr).code).toBe("PENDING_RUN_NOT_FOUND");
     expect(history(dir)).toHaveLength(1);
@@ -142,17 +156,20 @@ describe("resume", () => {
 
   it("collects a Task run into the file the original was going to write", async () => {
     const dir = project();
+
     // segment --auto uses a Model that always runs through fal's queue.
     const result = {
       combined_mask: REMOTE_PNG,
       individual_masks: [REMOTE_PNG],
     };
+
     const run = await motif(
       dir,
       ["segment", "in.png", "--auto", "--format", "json"],
       result,
       POLL_FAILS
     );
+
     expect(run.code).toBe(5);
     expect(pendingFiles(dir)).toStrictEqual(["fake-request.json"]);
 
@@ -254,6 +271,7 @@ describe("resume", () => {
   it("refuses an id Motif has no record of before contacting fal", async () => {
     const dir = project();
     const log = join(dir, "fal.log");
+
     const resumed = await motif(
       dir,
       ["resume", "not-submitted-here", "--format", "json"],
@@ -268,6 +286,7 @@ describe("resume", () => {
 
   it("refuses something that is not a request id", async () => {
     const dir = project();
+
     const resumed = await motif(
       dir,
       ["resume", "../../history", "--format", "json"],
@@ -320,7 +339,9 @@ describe("resume", () => {
     const listed = await motif(dir, ["resume", "--format", "json"], RESULT);
 
     expect(listed.code).toBe(0);
+
     const payload = json(listed.stdout);
+
     expect(payload).toMatchObject({ command: "resume", total: 1 });
     expect(objects(payload.pending)[0]).toMatchObject({
       command: "generate",

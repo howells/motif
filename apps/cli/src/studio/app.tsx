@@ -64,6 +64,7 @@ export function App({
     if (input === "q" && screen === "home") {
       exit();
     }
+
     if (key.escape && screen !== "home") {
       setScreen("home");
     }
@@ -83,9 +84,11 @@ export function App({
   // Stable, so a screen can depend on it in an effect.
   const handleError = useCallback((err: Error) => {
     setError(err.message);
+
     if (errorTimer.current !== null) {
       clearTimeout(errorTimer.current);
     }
+
     errorTimer.current = setTimeout(() => {
       errorTimer.current = null;
       setError(null);
@@ -97,6 +100,7 @@ export function App({
       if (Object.keys(edits).length > 0) {
         await saveConfig(edits);
       }
+
       setConfig(await loadConfig());
       setScreen("home");
     } catch (error) {
@@ -119,6 +123,7 @@ export function App({
       case "home": {
         return <HomeScreen history={history} onNavigate={setScreen} />;
       }
+
       case "generate": {
         return (
           <GenerateScreen
@@ -128,15 +133,18 @@ export function App({
             }}
             onComplete={(nextScreen?: Screen) => {
               reloadHistory();
+
               if (nextScreen === "edit") {
                 setEditFromGenerate(true);
               }
+
               setScreen(nextScreen ?? "home");
             }}
             onError={handleError}
           />
         );
       }
+
       case "edit": {
         return (
           <EditScreen
@@ -155,6 +163,7 @@ export function App({
           />
         );
       }
+
       case "gallery": {
         return (
           <GalleryScreen
@@ -165,6 +174,7 @@ export function App({
           />
         );
       }
+
       case "settings": {
         return (
           <SettingsScreen

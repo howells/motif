@@ -17,6 +17,7 @@ export function Responsive({
   if (phone === undefined) {
     return desk;
   }
+
   return (
     <>
       <span className="hidden lg:inline">{desk}</span>

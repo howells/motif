@@ -38,6 +38,7 @@ describe(TASKS, () => {
     const ids = definition.models.map(
       ({ model, mode }) => `${model}|${mode ?? ""}`
     );
+
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -50,6 +51,7 @@ describe(TASKS, () => {
     (_task, definition) => {
       const modes: readonly TaskMode[] = definition.modes ?? [];
       const modeIds = new Set(modes.map((mode: TaskMode): string => mode.id));
+
       for (const entry of definition.models) {
         if (entry.mode !== undefined) {
           expect(
@@ -66,6 +68,7 @@ describe(TASKS, () => {
     (_task, definition) => {
       const models: readonly RankedModel[] = definition.models;
       const modes: readonly TaskMode[] = definition.modes ?? [];
+
       for (const mode of modes) {
         expect(
           models.some((entry: RankedModel): boolean => entry.mode === mode.id),
@@ -83,7 +86,9 @@ describe(TASKS, () => {
           ...(modelProfile(entry.model)?.capabilities ?? []),
           ...(entry.supports ?? []),
         ]);
+
         const requires: readonly string[] = entry.requires ?? [];
+
         for (const capability of requires) {
           expect(
             capabilities,
@@ -109,6 +114,7 @@ describe(TASKS, () => {
 
   it("refuses transparent: true with params.output_format jpeg and empty tool image_size objects", () => {
     const motif = createMotif();
+
     const opaqueGen = motif.plan(
       "generate",
       {
@@ -119,6 +125,7 @@ describe(TASKS, () => {
       },
       { dryRun: true }
     );
+
     expect(opaqueGen.isErr() && opaqueGen.error.code).toBe("INVALID_OPTION");
 
     const opaqueTool = motif.plan(
@@ -131,6 +138,7 @@ describe(TASKS, () => {
       },
       { dryRun: true }
     );
+
     expect(opaqueTool.isErr() && opaqueTool.error.code).toBe("INVALID_OPTION");
 
     const badSize = motif.plan(
@@ -142,6 +150,7 @@ describe(TASKS, () => {
       },
       { dryRun: true }
     );
+
     expect(badSize.isErr() && badSize.error.code).toBe("INVALID_OPTION");
   });
 });

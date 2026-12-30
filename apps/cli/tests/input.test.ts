@@ -113,17 +113,20 @@ function fakeRepo(): string {
   const repo = realpathSync(mkdtempSync(join(tmpdir(), "motif-repo-")));
   mkdirSync(join(repo, ".git"));
   mkdirSync(join(repo, "apps", "cli"), { recursive: true });
+
   return repo;
 }
 
 describe(validateOutputPath, () => {
   it("accepts a simple filename in CWD", () => {
     const result = validateOutputPath("output.png");
+
     expect(result).toContain("output.png");
   });
 
   it("accepts a subdirectory path", () => {
     const result = validateOutputPath("images/output.png");
+
     expect(result).toContain("images/output.png");
   });
 
@@ -133,6 +136,7 @@ describe(validateOutputPath, () => {
     const b = join(repo, "b");
     symlinkSync(b, a);
     symlinkSync(a, b);
+
     expect(() => validateOutputPath(join(a, "out.png"), repo)).toThrow(
       /symbolic link|symlink/i
     );
@@ -141,6 +145,7 @@ describe(validateOutputPath, () => {
   it("allows a path anywhere under the git root, even above CWD", () => {
     const repo = fakeRepo();
     const cwd = join(repo, "apps", "cli");
+
     expect(outputRoot(cwd)).toBe(repo);
     expect(validateOutputPath("../../out.png", cwd)).toBe(
       join(repo, "out.png")
@@ -150,6 +155,7 @@ describe(validateOutputPath, () => {
   it("refuses a path that leaves the git root and names the root", () => {
     const repo = fakeRepo();
     const cwd = join(repo, "apps", "cli");
+
     expect(() => validateOutputPath("../../../outside.png", cwd)).toThrow(
       `Output path must be within ${repo}`
     );
@@ -159,6 +165,7 @@ describe(validateOutputPath, () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), "motif-norepo-")));
     const cwd = join(dir, "work");
     mkdirSync(cwd);
+
     expect(outputRoot(cwd)).toBe(cwd);
     expect(validateOutputPath("out.png", cwd)).toBe(join(cwd, "out.png"));
     expect(() => validateOutputPath("../out.png", cwd)).toThrow(

@@ -24,6 +24,7 @@ import {
   isRecord,
   optionalFieldProblem,
   readJsonFile,
+  requireValidFile,
   requiredFieldProblem,
   StorageError,
 } from "./stored-json";
@@ -93,11 +94,13 @@ const DEFAULT_CONFIG: MotifConfig = {
 /** The Model pinned per Task, for `resolveTask`'s environment. */
 export function taskPins(config: MotifConfig): Partial<Record<TaskId, string>> {
   const pins: Partial<Record<TaskId, string>> = {};
+
   for (const [task, pin] of Object.entries(config.tasks ?? {})) {
     if (isTaskId(task) && hasText(pin?.model)) {
       pins[task] = pin.model;
     }
   }
+
   return pins;
 }
 
@@ -118,10 +121,18 @@ const emptyHistory = (): History => ({
 
 const COST_WINDOWS = ["session", "today", "allTime"] as const;
 
+function checkConfig(
+  value: unknown,
+  path: string
+): asserts value is Partial<MotifConfig> {
+  requireValidFile(path, configProblem(value));
+}
+
 function configProblem(value: unknown): string | undefined {
   if (!isRecord(value)) {
     return "expected a JSON object";
   }
+
   return (
     optionalFieldProblem(value, "apiKey", "string") ??
     optionalFieldProblem(value, "defaultAspect", "string") ??
@@ -130,35 +141,49 @@ function configProblem(value: unknown): string | undefined {
   );
 }
 
+function checkHistory(value: unknown, path: string): asserts value is History {
+  requireValidFile(path, historyProblem(value));
+}
+
 function historyProblem(value: unknown): string | undefined {
   if (!isRecord(value)) {
     return "expected a JSON object";
   }
+
   if (!Array.isArray(value.generations)) {
     return '"generations" must be an array';
   }
+
   if (!value.generations.every(isRecord)) {
     return '"generations" must contain only objects';
   }
+
   const lastSessionDate = requiredFieldProblem(
     value,
     "lastSessionDate",
     "string"
   );
+
   if (lastSessionDate !== undefined) {
     return lastSessionDate;
   }
+
   const { totalCost } = value;
+
   if (!isRecord(totalCost)) {
     return '"totalCost" must be an object';
   }
+
   const { projected, unknown } = totalCost;
+
   if (projected !== undefined && !isRecord(projected)) {
     return '"totalCost.projected" must be an object';
   }
+
   if (!isRecord(unknown)) {
     return '"totalCost.unknown" must be an object';
   }
+
   for (const window of COST_WINDOWS) {
     const problem =
       requiredFieldProblem(totalCost, window, "number") ??
@@ -166,10 +191,12 @@ function historyProblem(value: unknown): string | undefined {
       (projected === undefined
         ? undefined
         : requiredFieldProblem(projected, window, "number"));
+
     if (problem !== undefined) {
       return `"totalCost" is incomplete: ${problem}`;
     }
   }
+
   return undefined;
 }
 
@@ -194,6 +221,7 @@ export async function atomicWrite(
   mode = 0o600
 ): Promise<void> {
   const tempPath = `${filePath}.${randomUUID()}.tmp`;
+
   try {
     writeFileSync(tempPath, data, { mode });
     // Atomic rename (on POSIX systems)
@@ -207,6 +235,7 @@ export async function atomicWrite(
     } catch {
       // Ignore cleanup errors
     }
+
     throw new StorageError(filePath, "write", error);
   }
 }
@@ -217,10 +246,21 @@ export function mergeConfigLayers(
   layer: Partial<MotifConfig>
 ): MotifConfig {
   const merged: MotifConfig = { ...base, ...layer };
+
   if (base.tasks !== undefined || layer.tasks !== undefined) {
     merged.tasks = { ...base.tasks, ...layer.tasks };
   }
+
   return merged;
+}
+
+async function loadConfigLayer(
+  base: MotifConfig,
+  path: string
+): Promise<MotifConfig> {
+  const stored = await readJsonFile(path, checkConfig);
+
+  return stored === undefined ? base : mergeConfigLayers(base, stored);
 }
 
 /**
@@ -231,17 +271,9 @@ export function mergeConfigLayers(
 export async function loadConfig(): Promise<MotifConfig> {
   ensureMotifDir();
 
-  let config = { ...DEFAULT_CONFIG };
-  for (const path of [CONFIG_PATH, LOCAL_CONFIG_PATH]) {
-    const stored = await readJsonFile<Partial<MotifConfig>>(
-      path,
-      configProblem
-    );
-    if (stored !== undefined) {
-      config = mergeConfigLayers(config, stored);
-    }
-  }
-  return config;
+  const global = await loadConfigLayer({ ...DEFAULT_CONFIG }, CONFIG_PATH);
+
+  return await loadConfigLayer(global, LOCAL_CONFIG_PATH);
 }
 
 /**
@@ -252,9 +284,7 @@ export async function loadConfig(): Promise<MotifConfig> {
 export async function saveConfig(config: Partial<MotifConfig>): Promise<void> {
   ensureMotifDir();
 
-  const existing =
-    (await readJsonFile<Partial<MotifConfig>>(CONFIG_PATH, configProblem)) ??
-    {};
+  const existing = (await readJsonFile(CONFIG_PATH, checkConfig)) ?? {};
   await atomicWrite(
     CONFIG_PATH,
     JSON.stringify({ ...existing, ...config }, null, 2)
@@ -269,7 +299,8 @@ export async function saveConfig(config: Partial<MotifConfig>): Promise<void> {
 async function readHistory(): Promise<History> {
   ensureMotifDir();
 
-  const history = await readJsonFile<History>(HISTORY_PATH, historyProblem);
+  const history = await readJsonFile(HISTORY_PATH, checkHistory);
+
   if (history === undefined) {
     return emptyHistory();
   }
@@ -279,12 +310,15 @@ async function readHistory(): Promise<History> {
     history.totalCost.today = 0;
     history.totalCost.unknown.session = 0;
     history.totalCost.unknown.today = 0;
+
     if (history.totalCost.projected !== undefined) {
       history.totalCost.projected.today = 0;
       history.totalCost.projected.session = 0;
     }
+
     history.lastSessionDate = today();
   }
+
   return history;
 }
 
@@ -302,6 +336,7 @@ function ambiguousZero(entry: Generation): boolean {
 
 function countUnpriced(history: History, entry: Generation): void {
   history.totalCost.unknown.allTime += 1;
+
   if (entry.timestamp?.startsWith(history.lastSessionDate)) {
     history.totalCost.unknown.session += 1;
     history.totalCost.unknown.today += 1;
@@ -311,6 +346,7 @@ function countUnpriced(history: History, entry: Generation): void {
 /** Interpret ambiguous zeros only in the read view. Never write guesses back. */
 export async function loadHistory(): Promise<History> {
   const history = await readHistory();
+
   for (const entry of history.generations) {
     if (ambiguousZero(entry)) {
       countUnpriced(history, entry);
@@ -318,6 +354,7 @@ export async function loadHistory(): Promise<History> {
       entry.costBasis = "unknown";
     }
   }
+
   return history;
 }
 
@@ -338,36 +375,44 @@ export async function addGenerations(
   if (generations.length === 0 && runCost === undefined) {
     return;
   }
+
   const history = await readHistory();
   const totals = history.totalCost;
+
   for (const { cost, costBasis } of runCost === undefined
     ? generations
     : [costFields(runCost)]) {
     let amounts: CostWindows = totals;
+
     if (cost === null) {
       amounts = totals.unknown;
     } else if (costBasis === "projected") {
       totals.projected ??= { allTime: 0, session: 0, today: 0 };
       amounts = totals.projected;
     }
+
     for (const window of COST_WINDOWS) {
       amounts[window] += cost ?? 1;
     }
   }
 
   history.generations.push(...generations);
+
   // Once an old row leaves the retained 100 it can no longer be counted at read time.
   while (history.generations.length > 100) {
     const oldest = history.generations.shift();
+
     if (oldest !== undefined && ambiguousZero(oldest)) {
       countUnpriced(history, oldest);
     }
   }
+
   await saveHistory(history);
 }
 
 export async function getLastGeneration(): Promise<Generation | null> {
   const history = await loadHistory();
+
   // Generations are stored oldest-first, so last element is most recent
   return history.generations.at(-1) ?? null;
 }
@@ -393,6 +438,7 @@ export function historyPrompt(
   prompt: string | undefined
 ): string {
   const base = (prompt ?? "").replace(HISTORY_TAG_REGEX, "").trim();
+
   return hasText(base) ? `[${command}] ${base}` : `[${command}]`;
 }
 

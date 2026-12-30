@@ -30,6 +30,7 @@ function showGenerateHelp(program: Command, generate: Command): void {
     visibleCommands: () => [],
     visibleOptions: (command) => {
       const own = base.visibleOptions(command);
+
       return [
         ...own.filter((option) => !isHelp(option)),
         ...base.visibleOptions(generate).filter((option) => !isHelp(option)),
@@ -42,10 +43,12 @@ function showGenerateHelp(program: Command, generate: Command): void {
 /** Build the program. `args` are the arguments, read only for the error format. */
 export function buildProgram(args: string[]): Command {
   const format = formatForParseErrors(args);
+
   const program = routeCommanderErrors(
     new Command().name("motif").version(PACKAGE_VERSION),
     format
   );
+
   const generate = registerGenerate(program, format);
   registerVerbs(program);
   registerSheet(program);
@@ -54,6 +57,7 @@ export function buildProgram(args: string[]): Command {
   registerStudio(program);
   program.description(generate.description());
   showGenerateHelp(program, generate);
+
   return program;
 }
 

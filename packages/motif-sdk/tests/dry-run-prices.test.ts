@@ -18,9 +18,11 @@ function planned(task: TaskId, input: TaskInput) {
       throw new Error("plan must not fetch");
     },
   }).plan(task, input, { dryRun: true });
+
   if (result.isErr()) {
     throw result.error;
   }
+
   return result.value;
 }
 
@@ -31,6 +33,7 @@ function expectProjected(
   usd: number
 ): void {
   const plan = planned(task, input);
+
   expect(plan.model).toBe(model);
   expect(plan.cost.basis).toBe("projected");
   expect(plan.cost.usd).not.toBeNull();
@@ -122,6 +125,7 @@ describe("dry-run prices", () => {
       { height: 1920, width: 1080 },
       { height: 630, width: 1200 },
     ];
+
     expectProjected(
       "reframe",
       { image: IMAGE, mode: "sizes", sizes },
@@ -158,6 +162,7 @@ describe("dry-run prices", () => {
       "bria-video-rmbg-v3",
       0.2
     );
+
     expect(planned("cutout", { video: VIDEO }).cost).toStrictEqual({
       basis: "unknown",
       usd: null,
@@ -207,18 +212,24 @@ describe("dry-run prices", () => {
         dwpose: 0.0006,
       })
     );
+
     const checked: string[] = [];
+
     for (const task of ["cutout", "map", "segment"] as const) {
       for (const entry of TASKS[task].models) {
         const { model } = entry;
         const usd = prices.get(model);
+
         if (usd === undefined) {
           continue;
         }
+
         const rate = { kind: "compute-second", usd };
         const tool = FAL_TOOLS[model];
+
         expect(tool.price).toStrictEqual(rate);
         expect(tool.pricing).toBe(`$${rate.usd}/compute-second`);
+
         const plan = planned(task, {
           image: IMAGE,
           mode: "mode" in entry ? entry.mode : undefined,
@@ -226,13 +237,16 @@ describe("dry-run prices", () => {
           sourceSize: ONE_MEGAPIXEL,
           sourceVideo: { seconds: 12 },
         });
+
         expect(plan.cost).toStrictEqual({ basis: "unknown", rate, usd: null });
         expect(
           measuredToolCost(tool.price, [ONE_MEGAPIXEL], { duration: 5 })
         ).toStrictEqual(plan.cost);
+
         checked.push(model);
       }
     }
+
     expect(checked.toSorted()).toStrictEqual([...prices.keys()].toSorted());
   });
 
@@ -250,12 +264,13 @@ describe("dry-run prices", () => {
   });
 });
 
-describe("Crystal's price", () => {
-  const crystal = (scale?: number, sourceSize?: typeof ONE_MEGAPIXEL) =>
-    planned("upscale", { image: IMAGE, model: "crystal", scale, sourceSize });
+const crystal = (scale?: number, sourceSize?: typeof ONE_MEGAPIXEL) =>
+  planned("upscale", { image: IMAGE, model: "crystal", scale, sourceSize });
 
+describe("Crystal's price", () => {
   it("bills per output megapixel: 1024x1024 at 2x is 4.19 MP", () => {
     const plan = crystal(2, { height: 1024, width: 1024 });
+
     expect(plan.cost.basis).toBe("projected");
     expect(plan.cost.usd).toBeCloseTo((0.016 * 1024 * 1024 * 4) / 1_000_000, 8);
     expect(plan.cost.usd).toBeCloseTo(0.067, 3);

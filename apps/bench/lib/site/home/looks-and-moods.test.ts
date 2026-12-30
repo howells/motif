@@ -68,14 +68,17 @@ describe("the Looks and moods chapter", () => {
 
   it("shows --look, --mood and --shot with values Motif accepts", () => {
     const shown = chapter.entries.map((entry) => entry.command.text);
+
     expect(shown).toStrictEqual([
       "--look editorial",
       "--mood lamplit",
       "--shot overhead",
     ]);
+
     const look = shown[0]?.split(" ")[1];
     const mood = shown[1]?.split(" ")[1];
     const shot = shown[2]?.split(" ")[1];
+
     expect(lookIds).toContain(look);
     expect(moodIds).toContain(mood);
     expect(shotIds).toContain(shot);

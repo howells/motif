@@ -29,6 +29,7 @@ async function expectRefusedBeforeSpending(
   result: Record<string, unknown>
 ): Promise<void> {
   const log = join(dir, "fal.log");
+
   const run = await motif(dir, [...args, "--format", "json"], result, {
     FAKE_FAL_LOG: log,
   });
@@ -46,6 +47,7 @@ describe("corrupt history is found before anything is spent", () => {
     await expectRefusedBeforeSpending(dir, ["a cat", "-o", "cat.png"], {
       images: [REMOTE_PNG],
     });
+
     expect(existsSync(join(dir, "cat.png"))).toBe(false);
   });
 
@@ -60,12 +62,15 @@ describe("corrupt history is found before anything is spent", () => {
 
   it("series gen", async () => {
     const dir = project();
+
     const created = await motif(
       dir,
       ["series", "create", "wax", "--style", "wax", "--format", "json"],
       {}
     );
+
     expect(created.code).toBe(0);
+
     corruptHistory(dir);
 
     await expectRefusedBeforeSpending(
@@ -92,6 +97,7 @@ describe("a history that cannot be written after the spend", () => {
     const dir = project();
     mkdirSync(join(dir, ".motif"));
     chmodSync(join(dir, ".motif"), 0o500);
+
     try {
       const run = await motif(
         dir,
@@ -100,7 +106,9 @@ describe("a history that cannot be written after the spend", () => {
       );
 
       expect(run.code).toBe(2);
+
       const result = json(run.stdout);
+
       expect(result).toMatchObject({
         historyRecorded: false,
         requestId: "fake-request",
@@ -110,7 +118,9 @@ describe("a history that cannot be written after the spend", () => {
         path: join(dir, "cat.png"),
       });
       expect(existsSync(join(dir, "cat.png"))).toBe(true);
+
       const error = json(run.stderr);
+
       expect(error).toMatchObject({ code: "FILE_ACCESS_FAILED" });
       expect(String(error.message)).toContain("files are saved");
     } finally {
@@ -141,6 +151,7 @@ describe("output that cannot be written is refused before the spend", () => {
 describe("a run whose files do not all save", () => {
   it("reports the saved files, records them, and names the one that failed with its URL", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["a cat", "-o", "cat.png", "-n", "2", "--format", "json"],
@@ -150,7 +161,9 @@ describe("a run whose files do not all save", () => {
     );
 
     expect(run.code).toBe(5);
+
     const result = json(run.stdout);
+
     expect(objects(result.images).map((image) => image.path)).toStrictEqual([
       join(dir, "cat-1.png"),
     ]);
@@ -162,7 +175,9 @@ describe("a run whose files do not all save", () => {
       path: join(dir, "cat-2.png"),
       remoteUrl: "https://cdn.fake/broken.png",
     });
+
     const error = json(run.stderr);
+
     expect(error).toMatchObject({
       code: "FILES_NOT_SAVED",
       instance: "urn:fal:request:fake-request",
@@ -174,6 +189,7 @@ describe("a run whose files do not all save", () => {
 
   it("still reports the run when no file saves", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["a cat", "-o", "cat.png", "--format", "json"],

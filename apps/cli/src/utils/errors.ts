@@ -17,6 +17,7 @@ function instanceForError(err: unknown): string | undefined {
   if (err instanceof MotifError && err.requestId !== undefined) {
     return `urn:fal:request:${err.requestId}`;
   }
+
   return undefined;
 }
 
@@ -25,15 +26,19 @@ export function exitCodeForStatus(status: number): number {
   if (status === 401 || status === 403) {
     return 3; // authentication / authorization
   }
+
   if (status === 404) {
     return 4; // resource not found
   }
+
   if (status >= 400 && status < 500) {
     return 2; // invalid input / usage
   }
+
   if (status >= 500) {
     return 5; // upstream (fal) failure
   }
+
   return 1; // unknown
 }
 
@@ -56,9 +61,11 @@ export function getErrorMessage(err: unknown): string {
   if (err instanceof Error) {
     return err.message;
   }
+
   if (typeof err === "string") {
     return err;
   }
+
   return "Unknown error";
 }
 
@@ -67,9 +74,11 @@ function getStructuredDetails(err: unknown): unknown {
   if (err instanceof CorruptFileError) {
     return { path: err.path };
   }
+
   if (err instanceof StorageError) {
     return { cause: err.errno, operation: err.operation, path: err.path };
   }
+
   if (err instanceof CreativeOptionError) {
     return {
       availableIds: err.availableIds,
@@ -80,6 +89,7 @@ function getStructuredDetails(err: unknown): unknown {
       value: err.value,
     };
   }
+
   return undefined;
 }
 
@@ -113,9 +123,11 @@ function causeErrorCode(err: unknown): KnownErrorCode | undefined {
   if (err instanceof CorruptFileError) {
     return "CORRUPT_FILE";
   }
+
   if (err instanceof StorageError) {
     return "FILE_ACCESS_FAILED";
   }
+
   return err instanceof MotifError && err.code === ACCOUNT_LOCKED
     ? ACCOUNT_LOCKED
     : undefined;
@@ -157,11 +169,13 @@ export async function recordingFailure(
 ): Promise<RecordingFailure | undefined> {
   try {
     await record();
+
     return undefined;
   } catch (error) {
     if (!isStoredFileError(error)) {
       throw error;
     }
+
     return {
       code:
         error instanceof CorruptFileError
@@ -184,6 +198,7 @@ export function exitIfNotRecorded(
   if (failure === undefined) {
     return;
   }
+
   emitError(
     {
       ...failure,
@@ -215,6 +230,7 @@ export function exitIfNotSaved(
   if (failed.length === 0) {
     return;
   }
+
   emitError(
     {
       code: "FILES_NOT_SAVED",
@@ -254,10 +270,13 @@ const COMMANDER_SUCCESS_CODES = new Set([
  */
 export function formatForParseErrors(args: string[]): OutputFormat {
   const inline = args.find((arg) => arg.startsWith("--format="));
+
   if (inline !== undefined) {
     return resolveFormat(inline.slice("--format=".length));
   }
+
   const index = args.indexOf("--format");
+
   return resolveFormat(index === -1 ? undefined : args[index + 1]);
 }
 
@@ -268,8 +287,8 @@ export function formatForParseErrors(args: string[]): OutputFormat {
  * stderr breaks a caller parsing that stream as JSON. Commander prints nothing
  * when this hook declines to call `write`.
  */
-function discardCommanderErrorLine(message: string): void {
-  void message;
+function discardCommanderErrorLine(): void {
+  // Commander writes the line only if this hook calls write().
 }
 
 /**
@@ -282,12 +301,15 @@ export function refuseFlagValues(command: Command, format: OutputFormat): void {
     if (!(option.required || option.optional)) {
       continue;
     }
+
     const value: unknown = command.getOptionValue(option.attributeName());
     const values = Array.isArray(value) ? value : [value];
+
     const flag = values.find(
       (entry): entry is string =>
         typeof entry === "string" && entry.startsWith("--")
     );
+
     if (flag !== undefined) {
       handleError(
         new Error(`${option.long ?? option.flags} needs a value; got ${flag}`),
@@ -311,6 +333,7 @@ export function commanderErrorRouter(
     if (COMMANDER_SUCCESS_CODES.has(err.code)) {
       process.exit(err.exitCode);
     }
+
     refine?.(err);
     handleError(
       new Error(err.message.replace(/^error: /, "")),

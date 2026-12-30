@@ -14,6 +14,7 @@ function invocation(positionals: string[]): string | undefined {
 describe("task table", () => {
   it("gives every Task verb a row", async () => {
     const { TASK_IDS } = await import("@howells/motif-sdk");
+
     for (const task of TASK_IDS) {
       expect(
         COMMAND_TASKS.map((row) => row.command),
@@ -24,6 +25,7 @@ describe("task table", () => {
 
   it("never shadows a word the CLI already routes as a command", () => {
     const routed = new Set(COMMAND_TASKS.map((row) => row.usage.split(" ")[1]));
+
     for (const word of Object.keys(TASK_INDEX)) {
       expect(routed.has(word), word).toBe(false);
     }

@@ -14,14 +14,17 @@ export function costFromProviderMetadata(
   if (!isRecord(providerMetadata)) {
     return undefined;
   }
+
   for (const value of Object.values(providerMetadata)) {
     if (isRecord(value)) {
       const amount = reportedUsd(value.usage) ?? reportedUsd(value);
+
       if (amount !== undefined) {
         return amount;
       }
     }
   }
+
   return undefined;
 }
 
@@ -52,18 +55,23 @@ export function costForImages(
   headers?: Record<string, string>
 ): ImageCost {
   const reported = costFromProviderMetadata(providerMetadata);
+
   if (reported !== undefined) {
     return { source: "provider-metadata", usd: reported };
   }
+
   if (provider === "fal") {
     const units = billableUnitsOf(
       new Headers(headers).get("x-fal-billable-units")
     );
+
     const compute = Object.values(COMPUTE).find(
       (item) => item.endpoint === modelId
     );
+
     if (compute !== undefined) {
       const { usd, rate, billableUnits } = computeCost(compute.price, units);
+
       return {
         source: usd === null ? "unknown" : "billable-units",
         rate,
@@ -71,11 +79,14 @@ export function costForImages(
         usd,
       };
     }
+
     if (units !== undefined && billsInDollars(modelId)) {
       return { source: "billable-units", usd: units };
     }
   }
+
   const perImage = providerPricePerImageUsd(provider, modelId);
+
   return perImage === undefined
     ? { source: "unknown", usd: null }
     : { source: "table", usd: perImage * Math.max(imageCount, 1) };
@@ -83,6 +94,7 @@ export function costForImages(
 
 export function imageCostTotals(costs: readonly ImageCost[]): ImageCostTotals {
   const sums = { measured: 0, projected: 0, unknown: 0 };
+
   for (const cost of costs) {
     if (cost.totals !== undefined) {
       sums.measured += cost.totals.measured;
@@ -96,6 +108,7 @@ export function imageCostTotals(costs: readonly ImageCost[]): ImageCostTotals {
       sums.measured += cost.usd;
     }
   }
+
   return sums;
 }
 
@@ -114,17 +127,23 @@ export function costForCalls(
       call.response.headers
     )
   );
+
   const first = costs[0];
+
   if (first === undefined) {
     return { source: "unknown", usd: null };
   }
+
   if (costs.length === 1) {
     return first;
   }
+
   const totals = imageCostTotals(costs);
+
   const source = (["unknown", "table", "billable-units"] as const).find(
     (kind) => costs.some((cost) => cost.source === kind)
   );
+
   return {
     source: source ?? "provider-metadata",
     totals,

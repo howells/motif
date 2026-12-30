@@ -26,17 +26,23 @@ describe("Claude Code guide", () => {
     "plans $file without a key or a paid call",
     ({ cost, costBasis, file }) => {
       const output = `public/${file}`;
+
       const command = guide
         .split("\n")
         .find(
           (line) => line.startsWith("motif ") && line.includes(`-o ${output} `)
         );
+
       if (command === undefined) {
         throw new Error(`Missing example for ${output}`);
       }
+
       const args = tokenise(command).slice(1);
+
       expect(args).toContain("--dry-run");
+
       const root = realpathSync(mkdtempSync(join(tmpdir(), "motif-agents-")));
+
       try {
         const home = join(root, "home");
         mkdirSync(home);
@@ -46,6 +52,7 @@ describe("Claude Code guide", () => {
           join(root, "label.jpg")
         );
         const result = motif(args, root, home);
+
         expect(result.code, result.err).toBe(0);
         expect(JSON.parse(result.out)).toMatchObject({
           cost,

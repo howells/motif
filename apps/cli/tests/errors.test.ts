@@ -13,9 +13,11 @@ interface ParsedError {
 
 function parseError(json: string): ParsedError {
   const value: unknown = JSON.parse(json);
+
   if (typeof value !== "object" || value === null) {
     throw new Error("expected a JSON object");
   }
+
   return value;
 }
 
@@ -26,6 +28,7 @@ describe("handleError instance (fal request URN)", () => {
     writtenData = "";
     vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
       writtenData += typeof chunk === "string" ? chunk : chunk.toString();
+
       return true;
     });
     // handleError exits after emitting — intercept so the test can continue.
@@ -48,6 +51,7 @@ describe("handleError instance (fal request URN)", () => {
     }).toThrow("process.exit");
 
     const parsed = parseError(writtenData.trim());
+
     expect(parsed.instance).toBe("urn:fal:request:req_fal_abc123");
   });
 
@@ -57,6 +61,7 @@ describe("handleError instance (fal request URN)", () => {
     }).toThrow("process.exit");
 
     const parsed = parseError(writtenData.trim());
+
     expect(parsed).not.toHaveProperty("instance");
   });
 
@@ -70,6 +75,7 @@ describe("handleError instance (fal request URN)", () => {
     }).toThrow("process.exit");
 
     const parsed = parseError(writtenData.trim());
+
     expect(parsed).not.toHaveProperty("instance");
   });
 });
@@ -83,6 +89,7 @@ describe("handleError for a locked fal account", () => {
     exitCode = undefined;
     vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
       writtenData += typeof chunk === "string" ? chunk : chunk.toString();
+
       return true;
     });
     vi.spyOn(process, "exit").mockImplementation((code): never => {
@@ -104,6 +111,7 @@ describe("handleError for a locked fal account", () => {
       "SEGMENT_FAILED",
     ]) {
       writtenData = "";
+
       expect(() => {
         handleError(
           new MotifError(
@@ -117,6 +125,7 @@ describe("handleError for a locked fal account", () => {
       }).toThrow("process.exit");
 
       const parsed = parseError(writtenData.trim());
+
       expect(parsed).toMatchObject({
         code: "ACCOUNT_LOCKED",
         is_retriable: false,

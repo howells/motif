@@ -49,6 +49,7 @@ function modelTask(name: string): TaskId | undefined {
   if (name === "series") {
     return "generate";
   }
+
   return isTaskId(name) ? name : undefined;
 }
 
@@ -66,6 +67,7 @@ function argumentSchema(argument: Argument): Schema {
     argument.description === ""
       ? `CLI argument <${argument.name()}>`
       : argument.description;
+
   return argument.variadic
     ? { description, items: { type: "string" }, type: "array" }
     : { description, type: "string" };
@@ -84,14 +86,17 @@ function inputProperties(
   const { skip: skipOptions, synthesized, verb } = extra;
   const task = modelTask(name);
   const commandNotes = COMMAND_NOTES[name] ?? {};
+
   const notes: Record<string, Schema> = {
     ...COMMON_NOTES,
     ...(verb ? VERB_NOTES : {}),
     ...(task === undefined ? {} : { model: modelNote(task) }),
     ...commandNotes,
   };
+
   const keys = propertyKeys(name);
   const found = new Map<string, Schema>();
+
   const add = (key: string, fallback: Schema) => {
     if (!found.has(key)) {
       found.set(key, notes[key] ?? fallback);
@@ -101,6 +106,7 @@ function inputProperties(
   for (const source of inputs) {
     for (const option of source.options) {
       const attribute = option.attributeName();
+
       if (
         option.negate ||
         GLOBAL_INPUTS.has(attribute) ||
@@ -108,21 +114,26 @@ function inputProperties(
       ) {
         continue;
       }
+
       add(keys[attribute] ?? attribute, optionSchema(option));
     }
+
     // A verb's positionals are its source and prompt, described apart.
     for (const argument of verb ? [] : source.arguments) {
       add(keys[argument.name()] ?? argument.name(), argumentSchema(argument));
     }
   }
 
+  const synthesizedKeys = new Set(synthesized);
+
   for (const key of Object.keys(commandNotes)) {
-    if (!found.has(key) && !synthesized.includes(key)) {
+    if (!found.has(key) && !synthesizedKeys.has(key)) {
       throw new Error(
         `The --describe notes for ${name} describe "${key}", which ${name} does not take`
       );
     }
   }
+
   return Object.fromEntries(found);
 }
 
@@ -137,9 +148,12 @@ function sortedProperties(
 /** What a Task verb takes beyond its flags: a source, a prompt, one mode. */
 function verbInputs(definition: VerbDefinition): Record<string, Schema> {
   const task = TASKS[definition.task];
+
   const modes: readonly { id: string; summary: string }[] =
     "modes" in task ? task.modes : [];
+
   const promptFrom = promptSource(definition);
+
   return {
     imagePath: {
       description:
@@ -196,9 +210,12 @@ export function flagInput(
   owner: Command,
   attributes: readonly string[]
 ): Schema {
+  const wanted = new Set(attributes);
+
   const options = owner.options.filter((option) =>
-    attributes.includes(option.attributeName())
+    wanted.has(option.attributeName())
   );
+
   return {
     properties: sortedProperties(
       inputProperties(name, [{ arguments: [], options }], {
@@ -219,22 +236,27 @@ export function commandSchema(command: Command): CommandSchema {
   const name = command.name();
   const verb = verbOf(command);
   const prose: Schema = COMMAND_PROSE[name] ?? {};
+
   const modeFlags = new Set(
     (verb?.modes ?? []).map((flag) => `--${flag.mode}`)
   );
+
   const skipped = new Set(
-    command.options
-      .filter(
-        (option) => option.long !== undefined && modeFlags.has(option.long)
-      )
-      .map((option) => option.attributeName())
+    command.options.flatMap((option) =>
+      option.long !== undefined && modeFlags.has(option.long)
+        ? [option.attributeName()]
+        : []
+    )
   );
+
   if (name === "generate") {
     for (const flag of ANSWER_FLAGS) {
       skipped.add(flag);
     }
   }
+
   const synthesized = verb === undefined ? [] : Object.keys(verbInputs(verb));
+
   const properties = {
     ...(verb === undefined ? {} : verbInputs(verb)),
     ...inputProperties(name, inputsOf(command), {
@@ -243,13 +265,16 @@ export function commandSchema(command: Command): CommandSchema {
       verb: verb !== undefined,
     }),
   };
+
   const { description, output, required, ...rest } = prose;
   const writesFiles = verb?.writesFiles?.() ?? true;
+
   const input = {
     properties: sortedProperties(properties),
     ...(required !== undefined && { required }),
     type: "object",
   };
+
   const schema: Schema = {
     cli: cliFacts(command),
     command: name,
@@ -266,12 +291,14 @@ export function commandSchema(command: Command): CommandSchema {
           const row = COMMAND_TASKS.find(
             (candidate) => candidate.command === `${name} ${sub.name()}`
           );
+
           return row === undefined ? [] : [[sub.name(), taskRouting(row)]];
         })
       ),
     }),
     supports_dry_run: hasOption(command, "dryRun"),
   };
+
   return {
     command: name,
     description: schema.description,
@@ -291,16 +318,22 @@ export function globalFlags(
   commands: readonly Command[]
 ): Record<string, string> {
   const [first, ...others] = commands;
+
   if (first === undefined) {
     return {};
   }
-  return Object.fromEntries(
-    first.options
-      .filter((option) =>
-        others.every((command) =>
-          command.options.some((other) => other.long === option.long)
-        )
-      )
-      .map((option) => [option.flags, option.description])
-  );
+
+  const flags: [string, string][] = [];
+
+  for (const option of first.options) {
+    const inEveryCommand = others.every((command) =>
+      command.options.some((other) => other.long === option.long)
+    );
+
+    if (inEveryCommand) {
+      flags.push([option.flags, option.description]);
+    }
+  }
+
+  return Object.fromEntries(flags);
 }

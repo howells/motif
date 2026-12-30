@@ -55,13 +55,21 @@ export type {
   MotifImageFile,
   MotifImageResult,
 } from "./types";
+
 export { OPENROUTER_API_KEY_ENV } from "./openrouter";
+
 export { OPENAI_API_KEY_ENV } from "./openai";
+
 export { REPLICATE_API_KEY_ENV } from "./replicate";
+
 export { FAL_API_KEY_ENV } from "./fal";
+
 export { PROVIDERS, getProviderAdapter } from "./provider";
+
 export type { ImageProviderAdapter } from "./provider";
+
 export { providerPricePerImageUsd } from "./cost";
+
 export { costForImages, costFromProviderMetadata } from "./cost";
 
 const DEFAULT_PROVIDER: ImageProviderId = "openrouter";
@@ -91,15 +99,19 @@ export function createMotifImage(
       case "openrouter": {
         return config.openrouter?.apiKey;
       }
+
       case "openai": {
         return config.openai?.apiKey;
       }
+
       case "replicate": {
         return config.replicate?.apiToken;
       }
+
       case "fal": {
         return config.fal?.apiKey;
       }
+
       default: {
         return undefined;
       }
@@ -110,14 +122,17 @@ export function createMotifImage(
     opts: GenerateImageOptions
   ): Promise<Result<MotifImageResult, MotifError>> {
     const provider = resolveProvider(opts.provider);
+
     try {
       const modelId = opts.model;
+
       const model = resolveModelFn(
         provider,
         modelId,
         apiKeyFor(provider),
         config.fetch
       );
+
       const result = await generateImageFn({
         model,
         prompt: opts.prompt,
@@ -136,6 +151,7 @@ export function createMotifImage(
           ? {}
           : { providerOptions: toProviderOptions(opts.providerOptions) }),
       });
+
       return ok(toMotifImageResult(result, provider, modelId));
     } catch (error) {
       return err(toMotifError(error));
@@ -148,7 +164,9 @@ export function createMotifImage(
     if (opts.images.length === 0) {
       return err(new MotifError("edit requires at least one input image", 0));
     }
+
     const provider = resolveProvider(opts.provider);
+
     // A list endpoint gets every image, unless the caller chose otherwise.
     const providerOptions =
       provider === "fal" &&
@@ -159,14 +177,17 @@ export function createMotifImage(
             fal: { ...opts.providerOptions?.fal, useMultipleImages: true },
           }
         : opts.providerOptions;
+
     try {
       const modelId = opts.model;
+
       const model = resolveModelFn(
         provider,
         modelId,
         apiKeyFor(provider),
         config.fetch
       );
+
       const result = await generateImageFn({
         model,
         prompt: {
@@ -185,6 +206,7 @@ export function createMotifImage(
           ? {}
           : { providerOptions: toProviderOptions(providerOptions) }),
       });
+
       return ok(toMotifImageResult(result, provider, modelId));
     } catch (error) {
       return err(toMotifError(error));
@@ -219,13 +241,16 @@ async function runCandidate(
   ) => Promise<Result<MotifImageResult, MotifError>>
 ): Promise<Result<MotifImageResult, MotifError>> {
   const candidateSeed = opts.seed === undefined ? undefined : opts.seed + index;
+
   const overrides = {
     n: 1,
     ...(candidateSeed === undefined ? {} : { seed: candidateSeed }),
   };
+
   if ("images" in opts) {
     return await edit({ ...opts, ...overrides });
   }
+
   return await generate({ ...opts, ...overrides });
 }
 
@@ -235,14 +260,18 @@ async function selectWinner(
   candidates: readonly MotifImageResult[]
 ): Promise<Result<{ chosenIndex: number; reason?: string }, MotifError>> {
   const { judge } = opts;
+
   if (judge === undefined) {
     return ok({ chosenIndex: 0 });
   }
+
   const context =
     "images" in opts
       ? { instruction: opts.instruction }
       : { prompt: opts.prompt };
+
   const decision = await judge(candidates, context);
+
   if (
     !Number.isInteger(decision.index) ||
     decision.index < 0 ||
@@ -255,6 +284,7 @@ async function selectWinner(
       )
     );
   }
+
   return ok({
     chosenIndex: decision.index,
     ...(decision.reason === undefined ? {} : { reason: decision.reason }),
@@ -277,6 +307,7 @@ async function runBestOfN(
 ): Promise<Result<BestOfNResult, MotifError>> {
   try {
     const { n } = opts;
+
     if (!Number.isInteger(n) || n < 1) {
       return err(
         new MotifError(`bestOfN requires an integer n >= 1 (got ${n})`, 0)
@@ -293,6 +324,7 @@ async function runBestOfN(
     // surface it if every candidate failed.
     const candidates: MotifImageResult[] = [];
     let firstError: MotifError | undefined;
+
     for (const result of results) {
       if (result.isOk()) {
         candidates.push(result.value);
@@ -308,12 +340,15 @@ async function runBestOfN(
     }
 
     const winner = await selectWinner(opts, candidates);
+
     if (winner.isErr()) {
       return err(winner.error);
     }
+
     const { chosenIndex, reason } = winner.value;
 
     const best = candidates[chosenIndex];
+
     if (best === undefined) {
       // Unreachable: chosenIndex is validated in range (or 0 with ≥1 candidate).
       // Guarded for exactness — no non-null assertion.
@@ -358,11 +393,13 @@ function toMotifImageResult(
     base64: file.base64,
     mediaType: file.mediaType,
   }));
+
   const cost = costForCalls(provider, model, result.calls);
   const requestId = extractRequestId(result);
   // Degraded-success warnings from the provider (a setting was ignored or
   // adjusted). Omit the field entirely when there are none.
   const warnings = result.warnings.map(renderWarning);
+
   return {
     images,
     cost,
@@ -380,13 +417,16 @@ function renderWarning(warning: Warning): string {
       warning.type === "unsupported"
         ? "unsupported feature"
         : "compatibility mode for feature";
+
     return warning.details === undefined
       ? `${label} "${warning.feature}"`
       : `${label} "${warning.feature}": ${warning.details}`;
   }
+
   if (warning.type === "deprecated") {
     return `deprecated setting "${warning.setting}": ${warning.message}`;
   }
+
   // Remaining variant: `{ type: "other", message }`.
   return warning.message;
 }
@@ -395,22 +435,27 @@ function renderWarning(warning: Warning): string {
 function extractRequestId(result: GenerateImageResult): string | undefined {
   for (const call of result.calls) {
     const fromMetadata = requestIdFromMetadata(call.providerMetadata);
+
     if (fromMetadata !== undefined) {
       return fromMetadata;
     }
   }
+
   for (const { response } of result.calls) {
     const { headers } = response;
+
     if (headers) {
       const id =
         headers["x-request-id"] ??
         headers["x-goog-request-id"] ??
         headers["x-fal-request-id"];
+
       if (typeof id === "string" && id !== "") {
         return id;
       }
     }
   }
+
   return undefined;
 }
 
@@ -418,14 +463,17 @@ function requestIdFromMetadata(providerMetadata: unknown): string | undefined {
   if (!isRecord(providerMetadata)) {
     return undefined;
   }
+
   for (const value of Object.values(providerMetadata)) {
     if (isRecord(value)) {
       const id = value.requestId ?? value.request_id;
+
       if (typeof id === "string" && id !== "") {
         return id;
       }
     }
   }
+
   return undefined;
 }
 
@@ -440,13 +488,17 @@ function toProviderOptions(
   input: Record<string, Record<string, unknown>>
 ): Record<string, Record<string, JSONValue>> {
   const out: Record<string, Record<string, JSONValue>> = {};
+
   for (const [namespace, options] of Object.entries(input)) {
     const inner: Record<string, JSONValue> = {};
+
     for (const [key, value] of Object.entries(options)) {
       inner[key] = toJsonValue(value, `providerOptions.${namespace}.${key}`);
     }
+
     out[namespace] = inner;
   }
+
   return out;
 }
 
@@ -454,6 +506,7 @@ function toJsonValue(value: unknown, path: string): JSONValue {
   if (value === null) {
     return null;
   }
+
   if (
     typeof value === "string" ||
     typeof value === "number" ||
@@ -461,20 +514,27 @@ function toJsonValue(value: unknown, path: string): JSONValue {
   ) {
     return value;
   }
+
   if (typeof value === "object") {
     if (Array.isArray(value)) {
       const arr: JSONValue[] = [];
+
       for (const [index, item] of value.entries()) {
         arr.push(toJsonValue(item, `${path}[${index}]`));
       }
+
       return arr;
     }
+
     const obj: Record<string, JSONValue> = {};
+
     for (const [key, entry] of Object.entries(value)) {
       obj[key] = toJsonValue(entry, `${path}.${key}`);
     }
+
     return obj;
   }
+
   // undefined, function, bigint, symbol → not JSON-representable.
   throw new MotifError(
     `providerOptions value at ${path} is not JSON-representable (type: ${typeof value})`,
@@ -491,11 +551,14 @@ function toMotifError(error: unknown): MotifError {
   if (error instanceof MotifError) {
     return error;
   }
+
   const message = error instanceof Error ? error.message : String(error);
+
   const code =
     error instanceof Error && "code" in error && typeof error.code === "string"
       ? error.code
       : undefined;
+
   // AI SDK APICallError carries the HTTP status on `statusCode` (not in the
   // message text). Lift it onto MotifError.status so callers branch on
   // `error.status === 429` instead of string-matching the message.
@@ -505,14 +568,17 @@ function toMotifError(error: unknown): MotifError {
     typeof error.statusCode === "number"
       ? error.statusCode
       : 0;
+
   const body =
     error instanceof Error &&
     "responseBody" in error &&
     typeof error.responseBody === "string"
       ? error.responseBody
       : message;
+
   if (isFalAccountLocked(status, body)) {
     return falHttpError(status, body);
   }
+
   return new MotifError(message, status, code);
 }

@@ -73,6 +73,7 @@ export function falHttpError(
       requestId
     );
   }
+
   return new MotifError(
     `Request failed: ${status} ${body}`,
     status,
@@ -92,11 +93,14 @@ export function toMotifError(error: unknown): MotifError {
   if (error instanceof MotifError) {
     return error;
   }
+
   const message = error instanceof Error ? error.message : String(error);
+
   const code =
     error instanceof Error && "code" in error && typeof error.code === "string"
       ? error.code
       : undefined;
+
   return new MotifError(message, 0, code);
 }
 
@@ -112,5 +116,6 @@ export function refusedOption(error: MotifError): string | undefined {
       : error.code === "NO_MODEL_AVAILABLE"
         ? error.details?.blockedBy
         : undefined;
+
   return typeof key === "string" ? key : undefined;
 }

@@ -7,8 +7,8 @@ import { FAL_PRESET_SIZES } from "./aspects";
 import type { TaskInput } from "./task-client";
 import { isCustomSize, sourceSizeOf } from "./task-plan-shared";
 import type { OutputDimensions, SourceFacts } from "./tool-cost";
-import { FAL_TOOL_PARAMETERS } from "./tool-parameters.generated";
-import type { FalToolParameter } from "./tool-parameters.generated";
+import { FAL_TOOL_PARAMETERS } from "./tool-parameters";
+import type { FalToolParameter } from "./tool-parameters";
 import type { FalToolConfig } from "./tool-types";
 import { FAL_TOOLS } from "./tools";
 import type { FalToolId } from "./tools";
@@ -35,20 +35,27 @@ function outputScale(
   body: Readonly<Record<string, unknown>>
 ): number | undefined {
   const { fixedScale }: FalToolConfig = FAL_TOOLS[model];
+
   if (fixedScale !== undefined) {
     return fixedScale;
   }
+
   const mode = valueOrFallback(parameters, body, "upscale_mode");
+
   if (mode !== undefined && mode !== "factor") {
     return undefined;
   }
+
   if (!parameters.some((parameter) => parameter.key === "upscale_factor")) {
     const sizedByTarget = parameters.some(
       (parameter) => parameter.key === "target_resolution"
     );
+
     return sizedByTarget ? undefined : 1;
   }
+
   const factor = Number(valueOrFallback(parameters, body, "upscale_factor"));
+
   // Patina Extract takes 0 for no upscale.
   return Number.isFinite(factor) && factor >= 1 ? factor : 1;
 }
@@ -61,10 +68,13 @@ function outputCount(
 ): number {
   const images = typeof body.num_images === "number" ? body.num_images : 1;
   const { price }: FalToolConfig = FAL_TOOLS[model];
+
   if (price.kind !== "maps") {
     return images;
   }
+
   const maps = valueOrFallback(parameters, body, "maps");
+
   return images * (Array.isArray(maps) ? maps.length : 1);
 }
 
@@ -82,17 +92,21 @@ export function projectedOutputs(
   const parameters = FAL_TOOL_PARAMETERS[model] ?? [];
   const scale = outputScale(model, parameters, body);
   const size = outputSize(parameters, input, body.image_size);
+
   if (scale === undefined || size === undefined) {
     return [];
   }
+
   const margin = (key: string): number =>
     typeof body[key] === "number" ? body[key] : 0;
+
   const output = {
     height:
       (size.height + margin("expand_top") + margin("expand_bottom")) * scale,
     width:
       (size.width + margin("expand_left") + margin("expand_right")) * scale,
   };
+
   return Array.from(
     { length: outputCount(model, parameters, body) },
     () => output
@@ -107,27 +121,33 @@ function outputSize(
   if (typeof imageSize === "string") {
     return FAL_PRESET_SIZES[imageSize];
   }
+
   if (isCustomSize(imageSize)) {
     return imageSize;
   }
+
   if (imageSize === undefined) {
     const fallback = parameters.find(
       (parameter) => parameter.key === "image_size"
     )?.fallback;
+
     // A tool whose image_size falls back to a preset returns the preset's size.
     if (fallback === undefined) {
       return sourceSizeOf(input);
     }
+
     return typeof fallback === "string"
       ? FAL_PRESET_SIZES[fallback]
       : undefined;
   }
+
   return undefined;
 }
 
 /** What the plan knows of the source, for prices that read it. */
 export function sourceFacts(input: TaskInput): SourceFacts {
   const image = sourceSizeOf(input);
+
   return {
     ...(image !== undefined && { image }),
     ...(input.sourceVideo !== undefined && { video: input.sourceVideo }),

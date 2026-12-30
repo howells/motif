@@ -8,8 +8,10 @@ function getPackageVersion(): string {
 
     if (parsed !== null && typeof parsed === "object" && "version" in parsed) {
       const { version } = parsed;
+
       return typeof version === "string" ? version : "unknown";
     }
+
     return "unknown";
   } catch {
     return "unknown";

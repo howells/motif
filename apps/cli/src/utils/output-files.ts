@@ -98,11 +98,13 @@ export function derivedOutputPath(
   extension: string
 ): string {
   const stem = sourcePath.replace(SOURCE_EXT_REGEX, "");
+
   try {
     return validateOutputPath(`${stem}${suffix}${extension}`);
   } catch {
     const name =
       sourcePath.split("/").at(-1)?.replace(SOURCE_EXT_REGEX, "") ?? "motif";
+
     return validateOutputPath(`${name || "motif"}${suffix}${extension}`);
   }
 }
@@ -110,6 +112,7 @@ export function derivedOutputPath(
 /** Write one returned file to `target`; the path actually written. */
 async function writeOutput(url: string, target: string): Promise<string> {
   const inline = decodeDataUrl(url);
+
   return inline === null
     ? await downloadImage(url, target)
     : await saveBytes(inline.buffer, inline.contentType, target);
@@ -117,6 +120,7 @@ async function writeOutput(url: string, target: string): Promise<string> {
 
 async function describeFile(key: string, path: string): Promise<WrittenFile> {
   const dimensions = await getImageDimensions(path);
+
   return {
     key,
     path: resolve(path),
@@ -136,9 +140,11 @@ async function describeFile(key: string, path: string): Promise<WrittenFile> {
 function stemFor(file: TaskFile, sameKey: readonly TaskFile[]): string {
   const position = sameKey.indexOf(file);
   const labels = sameKey.map((other) => other.label);
+
   const label = labels.every((name) => name !== undefined)
     ? labels[position]
     : undefined;
+
   return label ?? (position === 0 ? file.key : `${file.key}-${position + 1}`);
 }
 
@@ -162,9 +168,12 @@ async function writeAll(
         )
     )
   );
+
   const outcome: SaveOutcome = { failed: [], written: [] };
+
   for (const [index, result] of settled.entries()) {
     const write = writes[index];
+
     if (result.status === "fulfilled") {
       outcome.written.push(result.value);
     } else if (write !== undefined) {
@@ -179,6 +188,7 @@ async function writeAll(
       });
     }
   }
+
   return outcome;
 }
 
@@ -192,6 +202,7 @@ export async function saveFiles(
 ): Promise<SaveOutcome> {
   if ("directory" in target) {
     await mkdir(target.directory, { recursive: true });
+
     return await writeAll(
       files.map((file) => ({
         file,
@@ -205,9 +216,11 @@ export async function saveFiles(
       }))
     );
   }
+
   return await writeAll(
     [...files.entries()].flatMap(([index, file]) => {
       const path = target.paths[index];
+
       return path === undefined ? [] : [{ file, path }];
     })
   );

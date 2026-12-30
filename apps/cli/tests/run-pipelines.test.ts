@@ -26,6 +26,7 @@ const SAVED_LINE = /✓ Saved: (\S+) \(1x1, 70B\)/;
 describe("generate", () => {
   it("saves, records and reports each image, naming -n results -1, -2", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["a cat", "-o", "cat.png", "-n", "2", "--format", "json"],
@@ -33,9 +34,13 @@ describe("generate", () => {
     );
 
     expect(run.code).toBe(0);
+
     const payload = json(run.stdout);
+
     expect(payload).toMatchObject({ command: "generate", numImages: 2 });
+
     const images = objects(payload.images);
+
     expect(images.map((image) => image.path)).toStrictEqual([
       join(dir, "cat-1.png"),
       join(dir, "cat-2.png"),
@@ -49,6 +54,7 @@ describe("generate", () => {
     expect(existsSync(join(dir, "cat-2.png"))).toBe(true);
 
     const recorded = history(dir);
+
     expect(recorded).toHaveLength(2);
     expect(recorded[0]).toMatchObject({
       aspect: "1:1",
@@ -60,6 +66,7 @@ describe("generate", () => {
 
   it("names every file that came back, even when more came back than were asked for", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["a cat", "-o", "cat.png", "--format", "json"],
@@ -67,7 +74,9 @@ describe("generate", () => {
     );
 
     expect(run.code).toBe(0);
+
     const images = objects(json(run.stdout).images);
+
     expect(images.map((image) => image.path)).toStrictEqual([
       join(dir, "cat-1.png"),
       join(dir, "cat-2.png"),
@@ -83,6 +92,7 @@ describe("generate", () => {
   it("refuses --param num_images, which -n owns, before anything is sent", async () => {
     const dir = project();
     const log = join(dir, "fal.log");
+
     const run = await motif(
       dir,
       [
@@ -101,7 +111,9 @@ describe("generate", () => {
     );
 
     expect(run.code).toBe(2);
+
     const error = json(run.stderr);
+
     expect(error).toMatchObject({ code: "INVALID_OPTION" });
     expect(String(error.message)).toContain("-n");
     expect(existsSync(log)).toBe(false);
@@ -109,18 +121,22 @@ describe("generate", () => {
 
   it("prints a saved line and the session total in human output", async () => {
     const dir = project();
+
     const run = await motif(dir, ["a cat", "--format", "human"], {
       images: [REMOTE_PNG],
     });
 
     expect(run.code).toBe(0);
+
     const [, saved] = SAVED_LINE.exec(run.stdout) ?? [];
+
     expect(basename(saved ?? "")).toMatch(/^motif-\d{14}\.png$/);
     expect(run.stdout).toMatch(/Session: .* \| Today: /);
   });
 
   it("writes inline data outputs as the PNG they carry", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["a cat", "-o", "cat.png", "--format", "json"],
@@ -133,6 +149,7 @@ describe("generate", () => {
 
   it("records the first reference as editedFrom, with look and mood", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       [
@@ -165,6 +182,7 @@ describe("a submission that fal does not confirm", () => {
   it("is posted once, reports SUBMISSION_UNCERTAIN and says it may be billed", async () => {
     const dir = project();
     const log = join(dir, "fal.log");
+
     const run = await motif(
       dir,
       ["a cat", "-o", "cat.png", "--format", "json"],
@@ -173,15 +191,19 @@ describe("a submission that fal does not confirm", () => {
     );
 
     expect(run.code).toBe(5);
+
     const error = json(run.stderr);
+
     expect(error).toMatchObject({
       code: "SUBMISSION_UNCERTAIN",
       is_retriable: false,
     });
     expect(String(error.message)).toContain("may bill");
+
     const posts = readFileSync(log, "utf-8")
       .split("\n")
       .filter((line) => line.includes('"method":"POST"'));
+
     expect(posts).toHaveLength(1);
     expect(existsSync(join(dir, "cat.png"))).toBe(false);
   });
@@ -190,6 +212,7 @@ describe("a submission that fal does not confirm", () => {
 describe("vary", () => {
   it("saves to -o and records the source with its default aspect and resolution", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["vary", "in.png", "-o", "v.png", "--format", "json"],
@@ -221,12 +244,15 @@ describe("vary", () => {
 describe("Task verbs", () => {
   it("writes beside the source, records one history entry and reports the file", async () => {
     const dir = project();
+
     const run = await motif(dir, ["cutout", "in.png", "--format", "json"], {
       image: REMOTE_PNG,
     });
 
     expect(run.code).toBe(0);
+
     const payload = json(run.stdout);
+
     expect(payload).toMatchObject({
       command: "cutout",
       height: 1,
@@ -249,6 +275,7 @@ describe("Task verbs", () => {
 
   it("prints the saved line in human output", async () => {
     const dir = project();
+
     const run = await motif(dir, ["cutout", "in.png", "--format", "human"], {
       image: REMOTE_PNG,
     });
@@ -264,6 +291,7 @@ describe("Task verbs", () => {
       ["a cat", "-a", "16:9", "-o", "cat.png", "--format", "json"],
       { images: [REMOTE_PNG] }
     );
+
     const run = await motif(dir, ["cutout", "--format", "json"], {
       image: REMOTE_PNG,
     });
@@ -278,6 +306,7 @@ describe("Task verbs", () => {
 
   it("fails with NO_PREVIOUS when there is no source and no history", async () => {
     const dir = project();
+
     const run = await motif(dir, ["cutout", "--format", "json"], {
       image: REMOTE_PNG,
     });
@@ -288,6 +317,7 @@ describe("Task verbs", () => {
 
   it("writes an output that arrives as inline data", async () => {
     const dir = project();
+
     const run = await motif(dir, ["cutout", "in.png", "--format", "json"], {
       image: INLINE_PNG,
     });
@@ -301,6 +331,7 @@ describe("series gen", () => {
   it("saves into the series, records history and the series output", async () => {
     const dir = project();
     await motif(dir, ["series", "create", "Wax", "--format", "json"], {});
+
     const run = await motif(
       dir,
       ["series", "gen", "wax", "a candle", "--format", "json"],
@@ -308,7 +339,9 @@ describe("series gen", () => {
     );
 
     expect(run.code).toBe(0);
+
     const payload = json(run.stdout);
+
     expect(payload).toMatchObject({
       aspect: "1:1",
       command: "series-generate",
@@ -316,19 +349,24 @@ describe("series gen", () => {
       resolution: "2K",
       series: "wax",
     });
+
     const [image] = objects(payload.images);
+
     expect(image).toMatchObject({ height: 1, size: "70B", width: 1 });
     expect(String(image?.path)).toMatch(/001-a-candle\.png$/);
     expect(history(dir)).toHaveLength(1);
+
     const stored = json(
       readFileSync(join(dir, ".motif/series/wax/series.json"), "utf-8")
     );
+
     expect(stored.outputs).toHaveLength(1);
   });
 
   it("prints a saved line, and no JSON, in human output", async () => {
     const dir = project();
     await motif(dir, ["series", "create", "Wax", "--format", "json"], {});
+
     const run = await motif(
       dir,
       ["series", "gen", "wax", "a candle", "--format", "human"],
@@ -343,6 +381,7 @@ describe("series gen", () => {
   it("sends an explicit --resolution 1K", async () => {
     const dir = project();
     await motif(dir, ["series", "create", "Wax", "--format", "json"], {});
+
     const sent = await requestsFor(dir, [
       "series",
       "gen",
@@ -361,6 +400,7 @@ describe("series gen", () => {
 describe("series run", () => {
   it("saves one file per scene and reports them", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["series", "run", "Towers", "-c", "2", "--format", "json"],
@@ -368,7 +408,9 @@ describe("series run", () => {
     );
 
     expect(run.code).toBe(0);
+
     const payload = json(run.stdout);
+
     expect(payload).toMatchObject({
       aspect: "1:1",
       command: "series-run",
@@ -379,7 +421,9 @@ describe("series run", () => {
       resolution: "2K",
       series: "towers",
     });
+
     const images = objects(payload.images);
+
     expect(images).toHaveLength(2);
     expect(images[0]).toMatchObject({ height: 1, size: "70B", width: 1 });
     expect(history(dir)).toHaveLength(2);
@@ -387,6 +431,7 @@ describe("series run", () => {
 
   it("sends an explicit --resolution 1K", async () => {
     const dir = project();
+
     const sent = await requestsFor(dir, [
       "series",
       "run",
@@ -407,7 +452,9 @@ describe("series run", () => {
 async function requestsFor(dir: string, args: string[]) {
   const log = join(dir, "fal.log");
   const child = await motifWithLog(dir, args, log);
+
   expect(child.code).toBe(0);
+
   return readFileSync(log, "utf-8")
     .split("\n")
     .filter(Boolean)
@@ -418,6 +465,7 @@ async function requestsFor(dir: string, args: string[]) {
 
 async function motifWithLog(dir: string, args: string[], log: string) {
   process.env.FAKE_FAL_LOG = log;
+
   try {
     return await motif(dir, [...args, "--format", "json"], {
       images: [REMOTE_PNG],
@@ -454,6 +502,7 @@ describe("opening results", () => {
       const dir = project();
       rmSync(OPENED_LOG, { force: true });
       const quiet = await motif(dir, [...args, "--format", "json"], result);
+
       expect(quiet.code).toBe(0);
       expect(opened()).toStrictEqual([]);
 
@@ -462,6 +511,7 @@ describe("opening results", () => {
         [...args, "--open", "--format", "json"],
         result
       );
+
       expect(loud.code).toBe(0);
       expect(opened()).toHaveLength(1);
       expect(opened()[0]).toContain(dir);
@@ -475,8 +525,11 @@ describe("opening results", () => {
     rmSync(OPENED_LOG, { force: true });
 
     await motif(dir, args, { images: [REMOTE_PNG] });
+
     expect(opened()).toStrictEqual([]);
+
     await motif(dir, [...args, "--open"], { images: [REMOTE_PNG] });
+
     expect(opened()).toHaveLength(1);
   });
 
@@ -486,13 +539,17 @@ describe("opening results", () => {
     rmSync(OPENED_LOG, { force: true });
 
     await motif(dir, args, {});
+
     expect(opened()).toStrictEqual([]);
+
     await motif(dir, [...args, "--open"], {});
+
     expect(opened()).toHaveLength(1);
   });
 
   it("refuses --no-open as an unknown option", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       ["a cat", "--no-open", "--dry-run", "--format", "json"],

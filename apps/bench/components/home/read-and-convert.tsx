@@ -13,10 +13,13 @@ import { READ_AND_CONVERT } from "@/lib/site/home/read-and-convert";
  * a reply, then the entry's own words. */
 function Ask() {
   const ask = entryWithId(READ_AND_CONVERT, "ask");
+
   if (ask.exchange === undefined) {
     throw new Error('Read and convert entry "ask" has no exchange');
   }
+
   const { answer, question } = ask.exchange;
+
   return (
     <article id={ask.id}>
       <Grid className="items-start gap-y-6">
@@ -47,6 +50,7 @@ function Ask() {
 
 function Segment() {
   const segment = entryWithId(READ_AND_CONVERT, "segment");
+
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={segment.id}>
       <Grid>
@@ -72,6 +76,7 @@ const SHEET = "144,0 579,81 435,579 0,498";
  * layers, with the words beside them on desktop and below them on a phone. */
 function Layers() {
   const layers = entryWithId(READ_AND_CONVERT, "layers");
+
   return (
     <article id={layers.id}>
       <Grid className="items-start gap-y-4">
@@ -106,6 +111,7 @@ function Layers() {
 /** Three maps falling in size, their bottoms on one line. */
 function Maps() {
   const maps = entryWithId(READ_AND_CONVERT, "map");
+
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={maps.id}>
       <Grid row>
@@ -140,6 +146,7 @@ function Maps() {
  * first and the three maps follow. */
 function Materials() {
   const materials = entryWithId(READ_AND_CONVERT, "material");
+
   return (
     <article id={materials.id}>
       <Grid row>
@@ -176,6 +183,7 @@ function Materials() {
  * pair is not a row and the captions follow their pictures. */
 function Vectorize() {
   const vectorize = entryWithId(READ_AND_CONVERT, "vectorize");
+
   return (
     <article className="flex flex-col gap-6 lg:gap-12" id={vectorize.id}>
       <WideWords entry={vectorize} />
@@ -205,6 +213,7 @@ function Vectorize() {
  * on a phone. */
 function Mesh() {
   const mesh = entryWithId(READ_AND_CONVERT, "mesh");
+
   return (
     <article id={mesh.id}>
       <Grid row>
@@ -239,6 +248,7 @@ function Mesh() {
  * sit at the left, level with the sheet's foot. */
 function Sheet() {
   const sheet = entryWithId(READ_AND_CONVERT, "sheet");
+
   return (
     <article id={sheet.id}>
       <Grid className="items-end gap-y-4 lg:[&>*]:row-start-1">

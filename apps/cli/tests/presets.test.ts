@@ -15,9 +15,11 @@ afterAll(() => {
 
 function parse(text: string): Record<string, unknown> {
   const value: unknown = JSON.parse(text);
+
   if (typeof value !== "object" || value === null) {
     throw new Error("expected a JSON object");
   }
+
   return Object.fromEntries(Object.entries(value));
 }
 
@@ -32,6 +34,7 @@ describe("format presets come from the SDK table", () => {
         "--format",
         "json",
       ]);
+
       expect(flag.code).toBe(0);
       expect(parse(flag.stdout)).toMatchObject({
         aspect: preset.aspect,
@@ -42,7 +45,9 @@ describe("format presets come from the SDK table", () => {
 
   it("describes preset ratios without promising a fixed output size", async () => {
     const { stdout } = await runMotifIn(home, ["--help"]);
+
     expect(stdout).toContain("Open Graph / social share (16:9)");
+
     for (const preset of Object.values(FORMAT_PRESETS)) {
       if (preset.size !== undefined) {
         expect(stdout).not.toContain(preset.size);
@@ -57,10 +62,13 @@ describe("format presets come from the SDK table", () => {
       "--format",
       "json",
     ]);
+
     const { presets } = parse(result.stdout);
+
     if (typeof presets !== "object" || presets === null) {
       throw new Error("describe has no presets object");
     }
+
     expect(Object.keys(presets)).toStrictEqual(
       Object.keys(FORMAT_PRESETS).toSorted()
     );

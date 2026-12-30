@@ -29,6 +29,7 @@ let series: typeof import("../src/utils/series");
 function makeImage(name: string): string {
   const path = join(home, name);
   writeFileSync(path, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+
   return path;
 }
 
@@ -54,6 +55,7 @@ describe("slugify", () => {
 
   it("caps the slug length at 64 characters", () => {
     const slug = series.slugify("a".repeat(120));
+
     expect(slug).toHaveLength(64);
   });
 });
@@ -70,6 +72,7 @@ describe("createSeries", () => {
     expect(config.outputs).toStrictEqual([]);
 
     const dir = join(series.SERIES_DIR, "my-series");
+
     expect(existsSync(join(dir, "series.json"))).toBe(true);
     expect(existsSync(join(dir, "refs"))).toBe(true);
     expect(existsSync(join(dir, "outputs"))).toBe(true);
@@ -91,13 +94,16 @@ describe("createSeries", () => {
 
   it("copies the initial style reference when fromImage is given", async () => {
     const image = makeImage("cover.png");
+
     const config = await series.createSeries({
       fromImage: image,
       name: "Cover",
     });
 
     expect(config.refs).toHaveLength(1);
+
     const ref = config.refs[0];
+
     expect(ref?.tag).toBe("style");
     expect(ref?.filename).toBe("style-cover.png");
     expect(
@@ -107,6 +113,7 @@ describe("createSeries", () => {
 
   it("throws when the series already exists", async () => {
     await series.createSeries({ name: "Dupe" });
+
     await expect(series.createSeries({ name: "Dupe" })).rejects.toThrow(
       /already exists/
     );
@@ -114,6 +121,7 @@ describe("createSeries", () => {
 
   it("rejects empty or dot slugs without deleting SERIES_DIR", async () => {
     await series.createSeries({ name: "Keep Me" });
+
     await expect(series.deleteSeries(".")).rejects.toThrow("path traversal");
     await expect(series.deleteSeries("")).rejects.toThrow("empty");
     await expect(series.createSeries({ name: "---" })).rejects.toThrow("empty");
@@ -125,6 +133,7 @@ describe("loadSeries / saveSeries", () => {
   it("round-trips a config and refreshes the updated timestamp", async () => {
     const created = await series.createSeries({ name: "Roundtrip" });
     const loaded = await series.loadSeries("roundtrip");
+
     expect(loaded.id).toBe(created.id);
     expect(loaded.name).toBe("Roundtrip");
 
@@ -135,6 +144,7 @@ describe("loadSeries / saveSeries", () => {
     await series.saveSeries({ ...loaded, stylePrompt: "updated" });
 
     const reloaded = await series.loadSeries("roundtrip");
+
     expect(reloaded.stylePrompt).toBe("updated");
     expect(new Date(reloaded.updated).getTime()).toBeGreaterThanOrEqual(
       new Date(before).getTime()
@@ -152,11 +162,13 @@ describe("listSeries / deleteSeries", () => {
     await series.createSeries({ name: "Second" });
 
     const slugs = (await series.listSeries()).map((s) => s.slug);
+
     expect(slugs).toContain("first");
     expect(slugs).toContain("second");
 
     await series.deleteSeries("first");
     const afterDelete = (await series.listSeries()).map((s) => s.slug);
+
     expect(afterDelete).not.toContain("first");
     expect(afterDelete).toContain("second");
   });
@@ -172,14 +184,17 @@ describe("addRef / removeRef / resolveRefs", () => {
     const image = makeImage("luna.png");
 
     const ref = await series.addRef("refs", image, "character", "Luna front");
+
     expect(ref.tag).toBe("character");
     expect(ref.filename).toBe("character-luna.png");
     expect(ref.description).toBe("Luna front");
 
     const config = await series.loadSeries("refs");
+
     expect(config.refs).toHaveLength(1);
 
     const resolved = series.resolveRefs(config);
+
     expect(resolved).toHaveLength(1);
     expect(resolved[0]).toBe(
       join(series.seriesRefsDir("refs"), "character-luna.png")
@@ -193,6 +208,7 @@ describe("addRef / removeRef / resolveRefs", () => {
     await series.addRef("tagged", makeImage("b.png"), "location", "b");
 
     const config = await series.loadSeries("tagged");
+
     expect(series.resolveRefs(config, ["character"])).toHaveLength(1);
     expect(series.resolveRefs(config, ["character", "location"])).toHaveLength(
       2
@@ -201,6 +217,7 @@ describe("addRef / removeRef / resolveRefs", () => {
 
     await series.removeRef("tagged", "character-a.png");
     const after = await series.loadSeries("tagged");
+
     expect(after.refs.map((r) => r.filename)).toStrictEqual(["location-b.png"]);
     expect(
       existsSync(join(series.seriesRefsDir("tagged"), "character-a.png"))
@@ -209,6 +226,7 @@ describe("addRef / removeRef / resolveRefs", () => {
 
   it("throws when removing a reference that does not exist", async () => {
     await series.createSeries({ name: "Empty" });
+
     await expect(series.removeRef("empty", "nope.png")).rejects.toThrow(
       /Reference not found/
     );
@@ -230,6 +248,7 @@ describe("recordOutput / buildSeriesPrompt", () => {
     });
 
     const config = await series.loadSeries("outputs");
+
     expect(config.outputs).toHaveLength(1);
     expect(config.outputs[0]?.filename).toBe("001-scene.png");
   });
@@ -239,9 +258,11 @@ describe("recordOutput / buildSeriesPrompt", () => {
       name: "Styled",
       stylePrompt: "noir",
     });
+
     expect(series.buildSeriesPrompt(styled, "a cat")).toBe("noir. A cat");
 
     const plain = await series.createSeries({ name: "Plain" });
+
     expect(series.buildSeriesPrompt(plain, "a cat")).toBe("a cat");
   });
 });
@@ -257,6 +278,7 @@ describe("path traversal guards", () => {
 
     // Nothing escaped the refs directory.
     const refsDir = series.seriesRefsDir("guarded");
+
     expect(readdirSync(refsDir)).toHaveLength(0);
     expect(existsSync(join(series.SERIES_DIR, "escape"))).toBe(false);
   });
@@ -276,6 +298,7 @@ describe("path traversal guards", () => {
       filename: "../escape.txt",
       tag: "x",
     };
+
     await series.saveSeries({ ...config, refs: [maliciousRef] });
 
     await expect(series.removeRef("escape", "../escape.txt")).rejects.toThrow(

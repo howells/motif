@@ -33,7 +33,9 @@ function boxBounds(input: TaskInput): CustomImageSize | undefined {
   if (input.video === undefined) {
     return sourceSizeOf(input);
   }
+
   const { height, width } = input.sourceVideo ?? {};
+
   return height === undefined || width === undefined
     ? undefined
     : { height, width };
@@ -58,13 +60,16 @@ export function boxPrompts(
       })
     );
   }
+
   const corners = boxes.map(({ height, width, x, y }) => ({
     x_max: x + width,
     x_min: x,
     y_max: y + height,
     y_min: y,
   }));
+
   const { fractionBoxes }: FalToolConfig = FAL_TOOLS[model];
+
   if (fractionBoxes === true && boxes.length !== 1) {
     return err(
       invalidOption(`${model} takes exactly one box.`, {
@@ -74,7 +79,9 @@ export function boxPrompts(
       })
     );
   }
+
   const size = boxBounds(input);
+
   if (size === undefined && fractionBoxes === true) {
     return err(
       invalidOption(
@@ -83,9 +90,11 @@ export function boxPrompts(
       )
     );
   }
+
   const outside =
     size !== undefined &&
     corners.some((box) => box.x_max > size.width || box.y_max > size.height);
+
   if (outside) {
     return err(
       invalidOption("A box reaches outside the source.", {
@@ -96,9 +105,11 @@ export function boxPrompts(
       })
     );
   }
+
   if (fractionBoxes !== true || size === undefined) {
     return ok(corners);
   }
+
   return ok(
     corners.map((box) => ({
       x_max: box.x_max / size.width,

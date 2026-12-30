@@ -46,13 +46,14 @@ const DIGIT = /^\d$/;
 /** Lines of shell text, with backslash continuations joined. */
 function shellLines(text: string): string[] {
   return text
-    .replace(LINE_CONTINUATION, " ")
+    .replaceAll(LINE_CONTINUATION, " ")
     .split(NEWLINE)
     .map((line) => line.trim());
 }
 
 function firstMotifLine(lines: readonly string[]): string | null {
   const line = lines.find((candidate) => MOTIF_LINE.test(candidate));
+
   return line === undefined ? null : line.replace(PROMPT_MARK, "");
 }
 
@@ -63,17 +64,22 @@ function firstMotifLine(lines: readonly string[]): string | null {
 export function extractInvocation(answer: string): string | null {
   for (const match of answer.matchAll(FENCE)) {
     const line = firstMotifLine(shellLines(match[1] ?? ""));
+
     if (line !== null) {
       return line;
     }
   }
-  const prose = answer.replace(FENCE, "");
+
+  const prose = answer.replaceAll(FENCE, "");
+
   for (const match of prose.matchAll(INLINE_CODE)) {
     const line = firstMotifLine([(match[1] ?? "").trim()]);
+
     if (line !== null) {
       return line;
     }
   }
+
   return firstMotifLine(shellLines(prose));
 }
 
@@ -87,6 +93,7 @@ export function shellWords(line: string): string[] {
   let started = false;
   let quote: string | null = null;
   let escaped = false;
+
   for (const char of line) {
     if (escaped) {
       word += char;
@@ -119,15 +126,18 @@ export function shellWords(line: string): string[] {
       if (char === ">" && DIGIT.test(word)) {
         started = false;
       }
+
       break;
     } else {
       word += char;
       started = true;
     }
   }
+
   if (started) {
     words.push(word);
   }
+
   return words;
 }
 
@@ -145,10 +155,12 @@ const FLAG_ALIASES: Readonly<Record<string, string>> = {
 function normaliseWords(words: readonly string[]): string[] {
   return words.flatMap((word) => {
     const equals = word.indexOf("=");
+
     const parts =
       word.startsWith("--") && equals !== -1
         ? [word.slice(0, equals), word.slice(equals + 1)]
         : [word];
+
     return parts.map((part) => FLAG_ALIASES[part] ?? part);
   });
 }
@@ -191,18 +203,25 @@ export function commandOf(words: readonly string[]): string | null {
   if (words[0] !== "motif") {
     return null;
   }
+
   const [, first, second] = words;
+
   if (first === "series") {
     return second === "run" ? "series run" : "series";
   }
+
   if (first !== undefined && SUBCOMMANDS.has(first)) {
     return first;
   }
+
   const describeAt = words.indexOf("--describe");
+
   if (describeAt !== -1) {
     return words[describeAt + 1] === "errors" ? "errors" : "describe";
   }
+
   const flagCommand = FLAG_COMMANDS.find(([flag]) => words.includes(flag));
+
   return flagCommand === undefined ? "generate" : flagCommand[1];
 }
 
@@ -211,6 +230,7 @@ function hasFlag(words: readonly string[], requirement: string): boolean {
   const name = space === -1 ? requirement : requirement.slice(0, space);
   const value = space === -1 ? null : requirement.slice(space + 1);
   const flag = FLAG_ALIASES[name] ?? name;
+
   return words.some(
     (word, index) =>
       word === flag && (value === null || words[index + 1] === value)
@@ -235,23 +255,32 @@ export function expectedCommandLabel(testCase: RoutingCase): string {
 
 export function grade(testCase: RoutingCase, answer: string): Grade {
   const invocation = extractInvocation(answer);
+
   const words =
     invocation === null ? [] : normaliseWords(shellWords(invocation));
+
   const command = commandOf(words);
+
   const expected: readonly string[] =
     typeof testCase.command === "string"
       ? [testCase.command]
       : testCase.command;
+
   const commandOk = command !== null && expected.includes(command);
-  const missingFlags = (testCase.flags ?? [])
-    .map((requirement) =>
-      typeof requirement === "string" ? [requirement] : requirement
-    )
-    .filter((alternatives) => !alternatives.some((alt) => hasFlag(words, alt)))
-    .map((alternatives) => alternatives.join(" | "));
+
+  const missingFlags = (testCase.flags ?? []).flatMap((requirement) => {
+    const alternatives =
+      typeof requirement === "string" ? [requirement] : requirement;
+
+    return alternatives.some((alt) => hasFlag(words, alt))
+      ? []
+      : [alternatives.join(" | ")];
+  });
+
   const missingArgs = (testCase.args ?? []).filter(
     (arg) => !hasArg(words, arg)
   );
+
   return {
     invocation,
     command,
@@ -289,6 +318,7 @@ function ratio(part: number, whole: number): number {
 function tally(results: readonly CaseResult[]): Tally {
   const grades = results.flatMap((result) => result.grades);
   const passed = grades.filter((g) => g.pass).length;
+
   return {
     cases: results.length,
     runs: grades.length,
@@ -304,10 +334,12 @@ export function summarise(results: readonly CaseResult[]): {
   byCommand: Record<string, Tally>;
 } {
   const groups = new Map<string, CaseResult[]>();
+
   for (const result of results) {
     const label = expectedCommandLabel(result.testCase);
     groups.set(label, [...(groups.get(label) ?? []), result]);
   }
+
   return {
     overall: tally(results),
     byCommand: Object.fromEntries(

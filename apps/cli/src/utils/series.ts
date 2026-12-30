@@ -24,7 +24,12 @@ import type { AspectRatio, Resolution } from "@howells/motif-sdk";
 import { atomicWrite, MOTIF_DIR } from "./config";
 import type { CostFields } from "./cost";
 import { validateEditPath, validateResourceId } from "./input";
-import { isRecord, readJsonFile, requiredFieldProblem } from "./stored-json";
+import {
+  isRecord,
+  readJsonFile,
+  requireValidFile,
+  requiredFieldProblem,
+} from "./stored-json";
 import { hasText } from "./text";
 
 const SERIES_DIR = join(MOTIF_DIR, "series");
@@ -104,11 +109,13 @@ function seriesPath(slug: string): string {
   validateResourceId(slug, "series slug");
   const base = resolve(SERIES_DIR);
   const dir = resolve(base, slug);
+
   if (!dir.startsWith(`${base}${sep}`)) {
     throw new Error(
       `series slug contains path traversal: ${JSON.stringify(slug)}`
     );
   }
+
   return dir;
 }
 
@@ -143,6 +150,7 @@ export async function createSeries(options: {
   if (existsSync(dir)) {
     throw new Error(`Series "${options.name}" already exists (slug: ${slug})`);
   }
+
   // Checked before anything is created, so a bad image leaves no half-made series.
   const sourcePath = hasText(options.fromImage)
     ? validateEditPath(options.fromImage)
@@ -164,9 +172,11 @@ export async function createSeries(options: {
     stylePrompt: options.stylePrompt ?? "",
     updated: new Date().toISOString(),
   };
+
   if (hasText(options.look)) {
     config.look = options.look;
   }
+
   if (hasText(options.mood)) {
     config.mood = options.mood;
   }
@@ -184,6 +194,7 @@ export async function createSeries(options: {
   }
 
   await saveSeries(config);
+
   return config;
 }
 
@@ -191,22 +202,28 @@ function seriesProblem(slug: string, value: unknown): string | undefined {
   if (!isRecord(value)) {
     return "expected a JSON object";
   }
+
   const field =
     requiredFieldProblem(value, "slug", "string") ??
     requiredFieldProblem(value, "name", "string") ??
     requiredFieldProblem(value, "defaultAspect", "string") ??
     requiredFieldProblem(value, "defaultResolution", "string") ??
     requiredFieldProblem(value, "updated", "string");
+
   if (field !== undefined) {
     return field;
   }
+
   if (value.slug !== slug) {
     return `"slug" is ${JSON.stringify(value.slug)} but the directory is "${slug}"`;
   }
+
   const { outputs, refs } = value;
+
   if (!Array.isArray(refs)) {
     return '"refs" must be an array';
   }
+
   for (const ref of refs) {
     if (
       !isRecord(ref) ||
@@ -216,9 +233,11 @@ function seriesProblem(slug: string, value: unknown): string | undefined {
       return 'each of "refs" needs a string "filename" and "tag"';
     }
   }
+
   if (!Array.isArray(outputs)) {
     return '"outputs" must be an array';
   }
+
   for (const output of outputs) {
     if (
       !isRecord(output) ||
@@ -229,6 +248,7 @@ function seriesProblem(slug: string, value: unknown): string | undefined {
       return 'each of "outputs" needs a string "filename" and "prompt" and a "refsUsed" array';
     }
   }
+
   return undefined;
 }
 
@@ -237,13 +257,17 @@ export function seriesExists(slug: string): boolean {
 }
 
 export async function loadSeries(slug: string): Promise<SeriesConfig> {
-  const config = await readJsonFile<SeriesConfig>(
+  const config = await readJsonFile(
     seriesConfigPath(slug),
-    (value) => seriesProblem(slug, value)
+    (value, path): asserts value is SeriesConfig => {
+      requireValidFile(path, seriesProblem(slug, value));
+    }
   );
+
   if (config === undefined) {
     throw new Error(`Series not found: ${slug}`);
   }
+
   return config;
 }
 
@@ -263,14 +287,16 @@ export async function saveSeries(config: SeriesConfig): Promise<void> {
 export async function listSeries(): Promise<SeriesConfig[]> {
   ensureSeriesDir();
 
-  const slugs = readdirSync(SERIES_DIR, { withFileTypes: true })
-    .filter(
-      (d) =>
-        d.isDirectory() && existsSync(join(SERIES_DIR, d.name, "series.json"))
-    )
-    .map((d) => d.name);
+  const slugs = readdirSync(SERIES_DIR, { withFileTypes: true }).flatMap(
+    (entry) =>
+      entry.isDirectory() &&
+      existsSync(join(SERIES_DIR, entry.name, "series.json"))
+        ? [entry.name]
+        : []
+  );
 
   const series = await Promise.all(slugs.map(loadSeries));
+
   return series.sort(
     (a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime()
   );
@@ -278,9 +304,11 @@ export async function listSeries(): Promise<SeriesConfig[]> {
 
 export async function deleteSeries(slug: string): Promise<void> {
   const dir = seriesPath(slug);
+
   if (!existsSync(dir)) {
     throw new Error(`Series not found: ${slug}`);
   }
+
   rmSync(dir, { force: true, recursive: true });
 }
 
@@ -317,6 +345,7 @@ export async function addRef(
 
   config.refs.push(ref);
   await saveSeries(config);
+
   return ref;
 }
 
@@ -324,6 +353,7 @@ export async function removeRef(slug: string, filename: string): Promise<void> {
   const config = await loadSeries(slug);
 
   const idx = config.refs.findIndex((r) => r.filename === filename);
+
   if (idx === -1) {
     throw new Error(`Reference not found: ${filename}`);
   }
@@ -344,6 +374,7 @@ export async function removeRef(slug: string, filename: string): Promise<void> {
     ...config.refs.slice(0, idx),
     ...config.refs.slice(idx + 1),
   ];
+
   await saveSeries({ ...config, refs: updatedRefs });
 }
 
@@ -351,13 +382,22 @@ export async function removeRef(slug: string, filename: string): Promise<void> {
 export function resolveRefs(config: SeriesConfig, tags?: string[]): string[] {
   const refsDir = seriesRefsDir(config.slug);
 
-  const matching = tags
-    ? config.refs.filter((r) => tags.includes(r.tag))
-    : config.refs;
+  const wanted = tags === undefined ? undefined : new Set(tags);
+  const paths: string[] = [];
 
-  return matching
-    .map((r) => join(refsDir, r.filename))
-    .filter((p) => existsSync(p));
+  for (const ref of config.refs) {
+    if (wanted !== undefined && !wanted.has(ref.tag)) {
+      continue;
+    }
+
+    const path = join(refsDir, ref.filename);
+
+    if (existsSync(path)) {
+      paths.push(path);
+    }
+  }
+
+  return paths;
 }
 
 // -- Output tracking --
@@ -382,6 +422,7 @@ export function buildSeriesPrompt(
   if (!config.stylePrompt) {
     return scenePrompt;
   }
+
   return `${config.stylePrompt}. ${scenePrompt.charAt(0).toUpperCase()}${scenePrompt.slice(1)}`;
 }
 

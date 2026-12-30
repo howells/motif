@@ -20,6 +20,7 @@ export function generationCost(
     config.supportsNumImages && typeof body.num_images === "number"
       ? body.num_images
       : 1;
+
   return projected(estimateCost(model, count));
 }
 
@@ -47,6 +48,7 @@ const GENERATION_KEYS: Readonly<
  */
 export function ownedGenerationKeys(input: TaskInput): Set<string> {
   const owned = new Set(["prompt"]);
+
   for (const [field, keys] of Object.entries(GENERATION_KEYS)) {
     if (isCarriedField(field) && isPresent(input, field)) {
       for (const key of keys) {
@@ -54,6 +56,7 @@ export function ownedGenerationKeys(input: TaskInput): Set<string> {
       }
     }
   }
+
   return owned;
 }
 

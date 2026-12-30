@@ -103,6 +103,7 @@ export function parseParams(
   if (pairs === undefined || pairs.length === 0) {
     return undefined;
   }
+
   if (!hasText(model)) {
     handleError(
       new Error(
@@ -112,9 +113,12 @@ export function parseParams(
       format
     );
   }
+
   const params: Record<string, unknown> = {};
+
   for (const pair of pairs) {
     const separator = pair.indexOf("=");
+
     if (separator <= 0) {
       handleError(
         new Error(`--param takes key=value: ${JSON.stringify(pair)}`),
@@ -122,8 +126,10 @@ export function parseParams(
         format
       );
     }
+
     params[pair.slice(0, separator)] = paramValue(pair.slice(separator + 1));
   }
+
   return params;
 }
 
@@ -135,6 +141,7 @@ export function commonInput(
   const params = parseParams(options.param, options.model, format);
   let tier: Tier | undefined;
   let seed: number | undefined;
+
   try {
     tier = hasText(options.tier)
       ? validateEnumOption(options.tier, TIERS, "tier")
@@ -145,6 +152,7 @@ export function commonInput(
   } catch (error) {
     handleError(error, "INVALID_OPTION", format);
   }
+
   return {
     ...(hasText(options.model) && { model: options.model }),
     ...(params !== undefined && { params }),
@@ -166,8 +174,10 @@ export function exclusiveFlag<T extends string>(
 ): T | undefined {
   const chosen = flags.filter((flag) => {
     const value = options[flag];
+
     return value === true || (typeof value === "string" && value !== "");
   });
+
   if (chosen.length > 1) {
     handleError(
       new Error(
@@ -179,5 +189,6 @@ export function exclusiveFlag<T extends string>(
       format
     );
   }
+
   return chosen[0];
 }

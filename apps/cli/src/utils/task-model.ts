@@ -39,10 +39,12 @@ export function resolveTaskModel(
   opts: { dryRun: boolean }
 ): TaskResolution {
   const keys: string[] = [];
+
   // A dry run prices what would run, so it resolves as if the key were set.
   if (opts.dryRun || hasText(getFalKeyFromEnv()) || hasText(config.apiKey)) {
     keys.push("FAL_KEY");
   }
+
   return resolveTask(task, request, { keys, pins: taskPins(config) });
 }
 
@@ -64,6 +66,7 @@ function exitMissingKey(key: string, format: OutputFormat): never {
     key === "FAL_KEY"
       ? MISSING_FAL_KEY_MESSAGE
       : `${key} not found. Set the ${key} environment variable.`;
+
   emitError(
     {
       code: "MISSING_API_KEY",
@@ -93,10 +96,13 @@ function flagRefusal(
   resolution: RefusedResolution
 ): { message: string; suggestions: string[] } | undefined {
   const flag = FLAG_BLOCKERS[resolution.blockedBy];
+
   if (flag === undefined) {
     return undefined;
   }
+
   const task = resolution.task ?? "this Task";
+
   return resolution.message.startsWith("No Model")
     ? {
         message: `No Model for this ${task} mode can do ${flag}: drop the mode flag or ${flag}.`,
@@ -123,11 +129,14 @@ function exitNoModelAvailable(
   if (resolution.blockedBy === "key") {
     exitMissingKey(resolution.missingKey ?? "FAL_KEY", format);
   }
+
   const refused = flagRefusal(resolution);
+
   const code =
     resolution.blockedBy === "unknown-model"
       ? "UNKNOWN_MODEL"
       : NO_MODEL_AVAILABLE;
+
   emitError(
     {
       code,
@@ -152,6 +161,7 @@ function stringField(
   key: string
 ): string | undefined {
   const value = details[key];
+
   return typeof value === "string" ? value : undefined;
 }
 
@@ -216,13 +226,17 @@ function resumeAdvice(
   context: TaskContext
 ): ResumeAdvice | undefined {
   const { requestId } = error;
+
   if (requestId === undefined || !isRequestId(requestId)) {
     return undefined;
   }
+
   if (error.details?.jobFailed === true || error.code === REQUEST_NOT_FOUND) {
     removePendingRun(requestId);
+
     return undefined;
   }
+
   if (context.pending?.requestId === requestId) {
     return {
       suggestions: [
@@ -231,6 +245,7 @@ function resumeAdvice(
       ],
     };
   }
+
   return context.pending?.failure === undefined
     ? undefined
     : {
@@ -285,11 +300,18 @@ export function exitAfterRunFailed(
   if (isStoredFileError(error)) {
     handleError(error, "CORRUPT_FILE", format);
   }
+
   exitTaskFailed(
     error instanceof Error ? error.message : String(error),
     context,
     format
   );
+}
+
+function stringList(value: unknown): string[] | undefined {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : undefined;
 }
 
 /**
@@ -309,31 +331,29 @@ export function exitTaskError(
       format
     );
   }
+
   const details = error.details ?? {};
+
   if (error.code === NO_MODEL_AVAILABLE) {
     const { accepts, unblockedBy } = details;
     exitNoModelAvailable(
       {
-        accepts: Array.isArray(accepts)
-          ? accepts.filter((item): item is string => typeof item === "string")
-          : undefined,
+        accepts: stringList(accepts),
         blockedBy: refusedOption(error) ?? "unknown",
         limit: typeof details.limit === "number" ? details.limit : undefined,
         message: error.message,
         missingKey: stringField(details, "missingKey"),
         task: stringField(details, "task") ?? context.task,
-        unblockedBy: Array.isArray(unblockedBy)
-          ? unblockedBy.filter(
-              (item): item is string => typeof item === "string"
-            )
-          : undefined,
+        unblockedBy: stringList(unblockedBy),
       },
       format
     );
   }
+
   if (error.code === "MISSING_API_KEY") {
     exitMissingKey(stringField(details, "envVar") ?? "FAL_KEY", format);
   }
+
   if (error.code === "INVALID_OPTION") {
     emitError(
       { code: "INVALID_OPTION", details, message: error.message },
@@ -341,10 +361,13 @@ export function exitTaskError(
     );
     exitForErrorCode("INVALID_OPTION");
   }
+
   if (error.code === ACCOUNT_LOCKED) {
     handleError(error, ACCOUNT_LOCKED, format);
   }
+
   const advice = resumeAdvice(error, context);
+
   if (error.code === SUBMISSION_UNCERTAIN || error.code === INVALID_RESPONSE) {
     emitError(
       {
@@ -367,6 +390,7 @@ export function exitTaskError(
     );
     exitForErrorCode(error.code);
   }
+
   if (error.code === REQUEST_NOT_FOUND) {
     emitError(
       {
@@ -379,6 +403,7 @@ export function exitTaskError(
     );
     exitForErrorCode(REQUEST_NOT_FOUND);
   }
+
   exitTaskFailed(error.message, context, format, error.requestId, advice);
 }
 

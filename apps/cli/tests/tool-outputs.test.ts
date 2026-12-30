@@ -20,6 +20,7 @@ let testDir: string | undefined;
 
 afterEach(() => {
   vi.unstubAllGlobals();
+
   if (testDir !== undefined && testDir !== "") {
     rmSync(testDir, { force: true, recursive: true });
     testDir = undefined;
@@ -123,6 +124,7 @@ describe(derivedOutputPath, () => {
     symlinkSync(outside, join(cwd, "escape"));
     symlinkSync(join(cwd, "real"), join(cwd, "alias"));
     const here = vi.spyOn(process, "cwd").mockReturnValue(cwd);
+
     try {
       expect(
         derivedOutputPath(join(cwd, "alias", "in.png"), "-cutout", ".png")

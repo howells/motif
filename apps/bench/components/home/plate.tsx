@@ -29,24 +29,32 @@ function plateStyle(
   phone: ImageRef | undefined
 ): CustomProperties {
   const style: Record<`--${string}`, string> = { "--ratio": crop.ratio };
+
   if (crop.phoneRatio !== undefined) {
     style["--ratio-phone"] = crop.phoneRatio;
   }
+
   if (crop.position !== undefined) {
     style["--position"] = crop.position;
   }
+
   if (crop.phonePosition !== undefined) {
     style["--position-phone"] = crop.phonePosition;
   }
+
   const placeholder = placeholderOf(image.src);
+
   if (placeholder !== undefined) {
     style["--placeholder"] = placeholder;
   }
+
   const phonePlaceholder =
     phone === undefined ? undefined : placeholderOf(phone.src);
+
   if (phonePlaceholder !== undefined) {
     style["--placeholder-phone"] = phonePlaceholder;
   }
+
   return style;
 }
 
@@ -69,6 +77,7 @@ function Picture({
     loading: eager === true ? "eager" : "lazy",
     sizes,
   });
+
   const img =
     eager === true ? (
       // oxlint-disable-next-line next/no-img-element, react-doctor/nextjs-no-img-element -- the props come from getImageProps, so the file is optimised; a <picture> needs a bare <img>
@@ -76,9 +85,11 @@ function Picture({
     ) : (
       <FadeImage {...props} alt={props.alt} />
     );
+
   if (phone === undefined) {
     return img;
   }
+
   return (
     <picture>
       <source
@@ -125,6 +136,7 @@ export function Plate({
   readonly sizes: string;
 }) {
   const style = plateStyle(crop, image, phone);
+
   const contents = (
     <>
       <div aria-hidden="true" className="home-placeholder" />
@@ -140,6 +152,7 @@ export function Plate({
       )}
     </>
   );
+
   return moment === undefined ? (
     <div className="home-plate" style={style}>
       {contents}

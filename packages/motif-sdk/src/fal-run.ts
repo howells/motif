@@ -83,11 +83,13 @@ export async function runRequest(
     `${FAL_BASE_URL}/${prepared.endpoint}`,
     requestInit(prepared)
   );
+
   if (response.isErr()) {
     return err(response.error);
   }
 
   const parsed = await readJson(response.value, "run response");
+
   if (parsed.isErr()) {
     // fal answered 200, so the run finished and may have been billed.
     return err(
@@ -100,10 +102,13 @@ export async function runRequest(
       )
     );
   }
+
   const record = isRecord(parsed.value) ? parsed.value : {};
+
   const requestId =
     response.value.headers.get("x-fal-request-id") ??
     asString(record.request_id);
+
   return ok({
     billableUnits: billableUnitsOf(
       response.value.headers.get("x-fal-billable-units")
@@ -120,17 +125,21 @@ export async function submitRequest(
   webhookUrl?: string
 ): Promise<Result<QueuedJob, MotifError>> {
   const baseUrl = `${FAL_QUEUE_URL}/${prepared.endpoint}`;
+
   const url =
     webhookUrl === undefined
       ? baseUrl
       : `${baseUrl}?fal_webhook=${encodeURIComponent(webhookUrl)}`;
+
   const response = await request(connection, url, requestInit(prepared));
+
   if (response.isErr()) {
     return err(response.error);
   }
 
   const parsed = await readJson(response.value, "queue submission response");
   const submission = parseQueueSubmission(parsed.isOk() ? parsed.value : null);
+
   if (submission.requestId === "") {
     return err(
       new MotifError(
@@ -156,14 +165,17 @@ export async function getJobResult(
 ): Promise<Result<FalRequestResult, MotifError>> {
   const url = `${FAL_QUEUE_URL}/${job.endpoint}/requests/${encodeURIComponent(job.requestId)}`;
   const response = await request(connection, url, { safeToRetry: true });
+
   if (response.isErr()) {
     return err(response.error);
   }
 
   const parsed = await readJson(response.value, "job result");
+
   if (parsed.isErr()) {
     return err(parsed.error);
   }
+
   return ok({
     billableUnits: billableUnitsOf(
       response.value.headers.get("x-fal-billable-units")
@@ -181,8 +193,10 @@ export async function awaitQueuedRequest(
 ): Promise<Result<FalRequestResult, MotifError>> {
   // fal sends the whole log on every poll; the caller is told only what is new.
   let logsSeen = 0;
+
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
     const status = await getJobStatus(connection, job.endpoint, job.requestId);
+
     if (status.isErr()) {
       return err(acceptedJobError(status.error, job));
     }
@@ -190,6 +204,7 @@ export async function awaitQueuedRequest(
     const logs = status.value.logs ?? [];
     const fresh = logs.slice(logs.length < logsSeen ? 0 : logsSeen);
     logsSeen = logs.length;
+
     if (fresh.length > 0) {
       onProgress?.(status.value.status, status.value.queuePosition, fresh);
     } else {
@@ -198,14 +213,17 @@ export async function awaitQueuedRequest(
 
     if (status.value.status === "completed") {
       const result = await getJobResult(connection, job);
+
       if (result.isErr()) {
         return err(acceptedJobError(result.error, job));
       }
+
       return result;
     }
 
     if (status.value.status === "failed") {
       const message = status.value.error ?? "Queued run failed";
+
       return err(
         new MotifError(message, 0, undefined, job.requestId, {
           endpoint: job.endpoint,
@@ -218,6 +236,7 @@ export async function awaitQueuedRequest(
     const delayMs =
       POLL_INTERVALS_MS[Math.min(attempt, POLL_INTERVALS_MS.length - 1)] ??
       3000;
+
     await new Promise((resolve) => {
       setTimeout(resolve, delayMs);
     });
@@ -238,9 +257,12 @@ export async function runRequestQueued(
   onSubmitted?: (requestId: string) => void
 ): Promise<Result<FalRequestResult, MotifError>> {
   const job = await submitRequest(connection, prepared);
+
   if (job.isErr()) {
     return err(job.error);
   }
+
   onSubmitted?.(job.value.requestId);
+
   return await awaitQueuedRequest(connection, job.value, onProgress);
 }

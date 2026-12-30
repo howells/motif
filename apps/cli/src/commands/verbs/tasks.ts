@@ -44,6 +44,7 @@ function verbRow(
   tasks: readonly string[]
 ): CommandTask {
   const definition = TASK_VERBS.find((verb) => verb.command === task);
+
   return {
     command: task,
     // vary is the one verb registered outside the Task verb definitions.
@@ -281,9 +282,11 @@ export const COMMAND_TASKS: readonly CommandTask[] = [
 /** A task table row by command, or a thrown error naming the missing row. */
 export function commandTask(command: string): CommandTask {
   const row = COMMAND_TASKS.find((candidate) => candidate.command === command);
+
   if (row === undefined) {
     throw new Error(`No task table row for command: ${command}`);
   }
+
   return row;
 }
 
@@ -296,17 +299,21 @@ export function taskRouting(row: CommandTask): TaskRouting {
 
 function buildTaskIndex() {
   const index = new Map<string, string>();
+
   for (const row of COMMAND_TASKS) {
     for (const task of row.tasks) {
       const claimed = index.get(task);
+
       if (claimed !== undefined) {
         throw new Error(
           `Task word "${task}" routes to both ${claimed} and ${row.command}`
         );
       }
+
       index.set(task, row.command);
     }
   }
+
   return Object.fromEntries(index);
 }
 
@@ -344,24 +351,31 @@ export function taskCorrection(
   positionals: readonly string[]
 ): TaskCorrection | null {
   const [word, ...rest] = positionals;
+
   const command =
     word === undefined ? undefined : TASK_INDEX[word.toLowerCase()];
+
   if (command === undefined) {
     return null;
   }
+
   const row = commandTask(command);
   const tokens = row.usage.split(" ");
   const firstPlaceholder = tokens.findIndex(isPlaceholder);
+
   if (firstPlaceholder === -1) {
     return { invocation: row.usage, row };
   }
+
   const { flags, placeholders } = usageSlots(tokens.slice(firstPlaceholder));
   const unlimited = placeholders.some((token) => token.includes("..."));
   const overflow = rest.length - placeholders.length;
+
   const args =
     !unlimited && overflow > 0 && placeholders[0]?.startsWith('"') === true
       ? [rest.slice(0, overflow + 1).join(" "), ...rest.slice(overflow + 1)]
       : rest;
+
   return {
     invocation: [
       ...tokens.slice(0, firstPlaceholder),
@@ -383,8 +397,10 @@ function usageSlots(tokens: readonly string[]): {
 } {
   const flags: string[] = [];
   const placeholders: string[] = [];
+
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index] ?? "";
+
     if (token.startsWith("[--")) {
       while (!(tokens[index] ?? "]").endsWith("]")) {
         index += 1;
@@ -398,6 +414,7 @@ function usageSlots(tokens: readonly string[]): {
       placeholders.push(token);
     }
   }
+
   return { flags, placeholders };
 }
 
@@ -412,8 +429,10 @@ const HELP_LINE_WIDTH = 78;
 function idLines(ids: readonly string[]): string[] {
   const lines: string[] = [];
   let line = "";
+
   for (const id of ids) {
     const next = line === "" ? `  ${id}` : `${line}, ${id}`;
+
     if (line !== "" && next.length > HELP_LINE_WIDTH) {
       lines.push(`${line},`);
       line = `  ${id}`;
@@ -421,7 +440,9 @@ function idLines(ids: readonly string[]): string[] {
       line = next;
     }
   }
+
   lines.push(line);
+
   return lines;
 }
 
@@ -429,8 +450,10 @@ function idLines(ids: readonly string[]): string[] {
 export function helpTaskList(): string {
   return [
     "Commands, by task:",
-    ...COMMAND_TASKS.filter((row) => row.inHelp).map(
-      (row) => `  ${row.usage.padEnd(HELP_USAGE_WIDTH)}${row.summary}`
+    ...COMMAND_TASKS.flatMap((row) =>
+      row.inHelp
+        ? [`  ${row.usage.padEnd(HELP_USAGE_WIDTH)}${row.summary}`]
+        : []
     ),
     "  When to use each, and what to use instead: motif --describe tasks",
     "",

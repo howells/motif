@@ -14,11 +14,14 @@ import sharp from "sharp";
 export async function hasTransparentPixels(path: string): Promise<boolean> {
   const image = sharp(path);
   const { hasAlpha } = await image.metadata();
+
   if (!hasAlpha) {
     return false;
   }
+
   const { channels } = await image.stats();
   const alpha = channels.at(-1);
+
   return alpha !== undefined && alpha.min === 0;
 }
 

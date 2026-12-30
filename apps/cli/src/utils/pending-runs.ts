@@ -21,6 +21,7 @@ import { redactDataUrls } from "./motif-client";
 import {
   isRecord,
   readJsonFile,
+  requireValidFile,
   requiredFieldProblem,
   StorageError,
 } from "./stored-json";
@@ -53,13 +54,22 @@ function pathFor(requestId: string): string {
   if (!isRequestId(requestId)) {
     throw new TypeError(`Not a request id: ${JSON.stringify(requestId)}`);
   }
+
   return join(PENDING_DIR, `${requestId}.json`);
+}
+
+function checkPending(
+  value: unknown,
+  path: string
+): asserts value is PendingRun {
+  requireValidFile(path, pendingProblem(value));
 }
 
 function pendingProblem(value: unknown): string | undefined {
   if (!isRecord(value)) {
     return "expected a JSON object";
   }
+
   return (
     requiredFieldProblem(value, "requestId", "string") ??
     requiredFieldProblem(value, "command", "string") ??
@@ -73,6 +83,7 @@ function pendingProblem(value: unknown): string | undefined {
 /** A plan fit to store: its body without image bytes. */
 export function storablePlan(plan: TaskPlan): TaskPlan {
   const body = redactDataUrls(plan.body);
+
   return { ...plan, body: isRecord(body) ? body : {} };
 }
 
@@ -103,31 +114,33 @@ export async function writePendingRun(run: PendingRun): Promise<void> {
 export async function loadPendingRun(
   requestId: string
 ): Promise<PendingRun | undefined> {
-  return await readJsonFile<PendingRun>(pathFor(requestId), pendingProblem);
+  return await readJsonFile(pathFor(requestId), checkPending);
 }
 
 /** Every pending run, oldest first. */
 export async function listPendingRuns(): Promise<PendingRun[]> {
   let names: string[];
+
   try {
     names = await readdir(PENDING_DIR);
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       return [];
     }
+
     throw new StorageError(PENDING_DIR, "read", error);
   }
-  const runs = await Promise.all(
-    names
-      .filter((name) => name.endsWith(".json"))
-      .map(
-        async (name) =>
-          await readJsonFile<PendingRun>(
-            join(PENDING_DIR, name),
-            pendingProblem
-          )
-      )
-  );
+
+  const reads = [];
+
+  for (const name of names) {
+    if (name.endsWith(".json")) {
+      reads.push(readJsonFile(join(PENDING_DIR, name), checkPending));
+    }
+  }
+
+  const runs = await Promise.all(reads);
+
   return runs
     .filter((run): run is PendingRun => run !== undefined)
     .toSorted((a, b) => a.submittedAt.localeCompare(b.submittedAt));
@@ -165,16 +178,17 @@ export function trackSubmission(
   written: () => Promise<PendingOutcome>;
 } {
   let stored: Promise<PendingOutcome> = Promise.resolve({});
+
   return {
     onSubmitted(requestId) {
       const run = describe(requestId);
+
       if (run !== undefined) {
-        stored = writePendingRun(run).then(
-          () => ({ requestId }),
-          (error: unknown) => ({
+        stored = writePendingRun(run)
+          .then(() => ({ requestId }))
+          .catch((error: unknown) => ({
             failure: error instanceof Error ? error.message : String(error),
-          })
-        );
+          }));
       }
     },
     written: async () => await stored,

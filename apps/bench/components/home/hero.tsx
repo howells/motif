@@ -18,6 +18,7 @@ function Letters({ word }: { readonly word: string }) {
       <span aria-hidden="true" className="home-letters">
         {Array.from(word, (letter, index) => {
           const style: CustomProperties = { "--i": String(index) };
+
           return (
             // oxlint-disable-next-line react/no-array-index-key -- a fixed word: a letter's place is its identity
             <span key={index} style={style}>
@@ -36,6 +37,7 @@ function Letters({ word }: { readonly word: string }) {
  * sentence instead of showing the command. */
 export function Hero() {
   const { figure } = hero;
+
   return (
     <section aria-labelledby="home-title" className="home-hero">
       <Grid className="items-end gap-y-4 pt-2 pb-12 lg:pt-4">

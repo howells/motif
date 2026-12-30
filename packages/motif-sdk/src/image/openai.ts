@@ -47,12 +47,14 @@ export function resolveModel(
   fetch?: FalFetch
 ): ImageModel {
   const key = apiKey ?? process.env[OPENAI_API_KEY_ENV];
+
   if (key === undefined || key === "") {
     throw new MotifError(
       `OpenAI image generation requires an API key (config.openai.apiKey or ${OPENAI_API_KEY_ENV})`,
       0
     );
   }
+
   return createOpenAI({ apiKey: key, ...toProviderFetch(fetch) }).image(
     modelId
   );

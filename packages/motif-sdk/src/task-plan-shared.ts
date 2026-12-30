@@ -7,7 +7,8 @@
 import { err, ok } from "neverthrow";
 import type { Result } from "neverthrow";
 
-import { MotifError } from "./errors";
+import { CreativeOptionError } from "./creative";
+import { MotifError, toMotifError } from "./errors";
 import { dataUrlImageSize } from "./source-size";
 import type { TaskInput, TaskPlan } from "./task-client";
 import type { TaskId } from "./tasks";
@@ -91,6 +92,7 @@ export function scaleRefusal(
   limits: { accepted?: readonly number[]; range?: ScaleRange } = {}
 ): MotifError | undefined {
   const { accepted = [], range } = limits;
+
   if (!Number.isFinite(scale) || scale <= 0) {
     return invalidOption(`scale must be a positive number, not ${scale}.`, {
       field: "scale",
@@ -98,18 +100,21 @@ export function scaleRefusal(
       task,
     });
   }
+
   if (accepted.length > 0 && !accepted.includes(scale)) {
     return invalidOption(
       `${model} cannot take scale ${scale} for ${task}; it takes ${accepted.join(", ")}.`,
       { accepts: accepted, field: "scale", model, task }
     );
   }
+
   if (range !== undefined && (scale < range.min || scale > range.max)) {
     return invalidOption(
       `${model} cannot take scale ${scale} for ${task}; it takes ${range.min} to ${range.max}.`,
       { field: "scale", model, range, task }
     );
   }
+
   return undefined;
 }
 
@@ -118,13 +123,15 @@ export function paramScaleRefusal(
   task: TaskId,
   model: string,
   key: string,
-  params: Record<string, unknown> | undefined,
+  params: TaskInput["params"],
   range: ScaleRange | undefined
 ): MotifError | undefined {
   const value = params?.[key];
+
   if (value === undefined) {
     return undefined;
   }
+
   return scaleRefusal(
     task,
     model,
@@ -135,9 +142,11 @@ export function paramScaleRefusal(
 
 export function isPresent(input: TaskInput, field: CarriedField): boolean {
   const value = input[field];
+
   if (Array.isArray(value)) {
     return value.length > 0;
   }
+
   return value !== undefined;
 }
 
@@ -151,6 +160,7 @@ export function refuseOthers(
   const field = CARRIED_FIELDS.find(
     (candidate) => isPresent(input, candidate) && !allowed.has(candidate)
   );
+
   return field === undefined ? undefined : cannotCarry(field, model, task);
 }
 
@@ -164,13 +174,14 @@ const URL_KEY_REGEX = /_urls?$/;
  * only to Motif's defaults may be overridden.
  */
 export function mergeParams(
-  body: Record<string, unknown>,
+  body: PlanBody["body"],
   params: TaskInput["params"],
   owned: ReadonlySet<string>
-): Result<Record<string, unknown>, MotifError> {
+): Result<PlanBody["body"], MotifError> {
   if (params === undefined) {
     return ok(body);
   }
+
   for (const key of Object.keys(params)) {
     if (URL_KEY_REGEX.test(key) || owned.has(key)) {
       return err(
@@ -181,6 +192,7 @@ export function mergeParams(
       );
     }
   }
+
   return ok({ ...body, ...params });
 }
 
@@ -200,5 +212,35 @@ export function isCustomSize(value: unknown): value is CustomImageSize {
 export function sourceSizeOf(input: TaskInput): CustomImageSize | undefined {
   const fromData =
     input.image === undefined ? undefined : dataUrlImageSize(input.image);
+
   return fromData ?? input.sourceSize;
+}
+
+/** A thrown value as a `MotifError` that always carries a code. */
+export function withCode(
+  error: unknown,
+  model: string,
+  task: TaskId
+): MotifError {
+  if (error instanceof CreativeOptionError) {
+    return invalidOption(error.message, {
+      available: error.availableIds,
+      field: error.field,
+      ...(error.incompatibleFields !== undefined && {
+        incompatibleFields: error.incompatibleFields,
+      }),
+      task,
+    });
+  }
+
+  const motif = toMotifError(error);
+
+  if (motif.code !== undefined) {
+    return motif;
+  }
+
+  return new MotifError(motif.message, 0, INVALID_OPTION, undefined, {
+    model,
+    task,
+  });
 }

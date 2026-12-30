@@ -159,9 +159,8 @@ export interface TaskRunContext {
 
 /** A spec fit to store: no functions, and no input but the prompt history names. */
 function storableContext(context: TaskRunContext): TaskRunContext {
-  const { data, render, ...spec } = context.spec;
-  void data;
-  void render;
+  const { data: _data, render: _render, ...spec } = context.spec;
+
   return {
     ...context,
     target: { ...context.target, path: resolve(context.target.path) },
@@ -185,16 +184,20 @@ async function resolveSource(
       resolution: "1K",
     };
   }
+
   if (spec.sourceOptional === true) {
     return undefined;
   }
+
   const last = await getLastGeneration();
+
   if (!last) {
     exitNoPrevious(
       `No previous generation to run ${spec.command} against`,
       emitOpts.format
     );
   }
+
   return {
     aspect: last.aspect,
     path: last.output,
@@ -221,15 +224,20 @@ function resolveTarget(
       path: validateOutput(emitOpts.format, input.output),
     };
   }
+
   const extension = outputExtension(spec, video);
+
   if (source === undefined) {
     const name = withExtension(generateFilename(spec.command), extension);
+
     return {
       directoryMode: false,
       path: validateOutput(emitOpts.format, name),
     };
   }
+
   const directoryMode = spec.writesDirectory === true;
+
   return {
     directoryMode,
     path: derivedOutputPath(
@@ -253,6 +261,7 @@ function plannedOutput(
   if (!spec.writesFiles) {
     return null;
   }
+
   return target.directoryMode
     ? target.path
     : withFileExtension(target.path, outputExtension(spec, video));
@@ -270,13 +279,16 @@ async function sourceInput(
   if (source === undefined) {
     return {};
   }
+
   try {
     if (!video) {
       return { image: await imageSource(source.path) };
     }
+
     const header = REMOTE_URL_REGEX.test(source.path)
       ? undefined
       : await readVideoHeader(source.path);
+
     return {
       ...(header !== undefined && { sourceVideo: header }),
       video: await videoSource(client, source.path, dryRun),
@@ -294,6 +306,7 @@ function exitSourceError(
   if (error instanceof MotifError) {
     exitTaskError(error, emitOpts.format, { task: spec.task });
   }
+
   handleError(error, "INVALID_IMAGE_PATH", emitOpts.format);
 }
 
@@ -326,11 +339,14 @@ function startProgress(
 } {
   if (withChrome) {
     console.log(chalk.bold(`\n${spec.verb}...`));
+
     if (source !== undefined) {
       console.log(`Source: ${chalk.dim(source.path)}`);
     }
   }
+
   const spinner = withChrome ? ora(`${spec.verb}...`).start() : null;
+
   return {
     report: (status, queuePosition) => {
       if (spinner) {
@@ -389,8 +405,10 @@ async function recordRun(
     if (spec.writesFiles) {
       await addGenerations([], output.cost);
     }
+
     return;
   }
+
   await addGeneration(generationRecord(spec, output, source, primary));
 }
 
@@ -402,12 +420,15 @@ export async function runTask(
 ): Promise<void> {
   const dryRun = input.dryRun === true;
   const source = await resolveSource(input, spec, emitOpts);
+
   const video =
     source !== undefined &&
     spec.sourceKind === "image-or-video" &&
     isVideoPath(source.path);
+
   const target = resolveTarget(input, source, spec, video, emitOpts);
   const client = motifClient(config);
+
   const taskInput: TaskInput = {
     ...spec.input,
     ...(await sourceInput(client, spec, source, video, dryRun, emitOpts)),
@@ -420,9 +441,11 @@ export async function runTask(
     target.directoryMode ? undefined : target.path,
     dryRun
   );
+
   if (planned.isErr()) {
     exitTaskError(planned.error, emitOpts.format, { task: spec.task });
   }
+
   const { plan } = planned.value;
 
   if (dryRun) {
@@ -441,9 +464,11 @@ export async function runTask(
       },
       emitOpts
     );
+
     if (!isStructured(emitOpts.format)) {
       printDryRun(spec, plan, source, output);
     }
+
     return;
   }
 
@@ -459,6 +484,7 @@ export async function runTask(
   }
 
   const taskRun: TaskRunContext = { open: input.open, source, spec, target };
+
   if (input.async === true) {
     await submitAsyncRun(
       client,
@@ -473,6 +499,7 @@ export async function runTask(
       },
       emitOpts
     );
+
     return;
   }
 
@@ -480,6 +507,7 @@ export async function runTask(
   const progress = startProgress(spec, source, withChrome);
   const onProgress = progress.report;
   const context = { model: plan.model, task: spec.task };
+
   const pending = trackSubmission((requestId) =>
     runsQueued(plan, { onProgress })
       ? pendingRun(
@@ -491,6 +519,7 @@ export async function runTask(
         )
       : undefined
   );
+
   const ran = await client.run(spec.task, {
     ...planned.value.input,
     onProgress,
@@ -498,6 +527,7 @@ export async function runTask(
       onSubmitted: pending.onSubmitted,
     }),
   });
+
   if (ran.isErr()) {
     progress.spinner?.fail(`${spec.verb} failed`);
     exitTaskError(ran.error, emitOpts.format, {
@@ -505,7 +535,35 @@ export async function runTask(
       pending: await pending.written(),
     });
   }
+
   await finishTaskRun(taskRun, progress.spinner, ran.value, emitOpts);
+}
+
+async function saveTaskOutput(
+  output: TaskOutput,
+  target: Target,
+  spec: TaskRunSpec
+) {
+  if (output.files.length === 0 && spec.writesFiles) {
+    throw new Error(
+      `${spec.command} produced no downloadable output: the response carried no files`
+    );
+  }
+
+  const { failed, written: saved } = await saveFiles(
+    output.files,
+    target.directoryMode ? { directory: target.path } : { paths: [target.path] }
+  );
+
+  const written =
+    spec.task === "layers" &&
+    target.directoryMode &&
+    failed.length === 0 &&
+    output.files.every((file) => file.label === undefined)
+      ? await backgroundFirst(saved)
+      : saved;
+
+  return { failed, written };
 }
 
 /**
@@ -520,38 +578,27 @@ export async function finishTaskRun(
 ): Promise<void> {
   const withChrome = !isStructured(emitOpts.format) && spec.quiet !== true;
   const context = { model: output.model, task: spec.task };
+
   try {
-    if (output.files.length === 0 && spec.writesFiles) {
-      throw new Error(
-        `${spec.command} produced no downloadable output: the response carried no files`
-      );
-    }
-    const { failed, written: saved } = await saveFiles(
-      output.files,
-      target.directoryMode
-        ? { directory: target.path }
-        : { paths: [target.path] }
-    );
-    const written =
-      spec.task === "layers" &&
-      target.directoryMode &&
-      failed.length === 0 &&
-      output.files.every((file) => file.label === undefined)
-        ? await backgroundFirst(saved)
-        : saved;
+    const { failed, written } = await saveTaskOutput(output, target, spec);
     spinner?.succeed(`${spec.verb} complete`);
+
     if (withChrome) {
       console.log(
         `Cost: ${chalk.yellow(formatRunCost(costFields(output.cost)))}`
       );
+
       for (const file of written) {
         console.log(savedLine(file));
       }
     }
+
     const [primary] = written;
+
     const recording = await recordingFailure(async () => {
       await recordRun(spec, output, source, primary);
     });
+
     forgetPendingRun(output.requestId);
 
     const fields = {
@@ -574,15 +621,18 @@ export async function finishTaskRun(
           }),
       ...spec.detail,
     };
+
     const data = spec.data?.(output) ?? output.data;
     emit({ ...fields, ...withoutKeys(data, fields) }, emitOpts);
 
     if (!isStructured(emitOpts.format)) {
       const body = spec.render?.(output);
+
       if (hasText(body)) {
         console.log(body);
       }
     }
+
     openAfterRun(primary?.path, open);
     exitIfNotSaved(
       failed,

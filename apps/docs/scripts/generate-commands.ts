@@ -59,6 +59,7 @@ const DESCRIBE = z.object({
 });
 
 type Option = z.infer<typeof OPTION>;
+
 type Described = z.infer<typeof DESCRIBE>;
 
 /** What a command page says about the command line: read from `--describe`. */
@@ -74,9 +75,11 @@ interface Facts {
 
 function readDescribe(cwd: string, home: string): Described {
   const { code, out } = motif(["--describe", "--format", "json"], cwd, home);
+
   if (code !== 0) {
     throw new Error(`motif --describe exited ${code}`);
   }
+
   return DESCRIBE.parse(JSON.parse(out));
 }
 
@@ -84,6 +87,7 @@ function readDescribe(cwd: string, home: string): Described {
  * the same way. A synopsis with no `[options]` is left as it is. */
 function optionsLast(usage: string): string {
   const tokens = usage.split(" ");
+
   return tokens.includes("[options]")
     ? `${tokens.filter((token) => token !== "[options]").join(" ")} [options]`
     : usage;
@@ -99,6 +103,7 @@ const withoutOptions = (usage: string): string =>
  * the one its spec names. */
 function factsFor(spec: CommandSpec, described: Described): Facts {
   const entry = described.commands[spec.id];
+
   if (entry === undefined) {
     if (spec.undescribed === true) {
       return {
@@ -109,19 +114,25 @@ function factsFor(spec: CommandSpec, described: Described): Facts {
         synopsis: [spec.example.args],
       };
     }
+
     throw new Error(`motif --describe has no command "${spec.id}"`);
   }
+
   const { cli } = entry;
+
   if (cli === undefined) {
     throw new Error(`motif --describe gave "${spec.id}" no command line`);
   }
+
   const subcommands = cli.subcommands ?? [];
   const lead = subcommands.find((sub) => sub.name === spec.leads);
+
   if (subcommands.length > 0 && lead === undefined) {
     throw new Error(
       `${spec.id} has subcommands, so its spec must name the one that leads (leads: ...)`
     );
   }
+
   return {
     description: entry.description,
     options: [...(lead?.options ?? []), ...cli.options],
@@ -144,10 +155,13 @@ function ownOptions(
   common: readonly Option[]
 ): readonly Option[] {
   const longs = new Set(options.map((option) => option.long));
+
   if (!common.every((option) => longs.has(option.long))) {
     return options;
   }
+
   const shared = new Set(common.map((option) => option.long));
+
   return options.filter((option) => !shared.has(option.long));
 }
 
@@ -174,14 +188,17 @@ const inline = (code: string): string => `\`${code.replaceAll("`", "")}\``;
 
 function pictures(items: readonly Picture[]): string {
   const ratio = items.find((item) => item.ratio !== undefined)?.ratio;
+
   const style =
     ratio === undefined
       ? ""
       : ` style={{ aspectRatio: "${ratio}", objectFit: "cover" }}`;
+
   const figures = items.map((item) => {
     if (!existsSync(join(IMAGES, item.file))) {
       throw new Error(`Missing picture public/images/commands/${item.file}`);
     }
+
     return [
       "  <figure>",
       `    <img src="/images/commands/${item.file}" alt="${item.alt}" loading="lazy"${style} />`,
@@ -189,6 +206,7 @@ function pictures(items: readonly Picture[]): string {
       "  </figure>",
     ].join("\n");
   });
+
   return [
     `<div class="docs-pictures docs-pictures-${items.length}">`,
     ...figures,
@@ -222,6 +240,7 @@ function modelsSection(spec: CommandSpec, facts: Facts): string[] {
       "",
     ];
   }
+
   if (spec.id === "series") {
     return [
       "## Models and price",
@@ -230,6 +249,7 @@ function modelsSection(spec: CommandSpec, facts: Facts): string[] {
       "",
     ];
   }
+
   if (spec.id === "sheet") {
     return [
       "## Models and price",
@@ -238,6 +258,7 @@ function modelsSection(spec: CommandSpec, facts: Facts): string[] {
       "",
     ];
   }
+
   return [];
 }
 
@@ -245,26 +266,32 @@ function dryRunSection(spec: CommandSpec, facts: Facts): string[] {
   if (spec.dryRunNote !== undefined) {
     return ["## Dry run", "", spec.dryRunNote, ""];
   }
+
   if (!facts.supportsDryRun) {
     return [];
   }
+
   const hasFields = facts.options.some((entry) => entry.long === "--fields");
+
   const { command, hasRate, output, outputKind, unknownCost } = dryRun(
     spec,
     spec.example,
     hasFields
   );
+
   const costSentence = hasRate
     ? "`costRate` is the price per compute second. The total stays `null` unless fal reports a charge or billable usage. [How to read a price](/results#read-a-price)."
     : unknownCost
       ? "The price depends on usage. A cost of `null` means the total is unknown."
       : "The dry run estimates the cost in US dollars without calling fal.";
+
   const outputSentence =
     outputKind === "path"
       ? " The example shows `output` relative to the current directory."
       : outputKind === "none"
         ? " For a text or data response, `output` is `null`."
         : "";
+
   return [
     "## Dry run",
     "",
@@ -286,9 +313,11 @@ function optionsSection(
   takesCommon: boolean
 ): string[] {
   const common = "[common options](/commands#common-options)";
+
   if (own.length === 0) {
     return takesCommon ? ["## Options", "", `See the ${common}.`, ""] : [];
   }
+
   return [
     "## Options",
     "",
@@ -308,10 +337,13 @@ function commandPage(
 ): string {
   const own = ownOptions(facts.options, common);
   const takesCommon = own.length < facts.options.length;
+
   const inputs = (spec.example.inputs ?? []).map(
     (file) => `[${file}](/images/commands/${file})`
   );
+
   const sameExample = facts.synopsis.join("\n") === spec.example.args;
+
   const lines: string[] = [
     "---",
     `title: ${JSON.stringify(spec.headline)}`,
@@ -367,6 +399,7 @@ function commandPage(
     ...modelsSection(spec, facts),
     ...dryRunSection(spec, facts),
   ];
+
   return `${lines.join("\n").trimEnd()}\n`;
 }
 
@@ -385,6 +418,7 @@ function indexPage(described: Described): string {
     "</table>",
     "",
   ]);
+
   return [
     "---",
     "title: Commands",
@@ -426,7 +460,9 @@ function main(): void {
       "The CLI is not built. Run `pnpm --filter @howells/motif-cli build` first; turbo does this before `@motif/docs` builds."
     );
   }
+
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), "motif-docs-home-")));
+
   try {
     const described = readDescribe(scratch, scratch);
 
@@ -448,6 +484,7 @@ function main(): void {
           group.commands.map((spec) => spec.id)
         )
       );
+
       for (const spec of group.commands) {
         writeFileSync(
           join(folder, `${spec.id}.mdx`),

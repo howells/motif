@@ -69,27 +69,35 @@ export function requestedSize(
   body: Readonly<Record<string, unknown>>
 ): CustomImageSize | null {
   const { canvas_size: canvas, image_size: size } = body;
+
   if (typeof size === "string") {
     const fixed = WIDTH_BY_HEIGHT_REGEX.exec(size);
+
     if (fixed?.[1] !== undefined && fixed[2] !== undefined) {
       return { height: Number(fixed[2]), width: Number(fixed[1]) };
     }
+
     return Object.hasOwn(FAL_PRESET_SIZES, size)
       ? (FAL_PRESET_SIZES[size] ?? null)
       : null;
   }
+
   if (typeof size === "object" && size !== null) {
     const { height, width } = { height: undefined, width: undefined, ...size };
+
     return typeof height === "number" && typeof width === "number"
       ? { height, width }
       : null;
   }
+
   if (Array.isArray(canvas) && canvas.length === 2) {
     const [width, height] = canvas.map((edge: unknown) => edge);
+
     return typeof width === "number" && typeof height === "number"
       ? { height, width }
       : null;
   }
+
   return null;
 }
 
@@ -105,12 +113,15 @@ function greatestCommonDivisor(a: number, b: number): number {
 /** The ratio's terms in lowest form, or null for `"auto"`. */
 function ratioTerms(aspect: AspectRatio): [number, number] | null {
   const terms = ASPECT_TERMS_REGEX.exec(aspect);
+
   if (terms === null) {
     return null;
   }
+
   const width = Number(terms[1]);
   const height = Number(terms[2]);
   const divisor = greatestCommonDivisor(width, height);
+
   return [width / divisor, height / divisor];
 }
 
@@ -141,15 +152,19 @@ export function exactImageSize(
   resolution: Resolution
 ): CustomImageSize | null {
   const terms = ratioTerms(aspect);
+
   if (terms === null) {
     return null;
   }
+
   const [width, height] = terms;
+
   const scale = scaleWithin(
     RESOLUTION_LONG_EDGE[resolution],
     Math.max(width, height),
     EDGE_MULTIPLE
   );
+
   return { height: height * scale, width: width * scale };
 }
 
@@ -161,6 +176,7 @@ export function withinImageSizeBounds(
   const long = Math.max(size.width, size.height);
   const short = Math.min(size.width, size.height);
   const pixels = size.width * size.height;
+
   return !(
     (bounds.maxRatio !== undefined && long / short > bounds.maxRatio) ||
     (bounds.maxEdge !== undefined && long > bounds.maxEdge) ||
@@ -184,37 +200,45 @@ export function boundedImageSize(
   bounds: ImageSizeBounds
 ): CustomImageSize | null | undefined {
   const terms = ratioTerms(aspect);
+
   if (terms === null) {
     return null;
   }
+
   const [width, height] = terms;
   const unit = bounds.multipleOf ?? EDGE_MULTIPLE;
   let scale = scaleWithin(longEdge, Math.max(width, height), unit);
+
   if (bounds.maxEdge !== undefined) {
     scale = Math.min(
       scale,
       roundDownTo(bounds.maxEdge / Math.max(width, height), unit)
     );
   }
+
   if (bounds.maxPixels !== undefined) {
     scale = Math.min(
       scale,
       roundDownTo(Math.sqrt(bounds.maxPixels / (width * height)), unit)
     );
   }
+
   if (bounds.minEdge !== undefined) {
     scale = Math.max(
       scale,
       roundUpTo(bounds.minEdge / Math.min(width, height), unit)
     );
   }
+
   if (bounds.minPixels !== undefined) {
     scale = Math.max(
       scale,
       roundUpTo(Math.sqrt(bounds.minPixels / (width * height)), unit)
     );
   }
+
   const size = { height: height * scale, width: width * scale };
+
   return withinImageSizeBounds(size, bounds) ? size : undefined;
 }
 

@@ -73,6 +73,7 @@ function isGenerationContext(run: object): run is GenerationContext {
 function isTaskContext(run: object): run is TaskRunContext {
   const spec: unknown = Reflect.get(run, "spec");
   const target: unknown = Reflect.get(run, "target");
+
   return (
     typeof spec === "object" &&
     spec !== null &&
@@ -86,12 +87,15 @@ function isTaskContext(run: object): run is TaskRunContext {
 /** Where a pending run's files were going. */
 function plannedOutput(pending: PendingRun): string | null {
   const { run } = pending;
+
   if (pending.pipeline === "generation" && isGenerationContext(run)) {
     return run.outputPath;
   }
+
   if (isTaskContext(run)) {
     return run.spec.writesFiles ? run.target.path : null;
   }
+
   return null;
 }
 
@@ -108,20 +112,27 @@ function listRow(pending: PendingRun) {
 
 async function listPending(emitOpts: EmitOptions): Promise<void> {
   const rows = (await listPendingRuns()).map(listRow);
+
   if (isStructured(emitOpts.format)) {
     emit({ command: "resume", pending: rows, total: rows.length }, emitOpts);
+
     return;
   }
+
   if (rows.length === 0) {
     console.log(chalk.yellow("No pending runs"));
+
     return;
   }
+
   console.log(chalk.bold("\nPending runs:"));
+
   for (const row of rows) {
     console.log(
       `  ${row.requestId}  ${row.command}  ${chalk.dim(row.submittedAt)}  ${chalk.dim(row.output ?? "no file")}`
     );
   }
+
   console.log(chalk.dim("\nCollect one with: motif resume <requestId>"));
 }
 
@@ -145,12 +156,14 @@ function withOutput(
 ): PendingRun {
   const path = validateOutput(format, output);
   const run: object = pending.run;
+
   if (pending.pipeline === "generation") {
     return {
       ...pending,
       run: { ...run, explicitOutput: true, outputPath: path },
     };
   }
+
   return {
     ...pending,
     run: {
@@ -163,6 +176,7 @@ function withOutput(
 /** Make sure the output can be written before waiting on fal. */
 async function prepare(pending: PendingRun, format: EmitOptions["format"]) {
   const { run } = pending;
+
   if (isGenerationContext(run)) {
     await prepareOutput(validateOutput(format, run.outputPath), "file", format);
   } else if (isTaskContext(run) && run.spec.writesFiles) {
@@ -181,6 +195,7 @@ async function checkStatus(
   emitOpts: EmitOptions
 ): Promise<void> {
   const checked = await client.status(pending.plan, pending.requestId);
+
   if (checked.isErr()) {
     exitTaskError(checked.error, emitOpts.format, {
       model: pending.plan.model,
@@ -188,11 +203,15 @@ async function checkStatus(
       task: pending.plan.task,
     });
   }
+
   const { error, queuePosition, status } = checked.value;
+
   if (status === "failed") {
     removePendingRun(pending.requestId);
   }
+
   const output = plannedOutput(pending);
+
   if (isStructured(emitOpts.format)) {
     emit(
       {
@@ -208,14 +227,19 @@ async function checkStatus(
       },
       emitOpts
     );
+
     return;
   }
+
   const position =
     queuePosition === undefined ? "" : ` (queue position ${queuePosition})`;
+
   console.log(`${pending.requestId}  ${pending.command}  ${status}${position}`);
+
   if (error !== undefined) {
     console.log(chalk.red(`  Error: ${error}`));
   }
+
   if (status === "completed") {
     console.log(chalk.dim(`  Collect with: motif resume ${pending.requestId}`));
   }
@@ -228,9 +252,11 @@ async function collect(
   emitOpts: EmitOptions
 ): Promise<void> {
   const { plan, run } = pending;
+
   const spinner: Ora | null = isStructured(emitOpts.format)
     ? null
     : ora(`Collecting ${pending.command}...`).start();
+
   const resumed = await client.resumePlan(
     plan,
     pending.requestId,
@@ -243,6 +269,7 @@ async function collect(
       }
     }
   );
+
   if (resumed.isErr()) {
     spinner?.fail("Could not collect the run");
     exitTaskError(resumed.error, emitOpts.format, {
@@ -260,12 +287,15 @@ async function collect(
       client,
       emitOpts
     );
+
     return;
   }
+
   if (isTaskContext(run)) {
     const definition = TASK_VERBS.find(
       (verb) => verb.command === run.spec.command
     );
+
     await finishTaskRun(
       {
         ...run,
@@ -280,8 +310,10 @@ async function collect(
       resumed.value,
       emitOpts
     );
+
     return;
   }
+
   handleError(
     new Error(
       `The pending record for ${pending.requestId} is missing what ${pending.command} needs to finish`
@@ -300,6 +332,7 @@ async function resume(
     format: resolveFormat(options.format),
     sanitize: true,
   };
+
   if (requestId === undefined) {
     if (
       hasText(options.output) ||
@@ -314,9 +347,12 @@ async function resume(
         emitOpts.format
       );
     }
+
     await listPending(emitOpts);
+
     return;
   }
+
   if (!isRequestId(requestId)) {
     handleError(
       new Error(`Not a request id: ${JSON.stringify(requestId)}`),
@@ -324,6 +360,7 @@ async function resume(
       emitOpts.format
     );
   }
+
   if (
     options.status === true &&
     (options.dryRun === true ||
@@ -338,10 +375,13 @@ async function resume(
       emitOpts.format
     );
   }
+
   const stored = await loadPendingRun(requestId);
+
   if (stored === undefined) {
     exitNotPending(requestId, emitOpts);
   }
+
   const pending = hasText(options.output)
     ? withOutput(stored, options.output, emitOpts.format)
     : stored;
@@ -360,6 +400,7 @@ async function resume(
       },
       emitOpts
     );
+
     if (!isStructured(emitOpts.format)) {
       console.log(chalk.bold("\nDry run: fal not contacted\n"));
       console.log(`  Resumes: ${pending.command} (${requestId})`);
@@ -368,11 +409,13 @@ async function resume(
       );
       console.log("  Collecting this run makes no new inference request.");
     }
+
     return;
   }
 
   if (options.status === true) {
     await checkStatus(pending, motifClient(await loadConfig()), emitOpts);
+
     return;
   }
 

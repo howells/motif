@@ -8,7 +8,7 @@ catalog:
   "@ai-sdk/replicate": "^3.0.48"
   "@howells/envy": "^0.3.7"
   "@howells/husky": "^0.3.0"
-  "@howells/lint": "^3.5.1"
+  "@howells/lint": "4.4.0"
   "@howells/typescript-config": "^0.1.8"
   "@tailwindcss/postcss": "^4.3.3"
   "@types/node": "^26.6.2"
@@ -21,6 +21,7 @@ catalog:
   "commander": "^15.0.0"
   "husky": "^9.1.7"
   "ink": "^7.1.1"
+  "ink-testing-library": "^4.0.0"
   "ink-text-input": "^6.0.0"
   "lint-staged": "^17.5.1"
   "neverthrow": "^8.2.0"
@@ -39,7 +40,6 @@ catalog:
   "vite": "8.4.6"
   "vitest": "^5.0.1"
   "zod": "^4.6.7"
-
 
 # Local Vercel builds also need the Linux runtime's native dependencies.
 supportedArchitectures:

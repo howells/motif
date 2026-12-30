@@ -16,6 +16,7 @@ const RESULT = { images: [REMOTE_PNG] };
 
 function pendingFiles(dir: string): string[] {
   const path = join(dir, ".motif", "pending");
+
   return existsSync(path) ? readdirSync(path) : [];
 }
 
@@ -23,12 +24,14 @@ function loggedRequests(logPath: string): { method: string; url: string }[] {
   if (!existsSync(logPath)) {
     return [];
   }
+
   return readFileSync(logPath, "utf-8")
     .trim()
     .split("\n")
     .filter(Boolean)
     .map((line) => {
       const parsed = json(line);
+
       return {
         method: String(parsed.method),
         url: String(parsed.url),
@@ -50,7 +53,9 @@ describe("CLI --async submission", () => {
 
     expect(submitted.code).toBe(0);
     expect(submitted.stderr).toBe("");
+
     const payload = json(submitted.stdout);
+
     expect(payload).toMatchObject({
       async: true,
       command: "generate",
@@ -72,6 +77,7 @@ describe("CLI --async submission", () => {
       ["resume", "fake-request", "--format", "json"],
       RESULT
     );
+
     expect(collected.code).toBe(0);
     expect(
       objects(json(collected.stdout).images).map((i) => i.path)
@@ -121,6 +127,7 @@ describe("CLI --async submission", () => {
       ["resume", "fake-request", "--format", "json"],
       RESULT
     );
+
     expect(collected.code).toBe(0);
     expect(existsSync(join(dir, "clean.png"))).toBe(true);
     expect(pendingFiles(dir)).toStrictEqual([]);
@@ -152,6 +159,7 @@ describe("CLI --async submission", () => {
     );
 
     const logPath = join(dir, "status.ndjson");
+
     const checked = await motif(
       dir,
       ["resume", "fake-request", "--status", "--format", "json"],
@@ -176,21 +184,25 @@ describe("CLI --async submission", () => {
 
   it("refuses motif resume --status without a request id and clears stale records on 404", async () => {
     const dir = project();
+
     const bare = await motif(
       dir,
       ["resume", "--status", "--format", "json"],
       RESULT
     );
+
     expect(bare.code).toBe(2);
     expect(json(bare.stderr).code).toBe("INVALID_OPTION");
 
     await motif(dir, ["a cat", "--async", "--format", "json"], RESULT);
+
     const missing = await motif(
       dir,
       ["resume", "fake-request", "--status", "--format", "json"],
       RESULT,
       { FAKE_FAL_STATUS_HTTP: "404" }
     );
+
     expect(missing.code).toBe(4);
     expect(json(missing.stderr).code).toBe("REQUEST_NOT_FOUND");
     expect(pendingFiles(dir)).toStrictEqual([]);
@@ -206,6 +218,7 @@ describe("CLI --async submission", () => {
         ["resume", "fake-request", "--status", ...extra, "--format", "json"],
         RESULT
       );
+
       expect(conflict.code).toBe(2);
       expect(json(conflict.stderr).code).toBe("INVALID_OPTION");
     }
@@ -216,6 +229,7 @@ describe("CLI --async submission", () => {
       RESULT,
       { FAKE_FAL_STATUS: "FAILED", FAKE_FAL_STATUS_ERROR: "out of memory" }
     );
+
     expect(failed.code).toBe(0);
     expect(json(failed.stdout)).toMatchObject({
       error: "out of memory",

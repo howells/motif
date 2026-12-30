@@ -61,20 +61,24 @@ export type Backend = (call: Call) => Promise<Answer>;
 
 export function modelInfo(model: string): ModelInfo {
   const entry = Object.entries(MODELS).find(([id]) => id === model);
+
   if (entry === undefined) {
     throw new Error(
       `No price for ${model}. Known models: ${Object.keys(MODELS).join(", ")}`
     );
   }
+
   return entry[1];
 }
 
 export function usageCost(model: string, usage: Usage): number {
   const info = modelInfo(model);
+
   const input =
     usage.input +
     usage.cacheWrite * CACHE_WRITE_MULTIPLIER +
     usage.cacheRead * CACHE_READ_MULTIPLIER;
+
   return (input * info.input + usage.output * info.output) / 1_000_000;
 }
 
@@ -82,15 +86,18 @@ function parseUsage(value: unknown): Usage | null {
   if (!isRecord(value)) {
     return null;
   }
+
   const {
     input_tokens: input,
     output_tokens: output,
     cache_creation_input_tokens: cacheWrite,
     cache_read_input_tokens: cacheRead,
   } = value;
+
   if (typeof input !== "number" || typeof output !== "number") {
     return null;
   }
+
   return {
     input,
     output,
@@ -103,11 +110,14 @@ function parseApiAnswer(model: string, value: unknown): Answer {
   const malformed = new Error(
     `Unexpected Messages API response: ${JSON.stringify(value).slice(0, 500)}`
   );
+
   if (!isRecord(value)) {
     throw malformed;
   }
+
   const { content, stop_reason: stopReason } = value;
   const usage = parseUsage(value.usage);
+
   if (
     !Array.isArray(content) ||
     typeof stopReason !== "string" ||
@@ -115,11 +125,13 @@ function parseApiAnswer(model: string, value: unknown): Answer {
   ) {
     throw malformed;
   }
+
   return {
     text: content
-      .filter(isRecord)
       .flatMap((block) =>
-        block.type === "text" && typeof block.text === "string"
+        isRecord(block) &&
+        block.type === "text" &&
+        typeof block.text === "string"
           ? [block.text]
           : []
       )
@@ -155,18 +167,22 @@ function requestBody(call: Call, system: string): MessagesRequest {
     ],
     messages: [{ role: "user", content: call.user }],
   };
+
   if (modelInfo(call.model).sampling) {
     body.temperature = 0;
   }
+
   if (call.effort !== undefined) {
     body.output_config = { effort: call.effort };
   }
+
   return body;
 }
 
 function apiBackend(apiKey: string, system: string): Backend {
   return async (call) => {
     const body = JSON.stringify(requestBody(call, system));
+
     for (let attempt = 1; ; attempt++) {
       const response = await fetch(API_URL, {
         method: "POST",
@@ -178,18 +194,24 @@ function apiBackend(apiKey: string, system: string): Backend {
         body,
         signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
       });
-      if (response.ok) {
-        const message: unknown = await response.json();
-        return parseApiAnswer(call.model, message);
+
+      if (!response.ok) {
+        const retriable = response.status === 429 || response.status >= 500;
+
+        if (!retriable || attempt === MAX_ATTEMPTS) {
+          throw new Error(
+            `Anthropic API ${response.status}: ${await response.text()}`
+          );
+        }
+
+        const retryAfter = Number(response.headers.get("retry-after"));
+        await sleep(retryAfter > 0 ? retryAfter * 1000 : 2 ** attempt * 1000);
+        continue;
       }
-      const retriable = response.status === 429 || response.status >= 500;
-      if (!retriable || attempt === MAX_ATTEMPTS) {
-        throw new Error(
-          `Anthropic API ${response.status}: ${await response.text()}`
-        );
-      }
-      const retryAfter = Number(response.headers.get("retry-after"));
-      await sleep(retryAfter > 0 ? retryAfter * 1000 : 2 ** attempt * 1000);
+
+      const message: unknown = await response.json();
+
+      return parseApiAnswer(call.model, message);
     }
   };
 }
@@ -217,9 +239,11 @@ function claudeArgs(call: Call, systemPromptFile: string): string[] {
     "--output-format",
     "json",
   ];
+
   if (call.effort !== undefined) {
     args.push("--effort", call.effort);
   }
+
   return args;
 }
 
@@ -236,6 +260,7 @@ async function runProcess(
       stdio: ["pipe", "pipe", "pipe"],
       timeout: CALL_TIMEOUT_MS,
     });
+
     let stdout = "";
     let stderr = "";
     child.stdout.setEncoding("utf-8");
@@ -250,8 +275,10 @@ async function runProcess(
     child.on("close", (code, signal) => {
       if (code === 0) {
         resolve(stdout);
+
         return;
       }
+
       const detail = stderr.trim() === "" ? stdout.trim() : stderr.trim();
       reject(new Error(`${command} exited with ${code ?? signal}: ${detail}`));
     });
@@ -263,10 +290,13 @@ function parseClaudeResult(stdout: string): Answer {
   const malformed = new Error(
     `Unexpected claude -p output: ${stdout.slice(0, 500)}`
   );
+
   const value: unknown = JSON.parse(stdout);
+
   if (!isRecord(value)) {
     throw malformed;
   }
+
   const {
     result,
     is_error: isError,
@@ -274,7 +304,9 @@ function parseClaudeResult(stdout: string): Answer {
     stop_reason: stopReason,
     total_cost_usd: costUsd,
   } = value;
+
   const usage = parseUsage(value.usage);
+
   if (
     typeof result !== "string" ||
     typeof subtype !== "string" ||
@@ -283,9 +315,11 @@ function parseClaudeResult(stdout: string): Answer {
   ) {
     throw malformed;
   }
+
   if (isError !== false) {
     throw new Error(`claude -p failed (${subtype}): ${result}`);
   }
+
   return {
     text: result,
     stopReason: typeof stopReason === "string" ? stopReason : subtype,
@@ -302,6 +336,7 @@ function claudeCliBackend(systemPromptFile: string, cwd: string): Backend {
       call.user,
       cwd
     );
+
     return parseClaudeResult(stdout);
   };
 }
@@ -319,10 +354,13 @@ export async function withBackend<T>(
   if (apiKey !== undefined) {
     return await run(apiBackend(apiKey, system));
   }
+
   const workDir = mkdtempSync(join(tmpdir(), "motif-routing-"));
+
   try {
     const systemPromptFile = join(workDir, "system-prompt.md");
     writeFileSync(systemPromptFile, system);
+
     return await run(claudeCliBackend(systemPromptFile, workDir));
   } finally {
     rmSync(workDir, { recursive: true, force: true });

@@ -31,7 +31,9 @@ export function outputFormatsOf(
   if (config.supportsOutputFormat !== true) {
     return [];
   }
+
   const formats = config.supportedOutputFormats ?? DEFAULT_OUTPUT_FORMATS;
+
   return editing ? (config.supportedEditOutputFormats ?? formats) : formats;
 }
 
@@ -53,6 +55,7 @@ export function countLimit(
     format !== undefined &&
     limits.singleImageFormats?.some((candidate) => candidate === format) ===
       true;
+
   return single ? 1 : limits.maxCount;
 }
 
@@ -63,11 +66,14 @@ export function countRefusal(
   format?: string
 ): string | undefined {
   const limit = countLimit(limits, format);
+
   if (limit === undefined || count <= limit) {
     return undefined;
   }
+
   const noun = limit === 1 ? "image" : "images";
   const as = limit === 1 && limits.maxCount !== 1 ? ` as ${format}` : "";
+
   return `${limits.name} makes at most ${limit} ${noun} per request${as}, not ${count}.`;
 }
 
@@ -112,6 +118,7 @@ export function supportedOptions(config: ModelConfig): ModelOption[] {
 export function modelsSupporting(option: ModelOption): string[] {
   return GENERATION_MODELS.filter((id) => {
     const config = MODELS[id];
+
     return config !== undefined && OPTION_CAPABILITIES[option](config);
   });
 }

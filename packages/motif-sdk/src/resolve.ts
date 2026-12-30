@@ -127,42 +127,55 @@ export type TaskResolution = TaskResolved | TaskUnresolved;
 
 function requirements(request: TaskRequest): Capability[] {
   const needed: Capability[] = [];
+
   if (request.source !== undefined) {
     needed.push(request.source);
   }
+
   if (request.transparent === true) {
     needed.push("transparency");
   }
+
   if ((request.references ?? 0) > 0) {
     needed.push("references");
   }
+
   if (request.mask === true) {
     needed.push("mask");
   }
+
   if (request.markup === true) {
     needed.push("markup");
   }
+
   if (request.aspect !== undefined) {
     needed.push("aspect");
   }
+
   if (request.resolution !== undefined) {
     needed.push("resolution");
   }
+
   if ((request.count ?? 1) > 1) {
     needed.push("count");
   }
+
   if (request.seed === true) {
     needed.push("seed");
   }
+
   if (request.negativePrompt === true) {
     needed.push("negativePrompt");
   }
+
   if (request.outputFormat !== undefined) {
     needed.push("outputFormat");
   }
+
   if (request.rig === true) {
     needed.push("rig");
   }
+
   return needed;
 }
 
@@ -175,26 +188,32 @@ function withinLimits(
   if (capability === "references") {
     return (request.references ?? 0) <= profile.maxReferences;
   }
+
   if (capability === "count") {
     return (
       countRefusal(profile, request.count ?? 1, request.outputFormat) ===
       undefined
     );
   }
+
   if (capability === "aspect") {
     return listed(profile.aspects, request.aspect);
   }
+
   if (capability === "resolution") {
     return listed(profile.resolutions, request.resolution);
   }
+
   if (capability === "outputFormat") {
     const editing =
       (request.references ?? 0) > 0 || request.source !== undefined;
+
     return listed(
       editing ? profile.outputFormats?.edit : profile.outputFormats?.text,
       request.outputFormat
     );
   }
+
   return true;
 }
 
@@ -230,14 +249,18 @@ function acceptedValues(
   if (capability === "aspect") {
     return profile.aspects;
   }
+
   if (capability === "resolution") {
     return profile.resolutions;
   }
+
   if (capability === "outputFormat") {
     const editing =
       (request.references ?? 0) > 0 || request.source !== undefined;
+
     return editing ? profile.outputFormats?.edit : profile.outputFormats?.text;
   }
+
   return undefined;
 }
 
@@ -253,11 +276,13 @@ function check(
       return { blockedBy: "key", missingKey: key, ok: false };
     }
   }
+
   for (const capability of requires) {
     if (!needed.includes(capability)) {
       return { blockedBy: capability, missingInput: true, ok: false };
     }
   }
+
   for (const capability of needed) {
     if (!profile.capabilities.has(capability)) {
       // A Model that takes no count makes one image.
@@ -269,11 +294,14 @@ function check(
             ok: false,
           };
     }
+
     if (!withinLimits(profile, capability, request)) {
       if (capability === "count") {
         const limit = countLimit(profile, request.outputFormat);
+
         return { blockedBy: capability, limit, ok: false };
       }
+
       return {
         accepts: acceptedValues(profile, capability, request),
         blockedBy: capability,
@@ -281,6 +309,7 @@ function check(
       };
     }
   }
+
   return { ok: true };
 }
 
@@ -291,6 +320,19 @@ const TIER_ORDER: Readonly<Record<Tier, readonly Tier[]>> = {
   fast: ["fast", "balanced", "quality"],
   quality: ["quality", "balanced", "fast"],
 };
+
+function formatRefusal(
+  request: TaskRequest,
+  accepts?: readonly string[]
+): string {
+  if (accepts === undefined || accepts.length === 0) {
+    return "takes no output format setting; drop the output format";
+  }
+
+  const editing = (request.references ?? 0) > 0 || request.source !== undefined;
+
+  return `cannot return ${request.outputFormat}${editing ? " from an edit" : ""}; it returns ${accepts.join(", ")}`;
+}
 
 function describeBlock(
   blockedBy: Blocker,
@@ -303,32 +345,34 @@ function describeBlock(
   if (blockedBy === "count" && limit !== undefined) {
     return `cannot make ${request.count ?? 1} images; it makes at most ${limit}`;
   }
+
   if (
     accepts !== undefined &&
     (blockedBy === "aspect" || blockedBy === "resolution")
   ) {
     return `cannot do ${blockedBy} ${request[blockedBy] ?? ""}; it takes ${accepts.join(", ")}`;
   }
+
   if (blockedBy === "resolution" && accepts === undefined) {
     return "takes no resolution setting, so its size is fixed; drop the resolution";
   }
+
   if (blockedBy === "outputFormat" && request.outputFormat !== undefined) {
-    if (accepts === undefined || accepts.length === 0) {
-      return "takes no output format setting; drop the output format";
-    }
-    const editing =
-      (request.references ?? 0) > 0 || request.source !== undefined;
-    return `cannot return ${request.outputFormat}${editing ? " from an edit" : ""}; it returns ${accepts.join(", ")}`;
+    return formatRefusal(request, accepts);
   }
+
   if (missingInput === true) {
     return `needs a ${blockedBy} input`;
   }
+
   if (blockedBy === "key") {
     return `needs ${missingKey ?? "a provider key"}`;
   }
+
   if (blockedBy === "unknown-model") {
     return "is not a Model for this Task";
   }
+
   return `cannot do ${blockedBy}`;
 }
 
@@ -386,6 +430,7 @@ export function resolveTask(
 ): TaskResolution {
   const definition: TaskDefinition = TASKS[task];
   const modes = (definition.modes ?? []).map((mode) => mode.id);
+
   if (request.mode !== undefined && !modes.includes(request.mode)) {
     return unresolved(
       task,
@@ -394,13 +439,17 @@ export function resolveTask(
       `${task} has no mode ${request.mode}. Modes: ${modes.length > 0 ? modes.join(", ") : "none"}.`
     );
   }
+
   const needed = requirements(request);
+
   for (const fixed of fixedModels(task, request, environment)) {
     const result = resolveFixed(task, fixed, request, needed, environment.keys);
+
     if (result !== undefined) {
       return result;
     }
   }
+
   return resolveRanked(
     task,
     request,
@@ -432,17 +481,23 @@ function resolveFixed(
   const { chosenBy, model } = fixed;
   const tier = request.tier ?? DEFAULT_TIER;
   const entries: readonly RankedModel[] = TASKS[task].models;
+
   const entry = entries.find(
     (candidate) => candidate.model === model && candidate.mode === request.mode
   );
+
   const profile = modelProfile(model);
+
   if (entry === undefined || profile === undefined) {
     const servesTask = entries.some((candidate) => candidate.model === model);
+
     if (chosenBy === "look" || (chosenBy === "pin" && servesTask)) {
       return undefined;
     }
+
     return unknownForMode(task, model, request.mode, entries);
   }
+
   const result = check(
     withEntry(profile, entry),
     needed,
@@ -450,11 +505,14 @@ function resolveFixed(
     keys,
     entry.requires
   );
+
   if (result.ok) {
     return resolved(task, model, tier, chosenBy);
   }
+
   const unblockers: Unblocker[] = chosenBy === "model" ? [] : ["model"];
   unblockers.push(unblockerFor(result));
+
   return unresolved(
     task,
     result.blockedBy,
@@ -474,17 +532,23 @@ function unknownForMode(
   mode: string | undefined,
   entries: readonly RankedModel[]
 ): TaskUnresolved {
-  const otherModes = entries
-    .filter((candidate) => candidate.model === model)
-    .map((candidate) => candidate.mode ?? "no mode");
-  const inMode = [
-    ...new Set(
-      entries
-        .filter((candidate) => candidate.mode === mode)
-        .map((candidate) => candidate.model)
-    ),
-  ];
+  const otherModes: string[] = [];
+  const accepted = new Set<string>();
+
+  for (const candidate of entries) {
+    if (candidate.model === model) {
+      otherModes.push(candidate.mode ?? "no mode");
+    }
+
+    if (candidate.mode === mode) {
+      accepted.add(candidate.model);
+    }
+  }
+
+  const inMode = [...accepted];
+
   const where = mode === undefined ? task : `${task} ${mode}`;
+
   if (otherModes.length > 0) {
     return unresolved(
       task,
@@ -493,6 +557,7 @@ function unknownForMode(
       `${model} is not a Model for ${where}; it serves ${task} with ${otherModes.join(", ")}. ${where} accepts: ${inMode.join(", ")}.`
     );
   }
+
   return unresolved(
     task,
     "unknown-model",
@@ -505,6 +570,7 @@ function unblockerFor(result: Extract<Check, { ok: false }>): Unblocker {
   if (result.blockedBy === "key") {
     return "key";
   }
+
   return result.missingInput === true ? "input" : "option";
 }
 
@@ -520,15 +586,19 @@ function resolveRanked(
   let firstBlock: Extract<Check, { ok: false }> | undefined;
   let keyBlock: string | undefined;
   const { models }: TaskDefinition = TASKS[task];
+
   for (const entry of models) {
     if (entry.mode !== request.mode) {
       continue;
     }
+
     const { model, tier: modelTier } = entry;
     const profile = modelProfile(model);
+
     if (profile === undefined) {
       throw new Error(`Task ${task} ranks unknown Model ${model}`);
     }
+
     const result = check(
       withEntry(profile, entry),
       needed,
@@ -536,6 +606,7 @@ function resolveRanked(
       keys,
       entry.requires
     );
+
     if (result.ok) {
       if (!qualifying.has(modelTier)) {
         if (refusal?.(model) === undefined) {
@@ -552,6 +623,7 @@ function resolveRanked(
 
   for (const candidate of TIER_ORDER[tier]) {
     const model = qualifying.get(candidate);
+
     if (model !== undefined) {
       return resolved(task, model, tier, "ranking");
     }
@@ -568,6 +640,7 @@ function rankedRefusal(
 ): TaskUnresolved {
   if (firstBlock === undefined) {
     const key = keyBlock ?? FAL_KEY;
+
     return unresolved(
       task,
       "key",
@@ -576,15 +649,20 @@ function rankedRefusal(
       { missingKey: key }
     );
   }
+
   const unblockers: Unblocker[] = [unblockerFor(firstBlock)];
+
   if (keyBlock !== undefined) {
     unblockers.push("key");
   }
+
   const where = mode === undefined ? task : `${task} ${mode}`;
+
   const reason =
     firstBlock.missingInput === true
       ? `without a ${firstBlock.blockedBy} input`
       : `can do ${firstBlock.blockedBy}`;
+
   return unresolved(
     task,
     firstBlock.blockedBy,
@@ -601,22 +679,29 @@ function fixedModels(
   environment: TaskEnvironment
 ): FixedModel[] {
   const fixed: FixedModel[] = [];
+
   if (request.model !== undefined && request.model !== "") {
     fixed.push({ chosenBy: "model", model: request.model });
   }
+
   // Only a generation Model can be fixed by a Look.
   const definition: TaskDefinition = TASKS[task];
+
   const look =
     request.look === undefined || definition.generationModels !== true
       ? undefined
       : getLook(request.look);
+
   if (look !== undefined) {
     fixed.push({ chosenBy: "look", model: look.model });
   }
+
   const pin = environment.pins?.[task];
+
   if (pin !== undefined && pin !== "") {
     fixed.push({ chosenBy: "pin", model: pin });
   }
+
   return fixed;
 }
 
@@ -631,11 +716,14 @@ export function tierChangesChoice(
   environment: TaskEnvironment
 ): boolean {
   const chosen = new Set<string>();
+
   for (const tier of ["fast", "balanced", "quality"] as const) {
     const result = resolveTask(task, { ...request, tier }, environment);
+
     if (result.ok) {
       chosen.add(result.model);
     }
   }
+
   return chosen.size > 1;
 }

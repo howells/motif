@@ -62,6 +62,7 @@ Give `generate` a prompt and one or more `references`. Use `image` for the sourc
 
 ```ts
 import { readFile } from "node:fs/promises";
+
 import { createMotif } from "@howells/motif-sdk";
 
 const motif = createMotif();
@@ -173,6 +174,7 @@ For example, to edit a room photo using a second image as a material reference, 
 
 ```ts
 import { readFile } from "node:fs/promises";
+
 import { createMotifImage } from "@howells/motif-sdk/image";
 
 const image = createMotifImage({ defaultProvider: "openrouter" });

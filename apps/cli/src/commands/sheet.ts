@@ -31,10 +31,13 @@ import { hasText } from "../utils/text";
 
 /** Long edge of each image cell, in pixels. */
 export const SHEET_CELL = 512;
+
 /** Height of the caption band under each cell. */
 export const SHEET_CAPTION_HEIGHT = 48;
+
 /** Margin around the sheet and gap between cells. */
 export const SHEET_GAP = 24;
+
 /** Warm off-white ground behind and around every cell. */
 export const SHEET_BACKGROUND = "#F5F1EA";
 const CAPTION_COLOUR = "#4A443C";
@@ -64,12 +67,15 @@ export function captionFor(
   generations: readonly Generation[]
 ): string {
   const target = resolve(path);
+
   const match = generations
     .toReversed()
     .find((g) => resolve(g.output) === target);
+
   if (match === undefined) {
     return basename(path);
   }
+
   return [
     match.look,
     match.shot,
@@ -96,6 +102,7 @@ function captionSvg(caption: string): Buffer {
     caption.length > CAPTION_MAX_CHARS
       ? `${caption.slice(0, CAPTION_MAX_CHARS - 1)}…`
       : caption;
+
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${SHEET_CELL}" height="${SHEET_CAPTION_HEIGHT}"><text x="${SHEET_CELL / 2}" y="30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="${CAPTION_COLOUR}">${escapeXml(text)}</text></svg>`
   );
@@ -120,8 +127,10 @@ export async function renderSheet(
   const layers = await Promise.all(
     cells.map(async (cell, index) => {
       const left = SHEET_GAP + (index % cols) * (SHEET_CELL + SHEET_GAP);
+
       const top =
         SHEET_GAP + Math.floor(index / cols) * (cellHeight + SHEET_GAP);
+
       const image = await sharp(cell.path)
         .resize(SHEET_CELL, SHEET_CELL, {
           background: SHEET_BACKGROUND,
@@ -129,6 +138,7 @@ export async function renderSheet(
         })
         .png()
         .toBuffer();
+
       return [
         { input: image, left, top },
         { input: captionSvg(cell.caption), left, top: top + SHEET_CELL },
@@ -141,6 +151,7 @@ export async function renderSheet(
   })
     .composite(layers.flat())
     .toFile(outputPath);
+
   return { height, width };
 }
 
@@ -151,16 +162,20 @@ function lastOutputs(
 ): string[] {
   const seen = new Set<string>();
   const paths: string[] = [];
+
   for (const generation of generations.toReversed()) {
     if (paths.length === count) {
       break;
     }
+
     const path = resolve(generation.output);
+
     if (!seen.has(path) && existsSync(path)) {
       seen.add(path);
       paths.push(path);
     }
   }
+
   return paths.toReversed();
 }
 
@@ -170,6 +185,7 @@ async function buildSheet(
   emitOpts: EmitOptions
 ): Promise<void> {
   const { format } = emitOpts;
+
   if (files.length > 0 === (opts.last !== undefined)) {
     handleError(
       new Error(
@@ -182,6 +198,7 @@ async function buildSheet(
 
   const history = await loadHistory();
   let paths: string[];
+
   if (opts.last === undefined) {
     try {
       paths = files.map((file) => validateEditPath(file));
@@ -192,7 +209,9 @@ async function buildSheet(
     const count = validateOption(format, () =>
       parseIntegerOption(opts.last ?? "", "--last", { max: 100, min: 1 })
     );
+
     paths = lastOutputs(history.generations, count);
+
     if (paths.length === 0) {
       exitNoPrevious(
         "History has no saved images that still exist on disk",
@@ -214,6 +233,7 @@ async function buildSheet(
     format,
     hasText(opts.output) ? opts.output : generateFilename("sheet")
   );
+
   if (!SHEET_EXTENSIONS.has(extname(outputPath).toLowerCase())) {
     handleError(
       new Error(
@@ -230,6 +250,7 @@ async function buildSheet(
   }));
 
   let size: { height: number; width: number };
+
   try {
     size = await renderSheet(cells, outputPath, cols);
   } catch (error) {
@@ -243,6 +264,7 @@ async function buildSheet(
     path: outputPath,
     width: size.width,
   };
+
   if (isStructured(format)) {
     emit({ command: "sheet", ...result }, emitOpts);
   } else {

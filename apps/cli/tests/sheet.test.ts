@@ -18,6 +18,7 @@ import type { Generation } from "../src/utils/config";
 import { spawnEnv } from "./cli-env";
 
 const fixtures = mkdtempSync(join(tmpdir(), "motif-sheet-"));
+
 // Output must sit inside the git root, so spawned runs write under apps/cli.
 const outputs = mkdtempSync(join(process.cwd(), ".tmp-sheet-"));
 
@@ -37,6 +38,7 @@ async function fixture(
   })
     .png()
     .toFile(path);
+
   return path;
 }
 
@@ -74,6 +76,7 @@ async function runSheet(args: string[]): Promise<Run> {
       stdio: ["ignore", "pipe", "pipe"],
     }
   );
+
   let stdout = "";
   let stderr = "";
   child.stdout.setEncoding("utf-8");
@@ -84,15 +87,18 @@ async function runSheet(args: string[]): Promise<Run> {
   child.stderr.on("data", (chunk: string) => {
     stderr += chunk;
   });
+
   const code = await new Promise<number | null>((resolveCode) => {
     child.on("close", resolveCode);
   });
+
   return { code, stderr, stdout };
 }
 
 describe(captionFor, () => {
   it("captions from the newest matching history entry", () => {
     const path = join(fixtures, "match.png");
+
     const caption = captionFor(path, [
       generation(path, { model: "muse-image-2" }),
       generation(path, {
@@ -104,11 +110,13 @@ describe(captionFor, () => {
         shot: "wide",
       }),
     ]);
+
     expect(caption).toBe("editorial · wide · 35mm · dawn · $0.211");
   });
 
   it("says cost unknown rather than guessing", () => {
     const path = join(fixtures, "unknown.png");
+
     expect(captionFor(path, [generation(path, { cost: null })])).toBe(
       "cost unknown"
     );
@@ -141,7 +149,9 @@ describe(renderSheet, () => {
     expect(size.height).toBe(
       SHEET_GAP + 2 * (SHEET_CELL + SHEET_CAPTION_HEIGHT + SHEET_GAP)
     );
+
     const meta = await sharp(out).metadata();
+
     expect({ height: meta.height, width: meta.width }).toStrictEqual(size);
   });
 });
@@ -155,7 +165,9 @@ describe("motif sheet", () => {
     const result = await runSheet([a, b, "-o", out, "--format", "json"]);
 
     expect(result.code).toBe(0);
+
     const payload: unknown = JSON.parse(result.stdout.trim());
+
     expect(payload).toMatchObject({
       cols: 2,
       command: "sheet",
@@ -168,6 +180,7 @@ describe("motif sheet", () => {
 
   it("refuses a run with neither files nor --last", async () => {
     const result = await runSheet(["--format", "json"]);
+
     expect(result.code).toBe(2);
     expect(JSON.parse(result.stderr.trim())).toMatchObject({
       code: "INVALID_OPTION",
@@ -176,6 +189,7 @@ describe("motif sheet", () => {
 
   it("refuses an output outside the git root", async () => {
     const a = await fixture("c.png", 16, 16);
+
     const result = await runSheet([
       a,
       "-o",
@@ -183,6 +197,7 @@ describe("motif sheet", () => {
       "--format",
       "json",
     ]);
+
     expect(result.code).toBe(2);
     expect(JSON.parse(result.stderr.trim())).toMatchObject({
       code: "INVALID_OUTPUT_PATH",

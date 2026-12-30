@@ -33,6 +33,7 @@ export type Notes = Record<string, Schema>;
 function creativeNotes(options?: { withCamera?: boolean }): Notes {
   const after =
     options?.withCamera === false ? "the look" : "the look, shot and lens";
+
   return {
     look: {
       description: "Set the visual style, default model and aspect ratio",
@@ -89,6 +90,7 @@ function cameraNotes(scope?: "series"): Notes {
     scope === "series"
       ? ". Set this on series gen or series run. Use series create to save a look and mood"
       : "";
+
   return {
     shot: {
       description: `Framing or camera angle, added after the look${seriesSuffix}. Only photographic looks support shots`,

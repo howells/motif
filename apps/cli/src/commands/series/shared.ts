@@ -37,12 +37,15 @@ export function seriesCreativeDirection(
   series: SeriesConfig | null
 ): CreativeDirection | undefined {
   const pinned: CreativeDirection = {};
+
   if (hasText(series?.look)) {
     pinned.look = series.look;
   }
+
   if (hasText(series?.mood)) {
     pinned.mood = series.mood;
   }
+
   return resolveCreativeDirection(flags, pinned);
 }
 
@@ -95,13 +98,17 @@ export function planScenes(
   plan: (index: number) => ReturnType<MotifClient["plan"]>
 ): { plans: TaskPlan[] } | { error: MotifError } {
   const plans: TaskPlan[] = [];
+
   for (let index = 0; index < count; index++) {
     const planned = plan(index);
+
     if (planned.isErr()) {
       return { error: planned.error };
     }
+
     plans.push(planned.value);
   }
+
   return { plans };
 }
 
@@ -145,15 +152,18 @@ export async function runSeriesTask(
   }
 ): Promise<TaskOutput> {
   const spinner = context?.spinner ?? null;
+
   const onProgress =
     spinner === null
       ? undefined
       : (status: string) => {
           spinner.text = `Generating... ${status}`;
         };
+
   const plan = context?.plan;
   const outputPath = context?.outputPath;
   const queued = plan !== undefined && runsQueued(plan, { onProgress });
+
   const pending = trackSubmission((requestId) =>
     !queued || plan === undefined || outputPath === undefined
       ? undefined
@@ -174,11 +184,13 @@ export async function runSeriesTask(
           }
         )
   );
+
   const ran = await client.run("generate", {
     ...input,
     ...(onProgress !== undefined && { onProgress }),
     ...(queued && { onSubmitted: pending.onSubmitted }),
   });
+
   if (ran.isErr()) {
     spinner?.fail("Generation failed");
     exitTaskError(ran.error, emitOpts.format, {
@@ -187,7 +199,9 @@ export async function runSeriesTask(
       task: "generate",
     });
   }
+
   forgetPendingRun(ran.value.requestId);
+
   return ran.value;
 }
 

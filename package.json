@@ -18,6 +18,7 @@
     "@howells/typescript-config": "catalog:",
     "husky": "catalog:",
     "lint-staged": "catalog:",
+    "tsx": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:"
   },

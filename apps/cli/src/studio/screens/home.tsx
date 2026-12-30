@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { History } from "../../utils/config";
 import { formatRunCost } from "../../utils/cost";
 import type { Screen } from "../app";
+import { historyDate } from "../history-date";
 
 function getMenuItemColor(
   isDisabled: boolean,
@@ -12,9 +13,11 @@ function getMenuItemColor(
   if (isDisabled) {
     return "gray";
   }
+
   if (isSelected) {
     return "magenta";
   }
+
   return undefined;
 }
 
@@ -62,15 +65,19 @@ export function HomeScreen({ history, onNavigate }: HomeScreenProps) {
     if (key.upArrow) {
       setSelectedIndex((i) => (i > 0 ? i - 1 : MENU_ITEMS.length - 1));
     }
+
     if (key.downArrow) {
       setSelectedIndex((i) => (i < MENU_ITEMS.length - 1 ? i + 1 : 0));
     }
+
     if (key.return) {
       // biome-ignore lint/style/noNonNullAssertion: index guaranteed within bounds
       const item = MENU_ITEMS[selectedIndex]!;
+
       if (item.requiresLast === true && !hasLast) {
         return; // Can't select this item
       }
+
       onNavigate(item.key);
     }
   });
@@ -110,8 +117,7 @@ export function HomeScreen({ history, onNavigate }: HomeScreenProps) {
           </Box>
           <Box>
             <Text dimColor>
-              {new Date(last.timestamp).toLocaleDateString()} ·{" "}
-              {formatRunCost(last)}
+              {historyDate(last.timestamp)} · {formatRunCost(last)}
             </Text>
           </Box>
         </Box>

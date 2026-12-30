@@ -8,6 +8,7 @@ import { SITE } from "@/lib/site/content";
 
 export const alt =
   "Motif: amber bottles and a brass dish on a walnut shelf in raking light";
+
 export const contentType = "image/png";
 export const size = { height: 630, width: 1200 };
 
@@ -25,6 +26,7 @@ async function OpenGraphImage() {
     readFile(join(process.cwd(), "assets/fonts/FacultyGlyphic-Regular.ttf")),
     readFile(join(process.cwd(), "public/demo/showcase/hero.jpg")),
   ]);
+
   const photo = await sharp(still)
     .resize({ fit: "cover", height: size.height, width: size.width })
     .jpeg({ quality: 90 })

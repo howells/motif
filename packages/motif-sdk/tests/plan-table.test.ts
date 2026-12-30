@@ -15,6 +15,7 @@ const IMAGE = "https://example.com/source.png";
 const OTHER_IMAGE = "https://example.com/reference.png";
 const VIDEO = "https://example.com/source.mp4";
 const SOURCE_SIZE = { height: 800, width: 1000 };
+
 const SOURCE_VIDEO = {
   fps: 24,
   frames: 96,
@@ -34,6 +35,7 @@ interface Entry {
 
 function entriesOf(task: TaskId): readonly Entry[] {
   const entries: readonly Entry[] = TASKS[task].models;
+
   return entries;
 }
 
@@ -42,14 +44,17 @@ function minimal(task: TaskId, entry: Entry): TaskInput {
   const video = isFalToolId(entry.model)
     ? FAL_TOOLS[entry.model].inputKind === "video"
     : false;
+
   const input: TaskInput = {
     mode: entry.mode,
     model: entry.model,
     sourceSize: SOURCE_SIZE,
   };
+
   if (task === "generate") {
     return { ...input, prompt: "a lighthouse at dusk" };
   }
+
   if (entry.sourceOptional !== true) {
     if (video) {
       input.video = VIDEO;
@@ -58,24 +63,31 @@ function minimal(task: TaskId, entry: Entry): TaskInput {
       input.image = IMAGE;
     }
   }
+
   if (entry.requires?.includes("mask") === true) {
     input.mask = OTHER_IMAGE;
   }
+
   if (entry.mode === "boxes") {
     input.boxes = [{ height: 100, width: 100, x: 10, y: 20 }];
   }
+
   if (entry.mode === "margin") {
     input.margin = { bottom: 8, left: 16, right: 16, top: 8 };
   }
+
   if (entry.mode === "sizes") {
     input.sizes = [{ height: 600, width: 800 }];
   }
+
   if (task === "restyle" || task === "try-on") {
     input.references = [OTHER_IMAGE];
   }
+
   if (task === "reframe" && entry.mode === undefined) {
     input.aspect = "16:9";
   }
+
   return input;
 }
 
@@ -225,6 +237,7 @@ function sorted(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map(sorted);
   }
+
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(
       Object.entries(value)
@@ -232,43 +245,40 @@ function sorted(value: unknown): unknown {
         .map(([key, entry]) => [key, sorted(entry)])
     );
   }
+
   return value;
 }
 
 function line(task: TaskId, label: string, input: TaskInput): string {
   const planned = motif.plan(task, input, { dryRun: true });
   const prefix = `${task} ${input.mode ?? "-"} ${label}`;
+
   if (planned.isErr()) {
     const { code, details, message } = planned.error;
+
     return `${prefix} => ERR ${String(code)} ${message} ${JSON.stringify(sorted(details))}`;
   }
+
   const { body, chosenBy, cost, endpoint, mode, model, prompt, queued, tier } =
     planned.value;
+
   return `${prefix} => ${model} ${endpoint} queued=${String(queued)} by=${chosenBy} tier=${tier} mode=${String(mode)} cost=${JSON.stringify(sorted(cost))} prompt=${JSON.stringify(prompt)} body=${JSON.stringify(sorted(body))}`;
 }
 
-function table(task: TaskId): string {
+function rankedLines(task: TaskId): string[] {
   const lines: string[] = [];
-  for (const entry of entriesOf(task)) {
-    const base = minimal(task, entry);
-    for (const [label, vary] of VARIANTS) {
-      lines.push(
-        line(
-          task,
-          `${entry.model} ${label}`,
-          vary({ ...base, mode: base.mode })
-        )
-      );
-    }
-  }
   // The Model the ranking picks, unnamed, at each Tier and with References.
   const modes = [...new Set(entriesOf(task).map((entry) => entry.mode))];
+
   for (const mode of modes) {
     const first = entriesOf(task).find((entry) => entry.mode === mode);
+
     if (first === undefined) {
       continue;
     }
+
     const { model: _model, ...base } = minimal(task, first);
+
     for (const tier of ["fast", "balanced", "quality"] as const) {
       lines.push(
         line(task, `ranked ${tier}`, { ...base, prompt: "the shoe", tier }),
@@ -281,16 +291,21 @@ function table(task: TaskId): string {
       );
     }
   }
+
   for (const mode of modes) {
     const first = entriesOf(task).find((entry) => entry.mode === mode);
+
     if (first === undefined) {
       continue;
     }
+
     const { model: _model, ...base } = minimal(task, first);
+
     for (const { extra, label, promptless, tasks } of RANKED_OPTIONS) {
       if (!tasks.includes(task)) {
         continue;
       }
+
       for (const tier of ["fast", "quality"] as const) {
         lines.push(
           line(task, `ranked ${tier} ${label}`, {
@@ -304,6 +319,29 @@ function table(task: TaskId): string {
       }
     }
   }
+
+  return lines;
+}
+
+function table(task: TaskId): string {
+  const lines: string[] = [];
+
+  for (const entry of entriesOf(task)) {
+    const base = minimal(task, entry);
+
+    for (const [label, vary] of VARIANTS) {
+      lines.push(
+        line(
+          task,
+          `${entry.model} ${label}`,
+          vary({ ...base, mode: base.mode })
+        )
+      );
+    }
+  }
+
+  lines.push(...rankedLines(task));
+
   // A factor past what a Model takes is refused there, so the ranking falls
   // through to one that takes it, at every Tier.
   if (task === "upscale") {
@@ -311,6 +349,7 @@ function table(task: TaskId): string {
       task,
       entriesOf(task)[0] ?? { model: "" }
     );
+
     for (const scale of [0.5, 3, 8, 16, 201]) {
       for (const tier of ["fast", "balanced", "quality"] as const) {
         lines.push(
@@ -319,6 +358,7 @@ function table(task: TaskId): string {
       }
     }
   }
+
   // A count past what a Model makes is refused there, so the ranking falls
   // through to one that makes it, at every Tier.
   if (task === "generate" || task === "vary") {
@@ -326,12 +366,14 @@ function table(task: TaskId): string {
       task,
       entriesOf(task)[0] ?? { model: "" }
     );
+
     const asks: [string, Partial<TaskInput>][] = [
       ["count 5", { count: 5 }],
       ["count 7", { count: 7 }],
       ["count 11", { count: 11 }],
       ["count 2 svg", { count: 2, outputFormat: "svg" }],
     ];
+
     for (const [label, extra] of asks) {
       for (const tier of ["fast", "balanced", "quality"] as const) {
         lines.push(
@@ -345,9 +387,11 @@ function table(task: TaskId): string {
       }
     }
   }
+
   if (task === "generate" || task === "vary") {
     const base = minimal(task, entriesOf(task)[0] ?? { model: "" });
     const { model: _model, ...unnamed } = base;
+
     for (const look of ["portrait", "object", "editorial"]) {
       lines.push(
         line(task, `look ${look}`, { ...unnamed, look, prompt: "a vase" }),
@@ -366,6 +410,7 @@ function table(task: TaskId): string {
       );
     }
   }
+
   return `${lines.join("\n")}\n`;
 }
 

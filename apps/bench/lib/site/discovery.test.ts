@@ -16,6 +16,7 @@ describe("Search discovery", () => {
 
   it("links to the checker from the travertine example and keeps the guide address", () => {
     const texture = entryWithId(MAKE, "seamless-textures");
+
     expect(texture.command.docs).toBe("/docs/commands/tile");
     expect(texture.link?.href).toBe("/seamless-texture-checker");
     expect(HOME.close.links.some((link) => link.href === "/docs/agents")).toBe(

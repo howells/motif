@@ -61,12 +61,14 @@ export function computeCost(
 function totalMegapixels(outputs: readonly OutputDimensions[]): number | null {
   let pixels = 0;
   let measured = 0;
+
   for (const output of outputs) {
     if (output.width !== undefined && output.height !== undefined) {
       pixels += output.width * output.height;
       measured += 1;
     }
   }
+
   return measured === 0 ? null : pixels / 1_000_000;
 }
 
@@ -77,6 +79,7 @@ function steppedPrice(
 ): number | null {
   let usd = 0;
   let measured = 0;
+
   for (const output of outputs) {
     if (output.width !== undefined && output.height !== undefined) {
       const megapixels = (output.width * output.height) / 1_000_000;
@@ -84,6 +87,7 @@ function steppedPrice(
       measured += 1;
     }
   }
+
   return measured === 0 ? null : usd;
 }
 
@@ -92,6 +96,7 @@ function countOf(value: unknown): number {
   if (Array.isArray(value)) {
     return value.length;
   }
+
   return typeof value === "number" ? value : 1;
 }
 
@@ -104,22 +109,29 @@ function callPrice(
     price.perImage === true && typeof body.num_images === "number"
       ? body.num_images
       : 1;
+
   let usd = price.usd * images;
+
   for (const key of price.per ?? []) {
     usd *= countOf(body[key]);
   }
+
   for (const [key, table] of Object.entries(price.multipliers ?? {})) {
     usd *= table[String(body[key])] ?? 1;
   }
+
   for (const [key, extra] of Object.entries(price.extras ?? {})) {
     const value = body[key];
+
     if (value === true || (typeof value === "string" && value !== "")) {
       usd += extra;
     }
   }
+
   for (const [key, table] of Object.entries(price.surcharges ?? {})) {
     usd += table[String(body[key])] ?? 0;
   }
+
   return usd + (price.fee ?? 0);
 }
 
@@ -130,11 +142,14 @@ function megapixelFirstPrice(
   source: { height: number; width: number } | undefined
 ): number | null {
   const output = totalMegapixels(outputs);
+
   if (output === null || source === undefined) {
     return null;
   }
+
   const input = Math.ceil((source.width * source.height) / 1_000_000);
   const extra = Math.max(1, Math.ceil(output)) - 1 + input;
+
   return price.first + price.extra * extra;
 }
 
@@ -145,18 +160,23 @@ function mapsPrice(
   body: Readonly<Record<string, unknown>>
 ): number | null {
   const total = totalMegapixels(outputs);
+
   const maps = outputs.filter(
     (output) => output.width !== undefined && output.height !== undefined
   ).length;
+
   if (total === null) {
     return null;
   }
+
   const factor =
     typeof body.upscale_factor === "number" && body.upscale_factor > 1
       ? body.upscale_factor
       : 1;
+
   const beforeUpscale = total / (factor * factor);
   const surcharge = price.upscale?.[String(body.upscale_factor)] ?? 0;
+
   return (
     price.base +
     (price.perMegapixel * beforeUpscale) / maps +
@@ -173,17 +193,23 @@ function videoSecondPrice(
   if (video?.width === undefined || video.height === undefined) {
     return null;
   }
+
   const factor =
     typeof body.upscale_factor === "number" ? body.upscale_factor : 1;
+
   const lines = Math.min(video.width, video.height) * factor;
+
   const tier = price.tiers.find(
     (candidate) => candidate.upTo === undefined || lines <= candidate.upTo
   );
+
   if (tier === undefined) {
     return null;
   }
+
   const fps = typeof body.target_fps === "number" ? body.target_fps : video.fps;
   let rate = tier.usd;
+
   if (
     price.doubleAtFps !== undefined &&
     fps !== undefined &&
@@ -191,9 +217,11 @@ function videoSecondPrice(
   ) {
     rate *= 2;
   }
+
   if (price.halfWithModel !== undefined && body.model === price.halfWithModel) {
     rate /= 2;
   }
+
   return rate * video.seconds;
 }
 
@@ -203,11 +231,14 @@ function outputSecondPrice(
   body: Readonly<Record<string, unknown>>
 ): number | null {
   const seconds = Number(body.duration);
+
   if (!Number.isFinite(seconds)) {
     return null;
   }
+
   const rate =
     body.generate_audio === false ? price.usd : (price.audioUsd ?? price.usd);
+
   return rate * seconds;
 }
 
@@ -216,6 +247,7 @@ function framesOf(video: SourceVideo | undefined): number | undefined {
   if (video?.frames !== undefined) {
     return video.frames;
   }
+
   return video?.fps === undefined
     ? undefined
     : Math.round(video.seconds * video.fps);
@@ -248,45 +280,56 @@ export function projectedToolCost(
     case "call": {
       return { basis: "projected", usd: callPrice(price, body) };
     }
+
     case "megapixel": {
       const megapixels = totalMegapixels(outputs);
+
       return resolvedCost(
         megapixels === null ? null : price.usd * megapixels,
         "projected"
       );
     }
+
     case "megapixel-step": {
       return resolvedCost(steppedPrice(price, outputs), "projected");
     }
+
     case "megapixel-first": {
       return resolvedCost(
         megapixelFirstPrice(price, outputs, source.image),
         "projected"
       );
     }
+
     case "maps": {
       return resolvedCost(mapsPrice(price, outputs, body), "projected");
     }
+
     case "compute-second": {
       return computeCost(price);
     }
+
     case "second": {
       return resolvedCost(
         source.video === undefined ? null : price.usd * source.video.seconds,
         "projected"
       );
     }
+
     case "video-second": {
       return resolvedCost(
         videoSecondPrice(price, body, source.video),
         "projected"
       );
     }
+
     case "output-second": {
       return resolvedCost(outputSecondPrice(price, body), "projected");
     }
+
     case "frames": {
       const frames = framesOf(source.video);
+
       return resolvedCost(
         frames === undefined
           ? null
@@ -294,6 +337,7 @@ export function projectedToolCost(
         "projected"
       );
     }
+
     case "token": {
       return {
         basis: "projected",
@@ -303,10 +347,12 @@ export function projectedToolCost(
           1_000_000,
       };
     }
+
     case "metered": {
       break;
     }
   }
+
   return UNKNOWN;
 }
 
@@ -328,32 +374,40 @@ export function measuredToolCost(
       // The request alone still gives only a projection after the run.
       return { basis: "projected", usd: callPrice(price, body) };
     }
+
     case "compute-second": {
       return computeCost(price, billableUnits);
     }
+
     case "megapixel": {
       const megapixels = totalMegapixels(outputs);
+
       return resolvedCost(
         megapixels === null ? null : price.usd * megapixels,
         "measured"
       );
     }
+
     case "megapixel-step": {
       return resolvedCost(steppedPrice(price, outputs), "measured");
     }
+
     case "megapixel-first": {
       const source =
         typeof body.image_url === "string"
           ? dataUrlImageSize(body.image_url)
           : undefined;
+
       return resolvedCost(
         megapixelFirstPrice(price, outputs, source),
         "measured"
       );
     }
+
     case "maps": {
       return resolvedCost(mapsPrice(price, outputs, body), "measured");
     }
+
     case "second":
     case "video-second":
     case "output-second":
@@ -363,6 +417,7 @@ export function measuredToolCost(
       break;
     }
   }
+
   return UNKNOWN;
 }
 
@@ -385,14 +440,17 @@ export function formatCost(
   if (usd === null) {
     return "metered";
   }
+
   if (style === "quote" && usd >= 0.001) {
     return `$${usd.toFixed(3)}`;
   }
+
   // Keep fractional units of even the nine-decimal rates. Never round a
   // positive amount to zero, or carry display rounding back into the ledger.
   if (usd > 0 && usd < 1e-12) {
     return `$${usd}`;
   }
+
   return `$${usd.toLocaleString("en-US", {
     maximumFractionDigits: 12,
     minimumFractionDigits: style === "total" ? 2 : 3,
@@ -413,6 +471,7 @@ export function sumCosts(costs: readonly (number | null)[]): {
 } {
   let known = 0;
   let unknown = 0;
+
   for (const cost of costs) {
     if (cost === null) {
       unknown += 1;
@@ -420,5 +479,6 @@ export function sumCosts(costs: readonly (number | null)[]): {
       known += cost;
     }
   }
+
   return { known, unknown };
 }

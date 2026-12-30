@@ -1,15 +1,10 @@
-import type {
-  GenerateImageResult,
-  ImageModel,
-  ImageModelProviderMetadata,
-} from "ai";
 import { describe, expect, it } from "vitest";
 
-import type { MotifImageDeps } from "../src/image/deps";
-import { createMotifImage, providerPricePerImageUsd } from "../src/image/index";
+import { createMotifImage } from "../src/image/index";
 import type { ImageProviderId } from "../src/image/index";
 import { MotifError } from "../src/index";
-import { MODELS } from "../src/models";
+import { fakeImageModel, fakeResult } from "./image-fixtures";
+import type { DoGenerateOptions, GenerateImageArgs } from "./image-fixtures";
 
 /**
  * A minimal stand-in for the AI SDK's `APICallError`: an `Error` subclass that
@@ -28,97 +23,6 @@ class FakeApiCallError extends Error {
   }
 }
 
-/** The options object the underlying `generateImage` (or its fake) receives. */
-type GenerateImageArgs = Parameters<
-  NonNullable<MotifImageDeps["generateImage"]>
->[0];
-
-/**
- * The options object an AI SDK `ImageModelV4`'s `doGenerate` receives. Derived
- * from the `ImageModel` union (no `@ai-sdk/provider` import, which is nested).
- */
-type DoGenerateOptions = Parameters<
-  Extract<ImageModel, { specificationVersion: "v4" }>["doGenerate"]
->[0];
-
-/**
- * A cast-free fake `ImageModel` (ImageModelV4 shape). It performs no network
- * I/O — `doGenerate` resolves (or rejects) locally — so the REAL `generateImage`
- * from `ai` can be driven fully offline (mirroring bench/test/runner.test.ts).
- */
-function fakeImageModel(
-  opts: {
-    throwErr?: boolean;
-    onCall?: (options: DoGenerateOptions) => void;
-  } = {}
-): ImageModel {
-  return {
-    specificationVersion: "v4",
-    provider: "openrouter",
-    modelId: "fake",
-    maxImagesPerCall: 4,
-    async doGenerate(options: DoGenerateOptions) {
-      await Promise.resolve();
-      opts.onCall?.(options);
-      if (opts.throwErr === true) {
-        throw new Error("fake provider failure");
-      }
-      // PNG signature bytes so `generateImage` detects an image/png media type.
-      return {
-        images: [
-          new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-        ],
-        warnings: [],
-        response: {
-          timestamp: new Date(0),
-          modelId: "fake",
-          headers: undefined,
-        },
-      };
-    },
-  };
-}
-
-/** Per-call provider metadata and response headers for a fake result. */
-interface FakeCall {
-  providerMetadata?: ImageModelProviderMetadata;
-  headers?: Record<string, string>;
-}
-
-/** Build a typed `GenerateImageResult` for fake `generateImage` injections. */
-function fakeResult(
-  overrides: Partial<GenerateImageResult> = {},
-  call: FakeCall = {}
-): GenerateImageResult {
-  const file = {
-    base64: "AAAA",
-    uint8Array: new Uint8Array([1, 2, 3]),
-    mediaType: "image/png",
-  };
-  const response = {
-    timestamp: new Date(0),
-    modelId: "fake",
-    headers: call.headers,
-  };
-  const providerMetadata = call.providerMetadata ?? {};
-  // The AI SDK still returns its deprecated aggregate fields; built untyped so
-  // the fake stays a complete `GenerateImageResult` without reading them.
-  const aggregate = { responses: [response], providerMetadata };
-  return {
-    image: file,
-    images: [file],
-    calls: [{ images: [file], providerMetadata, response, warnings: [] }],
-    warnings: [],
-    ...aggregate,
-    usage: {
-      inputTokens: undefined,
-      outputTokens: undefined,
-      totalTokens: undefined,
-    },
-    ...overrides,
-  };
-}
-
 describe("createMotifImage.generate", () => {
   it("resolves ok against a fake ImageModel via the real generateImage seam", async () => {
     const img = createMotifImage(
@@ -132,6 +36,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isOk()).toBe(true);
+
     if (result.isOk()) {
       expect(result.value.images).toHaveLength(1);
       expect(result.value.images[0]?.uint8Array.length).toBeGreaterThan(0);
@@ -149,6 +54,7 @@ describe("createMotifImage.generate", () => {
         resolveModel: () => fakeImageModel(),
         generateImage: async () => {
           await Promise.resolve();
+
           return fakeResult(
             {},
             {
@@ -167,6 +73,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isOk()).toBe(true);
+
     if (result.isOk()) {
       expect(result.value.requestId).toBe("req_123");
     }
@@ -174,11 +81,13 @@ describe("createMotifImage.generate", () => {
 
   it("passes the explicit model straight through to the resolved adapter", async () => {
     const seen: { provider: ImageProviderId; modelId: string }[] = [];
+
     const img = createMotifImage(
       {},
       {
         resolveModel: (provider, modelId) => {
           seen.push({ provider, modelId });
+
           return fakeImageModel();
         },
       }
@@ -193,6 +102,7 @@ describe("createMotifImage.generate", () => {
     expect(seen).toStrictEqual([
       { provider: "openrouter", modelId: "custom-model-x" },
     ]);
+
     if (result.isOk()) {
       expect(result.value.model).toBe("custom-model-x");
     }
@@ -205,6 +115,7 @@ describe("createMotifImage.generate", () => {
         resolveModel: () => fakeImageModel(),
         generateImage: async () => {
           await Promise.resolve();
+
           return fakeResult(
             {},
             { providerMetadata: { openrouter: { images: [], cost: 0.5 } } }
@@ -219,6 +130,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isOk()).toBe(true);
+
     if (result.isOk()) {
       expect(result.value.cost.source).toBe("provider-metadata");
       expect(result.value.cost.usd).toBe(0.5);
@@ -237,6 +149,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isErr()).toBe(true);
+
     if (result.isErr()) {
       expect(result.error).toBeInstanceOf(MotifError);
     }
@@ -247,21 +160,26 @@ describe("createMotifImage.generate", () => {
     // be captured as a Result.err rather than escaping.
     const previous = process.env.OPENROUTER_API_KEY;
     delete process.env.OPENROUTER_API_KEY;
+
     try {
       const img = createMotifImage(
         { defaultProvider: "openrouter" },
         {
           generateImage: async () => {
             await Promise.resolve();
+
             return fakeResult();
           },
         }
       );
+
       const result = await img.generate({
         prompt: "x",
         model: "gemini-2.5-flash-image",
       });
+
       expect(result.isErr()).toBe(true);
+
       if (result.isErr()) {
         expect(result.error).toBeInstanceOf(MotifError);
         expect(result.error.message).toContain("OPENROUTER_API_KEY");
@@ -275,6 +193,7 @@ describe("createMotifImage.generate", () => {
 
   it("passes the generate prompt string down to the model's doGenerate", async () => {
     let captured: DoGenerateOptions | undefined;
+
     const img = createMotifImage(
       { openrouter: { apiKey: "test-key" } },
       {
@@ -310,6 +229,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isErr()).toBe(true);
+
     if (result.isErr()) {
       expect(result.error).toBeInstanceOf(MotifError);
       expect(result.error.message).toContain("not-real");
@@ -319,6 +239,7 @@ describe("createMotifImage.generate", () => {
   it("forwards n, size, seed, signal, and providerOptions to generateImage", async () => {
     const controller = new AbortController();
     let call: GenerateImageArgs | undefined;
+
     const img = createMotifImage(
       {},
       {
@@ -326,6 +247,7 @@ describe("createMotifImage.generate", () => {
         generateImage: async (options) => {
           await Promise.resolve();
           call = options;
+
           return fakeResult();
         },
       }
@@ -353,6 +275,7 @@ describe("createMotifImage.generate", () => {
 
   it("forwards aspectRatio to generateImage", async () => {
     let call: GenerateImageArgs | undefined;
+
     const img = createMotifImage(
       {},
       {
@@ -360,6 +283,7 @@ describe("createMotifImage.generate", () => {
         generateImage: async (options) => {
           await Promise.resolve();
           call = options;
+
           return fakeResult();
         },
       }
@@ -382,6 +306,7 @@ describe("createMotifImage.generate", () => {
         resolveModel: () => fakeImageModel(),
         generateImage: async () => {
           await Promise.resolve();
+
           return fakeResult(
             {},
             { headers: { "x-goog-request-id": "goog_req_9" } }
@@ -396,6 +321,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isOk()).toBe(true);
+
     if (result.isOk()) {
       expect(result.value.requestId).toBe("goog_req_9");
     }
@@ -410,6 +336,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isOk()).toBe(true);
+
     if (result.isOk()) {
       expect(result.value.cost.source).toBe("unknown");
       expect(result.value.cost.usd).toBeNull();
@@ -423,6 +350,7 @@ describe("createMotifImage.generate", () => {
         resolveModel: () => fakeImageModel(),
         generateImage: async () => {
           await Promise.resolve();
+
           return fakeResult({
             warnings: [
               {
@@ -443,6 +371,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isOk()).toBe(true);
+
     if (result.isOk()) {
       expect(result.value.warnings).toHaveLength(2);
       expect(result.value.warnings?.[0]).toContain("size");
@@ -462,6 +391,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isOk()).toBe(true);
+
     if (result.isOk()) {
       expect(result.value.warnings).toBeUndefined();
     }
@@ -480,6 +410,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isErr()).toBe(true);
+
     if (result.isErr()) {
       expect(result.error).toBeInstanceOf(MotifError);
       expect(result.error.message).toContain("providerOptions");
@@ -499,6 +430,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isErr()).toBe(true);
+
     if (result.isErr()) {
       expect(result.error).toBeInstanceOf(MotifError);
     }
@@ -522,6 +454,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isErr()).toBe(true);
+
     if (result.isErr()) {
       expect(result.error).toBeInstanceOf(MotifError);
       // Callers branch on `error.status === 429`, not the message text.
@@ -548,6 +481,7 @@ describe("createMotifImage.generate", () => {
     });
 
     expect(result.isErr()).toBe(true);
+
     if (result.isErr()) {
       expect(result.error.status).toBe(0);
       expect(result.error.message).toBe("local failure");
@@ -556,6 +490,7 @@ describe("createMotifImage.generate", () => {
 
   it("forwards headers to generateImage (fal non-retained IO)", async () => {
     let call: GenerateImageArgs | undefined;
+
     const img = createMotifImage(
       {},
       {
@@ -563,6 +498,7 @@ describe("createMotifImage.generate", () => {
         generateImage: async (options) => {
           await Promise.resolve();
           call = options;
+
           return fakeResult();
         },
       }
@@ -576,814 +512,5 @@ describe("createMotifImage.generate", () => {
 
     expect(result.isOk()).toBe(true);
     expect(call?.headers).toStrictEqual({ "X-Fal-Store-IO": "0" });
-  });
-});
-
-describe("createMotifImage.edit", () => {
-  it("passes images + instruction (text) + mask into the underlying call", async () => {
-    const roomBytes = new Uint8Array([1, 1, 1]);
-    const tileBytes = new Uint8Array([2, 2, 2]);
-    const maskBytes = new Uint8Array([3, 3, 3]);
-
-    let lastCall: GenerateImageArgs | undefined;
-    const img = createMotifImage(
-      {},
-      {
-        resolveModel: () => fakeImageModel(),
-        generateImage: async (options) => {
-          await Promise.resolve();
-          lastCall = options;
-          return fakeResult();
-        },
-      }
-    );
-
-    const result = await img.edit({
-      model: "gemini-3.1-flash-image-preview",
-      images: [roomBytes, tileBytes],
-      instruction:
-        "Apply the oak texture from image 2 onto the wall in image 1.",
-      mask: maskBytes,
-    });
-
-    expect(result.isOk()).toBe(true);
-    if (!lastCall || typeof lastCall.prompt === "string") {
-      throw new Error("expected an object prompt with images/text/mask");
-    }
-    const { prompt } = lastCall;
-    expect(prompt.images).toStrictEqual([roomBytes, tileBytes]);
-    expect(prompt.text).toBe(
-      "Apply the oak texture from image 2 onto the wall in image 1."
-    );
-    expect(prompt.mask).toBe(maskBytes);
-  });
-
-  it("resolves ok end-to-end through the real generateImage seam", async () => {
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => fakeImageModel() }
-    );
-
-    const result = await img.edit({
-      model: "gemini-2.5-flash-image",
-      images: [new Uint8Array([9, 9, 9])],
-      instruction: "brighten the wall",
-    });
-
-    expect(result.isOk()).toBe(true);
-    if (result.isOk()) {
-      expect(result.value.images).toHaveLength(1);
-      expect(result.value.provider).toBe("openrouter");
-    }
-  });
-
-  it("maps edit images/text/mask to the model's files/prompt/mask (real generateImage)", async () => {
-    const roomBytes = new Uint8Array([1, 1, 1]);
-    const tileBytes = new Uint8Array([2, 2, 2]);
-    const maskBytes = new Uint8Array([3, 3, 3]);
-
-    let captured: DoGenerateOptions | undefined;
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      {
-        resolveModel: () =>
-          fakeImageModel({
-            onCall: (options) => {
-              captured = options;
-            },
-          }),
-      }
-    );
-
-    const result = await img.edit({
-      model: "gemini-2.5-flash-image",
-      images: [roomBytes, tileBytes],
-      instruction: "Apply the oak texture from image 2 onto image 1.",
-      mask: maskBytes,
-    });
-
-    expect(result.isOk()).toBe(true);
-    expect(captured?.prompt).toBe(
-      "Apply the oak texture from image 2 onto image 1."
-    );
-    expect(captured?.files).toHaveLength(2);
-    const file0 = captured?.files?.[0];
-    expect(file0?.type).toBe("file");
-    if (file0?.type === "file") {
-      expect(file0.data).toStrictEqual(roomBytes);
-    }
-    const file1 = captured?.files?.[1];
-    if (file1?.type === "file") {
-      expect(file1.data).toStrictEqual(tileBytes);
-    }
-    const mask = captured?.mask;
-    expect(mask?.type).toBe("file");
-    if (mask?.type === "file") {
-      expect(mask.data).toStrictEqual(maskBytes);
-    }
-  });
-
-  it("sends every image to a fal list endpoint as image_urls", async () => {
-    let lastCall: GenerateImageArgs | undefined;
-    const img = createMotifImage(
-      { fal: { apiKey: "test-key" } },
-      {
-        resolveModel: () => fakeImageModel(),
-        generateImage: async (options) => {
-          await Promise.resolve();
-          lastCall = options;
-          return fakeResult();
-        },
-      }
-    );
-
-    const result = await img.edit({
-      provider: "fal",
-      model: "openai/gpt-image-2.6/sunburst/edit",
-      images: [new Uint8Array([1]), new Uint8Array([2])],
-      instruction: "lay image 2 on the wall in image 1",
-    });
-
-    expect(result.isOk()).toBe(true);
-    expect(lastCall?.providerOptions?.fal).toStrictEqual({
-      useMultipleImages: true,
-    });
-  });
-
-  it("returns Result.err when the model throws in edit()", async () => {
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => fakeImageModel({ throwErr: true }) }
-    );
-
-    const result = await img.edit({
-      model: "gemini-2.5-flash-image",
-      images: [new Uint8Array([9, 9, 9])],
-      instruction: "brighten the wall",
-    });
-
-    expect(result.isErr()).toBe(true);
-    if (result.isErr()) {
-      expect(result.error).toBeInstanceOf(MotifError);
-    }
-  });
-
-  it("forwards headers to generateImage in edit()", async () => {
-    let call: GenerateImageArgs | undefined;
-    const img = createMotifImage(
-      {},
-      {
-        resolveModel: () => fakeImageModel(),
-        generateImage: async (options) => {
-          await Promise.resolve();
-          call = options;
-          return fakeResult();
-        },
-      }
-    );
-
-    const result = await img.edit({
-      model: "gemini-2.5-flash-image",
-      images: [new Uint8Array([9, 9, 9])],
-      instruction: "brighten the wall",
-      headers: { "X-Fal-Store-IO": "0" },
-    });
-
-    expect(result.isOk()).toBe(true);
-    expect(call?.headers).toStrictEqual({ "X-Fal-Store-IO": "0" });
-  });
-});
-
-describe("createMotifImage — fal explicit-model pricing", () => {
-  it("prices an explicit fal endpoint from the MODELS registry (source 'table')", async () => {
-    const img = createMotifImage(
-      { fal: { apiKey: "test-key" } },
-      { resolveModel: () => fakeImageModel() }
-    );
-
-    const result = await img.generate({
-      prompt: "x",
-      provider: "fal",
-      model: "meta/muse-image-2",
-    });
-
-    expect(result.isOk()).toBe(true);
-    if (result.isOk()) {
-      expect(result.value.model).toBe("meta/muse-image-2");
-      expect(result.value.cost.source).toBe("table");
-      // Muse Image 2's price comes from MODELS["muse-image-2"], not 0/"unknown".
-      expect(result.value.cost.usd).toBe(
-        MODELS["muse-image-2"]?.pricePerImageUsd
-      );
-      expect(result.value.cost.usd).toBeGreaterThan(0);
-    }
-  });
-});
-
-/**
- * Phase 1b providers. Each case documents a representative model id for that
- * provider, its static table price for that model, and the env var its real
- * adapter reads. All exercised offline via the injected fake `resolveModel`
- * (dispatch/cost) or the real adapter with the env var removed (missing-key).
- */
-interface ProviderCase {
-  provider: ImageProviderId;
-  apiKeyEnv: string;
-  config: Parameters<typeof createMotifImage>[0];
-  /** A representative model id for this provider. */
-  defaultModel: string;
-  /** Whether the static table prices `defaultModel`. */
-  priced: boolean;
-}
-
-const PROVIDER_CASES: ProviderCase[] = [
-  {
-    provider: "openai",
-    apiKeyEnv: "OPENAI_API_KEY",
-    config: { openai: { apiKey: "test-key" } },
-    defaultModel: "gpt-image-2.6-flare",
-    priced: false,
-  },
-  {
-    provider: "replicate",
-    apiKeyEnv: "REPLICATE_API_TOKEN",
-    config: { replicate: { apiToken: "test-token" } },
-    defaultModel: "black-forest-labs/flux-1.1-pro-ultra",
-    priced: true,
-  },
-  {
-    provider: "fal",
-    apiKeyEnv: "FAL_KEY",
-    config: { fal: { apiKey: "test-key" } },
-    defaultModel: "meta/muse-image-2",
-    priced: true,
-  },
-];
-
-describe.each(PROVIDER_CASES)(
-  "createMotifImage — $provider provider",
-  ({ provider, apiKeyEnv, config, defaultModel, priced }) => {
-    it("dispatches an explicit model through the registry to the right ImageModel", async () => {
-      const seen: { provider: ImageProviderId; modelId: string }[] = [];
-      const img = createMotifImage(config, {
-        resolveModel: (resolvedProvider, modelId) => {
-          seen.push({ provider: resolvedProvider, modelId });
-          return fakeImageModel();
-        },
-      });
-
-      const result = await img.generate({
-        prompt: "x",
-        provider,
-        model: defaultModel,
-      });
-
-      expect(result.isOk()).toBe(true);
-      expect(seen).toStrictEqual([{ provider, modelId: defaultModel }]);
-    });
-
-    it("dispatches edit through the registry to the right ImageModel", async () => {
-      const seen: { provider: ImageProviderId; modelId: string }[] = [];
-      const img = createMotifImage(config, {
-        resolveModel: (resolvedProvider, modelId) => {
-          seen.push({ provider: resolvedProvider, modelId });
-          return fakeImageModel();
-        },
-      });
-
-      const result = await img.edit({
-        provider,
-        model: defaultModel,
-        images: [new Uint8Array([1, 2, 3])],
-        instruction: "apply texture",
-      });
-
-      expect(result.isOk()).toBe(true);
-      expect(seen).toStrictEqual([{ provider, modelId: defaultModel }]);
-      if (result.isOk()) {
-        expect(result.value.provider).toBe(provider);
-        expect(result.value.model).toBe(defaultModel);
-      }
-    });
-
-    it("reports a table price only when a per-image estimate is known", async () => {
-      const img = createMotifImage(config, {
-        resolveModel: () => fakeImageModel(),
-      });
-
-      const result = await img.generate({
-        prompt: "x",
-        provider,
-        model: defaultModel,
-      });
-
-      expect(result.isOk()).toBe(true);
-      if (result.isOk()) {
-        expect(result.value.cost.source).toBe(priced ? "table" : "unknown");
-        if (priced) {
-          expect(result.value.cost.usd).toBeGreaterThan(0);
-        } else {
-          expect(result.value.cost.usd).toBeNull();
-        }
-      }
-    });
-
-    it("returns Result.err (no throw) when the real adapter finds no key", async () => {
-      const previous = process.env[apiKeyEnv];
-      Reflect.deleteProperty(process.env, apiKeyEnv);
-      try {
-        // No injected resolveModel: the REAL adapter runs and must throw a
-        // MotifError for the missing key, captured as a Result.err.
-        const img = createMotifImage(
-          { defaultProvider: provider },
-          {
-            generateImage: async () => {
-              await Promise.resolve();
-              return fakeResult();
-            },
-          }
-        );
-
-        const result = await img.generate({ prompt: "x", model: defaultModel });
-
-        expect(result.isErr()).toBe(true);
-        if (result.isErr()) {
-          expect(result.error).toBeInstanceOf(MotifError);
-          expect(result.error.message).toContain(apiKeyEnv);
-        }
-      } finally {
-        if (previous !== undefined) {
-          process.env[apiKeyEnv] = previous;
-        }
-      }
-    });
-  }
-);
-
-/**
- * State captured across candidate calls by {@link countingImageModel}: a shared
- * call counter (so each candidate returns DISTINCT bytes), plus the seed, file
- * presence, mask presence, and abort signal each candidate's `doGenerate` saw.
- */
-interface CountingState {
-  calls: number;
-  /** 1-based call number that should throw (simulates a partial failure). */
-  throwOnCall?: number;
-  seeds: (number | undefined)[];
-  sawFiles: boolean[];
-  sawMask: boolean[];
-  signals: (AbortSignal | undefined)[];
-}
-
-/**
- * A fake `ImageModel` that returns DISTINCT bytes per call (keyed off a shared
- * call counter) so best-of-N candidates are distinguishable, and records the
- * seed / files / mask / abortSignal each call saw. All candidates share one
- * `CountingState` so the whole fan-out is observable from the test.
- */
-function countingImageModel(state: CountingState): ImageModel {
-  return {
-    specificationVersion: "v4",
-    provider: "openrouter",
-    modelId: "fake",
-    maxImagesPerCall: 4,
-    async doGenerate(options: DoGenerateOptions) {
-      await Promise.resolve();
-      state.calls += 1;
-      const callNo = state.calls;
-      state.seeds.push(options.seed);
-      state.sawFiles.push(options.files !== undefined);
-      state.sawMask.push(options.mask !== undefined);
-      state.signals.push(options.abortSignal);
-      if (state.throwOnCall === callNo) {
-        throw new Error(`fake failure on call ${callNo}`);
-      }
-      // Full PNG signature (so the media type is detected) plus a trailing byte
-      // unique to this call, making every candidate's bytes distinct.
-      return {
-        images: [
-          new Uint8Array([
-            0x89,
-            0x50,
-            0x4e,
-            0x47,
-            0x0d,
-            0x0a,
-            0x1a,
-            0x0a,
-            callNo,
-          ]),
-        ],
-        warnings: [],
-        response: {
-          timestamp: new Date(0),
-          modelId: "fake",
-          headers: undefined,
-        },
-      };
-    },
-  };
-}
-
-function newCountingState(
-  overrides: Partial<CountingState> = {}
-): CountingState {
-  return {
-    calls: 0,
-    seeds: [],
-    sawFiles: [],
-    sawMask: [],
-    signals: [],
-    ...overrides,
-  };
-}
-
-describe("createMotifImage.bestOfN", () => {
-  it("generates n candidates and lets a judge pick the winner", async () => {
-    const state = newCountingState();
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => countingImageModel(state) }
-    );
-
-    const result = await img.bestOfN({
-      prompt: "a bare concrete wall",
-      model: "gemini-3.1-flash-image-preview",
-      n: 3,
-      judge: (candidates) => {
-        expect(candidates).toHaveLength(3);
-        return { index: 1, reason: "second is sharpest" };
-      },
-    });
-
-    expect(result.isOk()).toBe(true);
-    if (result.isOk()) {
-      const { value } = result;
-      expect(value.candidates).toHaveLength(3);
-      expect(value.chosenIndex).toBe(1);
-      expect(value.best).toBe(value.candidates[1]);
-      expect(value.reason).toBe("second is sharpest");
-      expect(value.totalCostUsd).toBeCloseTo(
-        value.candidates.reduce(
-          (sum, candidate) => sum + (candidate.cost.usd ?? 0),
-          0
-        ),
-        6
-      );
-      expect(value.totalCostUsd).toBeGreaterThan(0);
-      // Candidates are distinguishable: distinct trailing bytes per call.
-      const trailingBytes = value.candidates.map((candidate) =>
-        candidate.images[0]?.uint8Array.at(-1)
-      );
-      expect(new Set(trailingBytes).size).toBe(3);
-    }
-  });
-
-  it("defaults chosenIndex to 0 when no judge is given", async () => {
-    const state = newCountingState();
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => countingImageModel(state) }
-    );
-
-    const result = await img.bestOfN({
-      prompt: "x",
-      model: "gemini-3.1-flash-image-preview",
-      n: 2,
-    });
-
-    expect(result.isOk()).toBe(true);
-    if (result.isOk()) {
-      expect(result.value.chosenIndex).toBe(0);
-      expect(result.value.reason).toBeUndefined();
-      expect(result.value.best).toBe(result.value.candidates[0]);
-    }
-  });
-
-  it("routes an images-bearing request through the edit path", async () => {
-    const state = newCountingState();
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => countingImageModel(state) }
-    );
-
-    const result = await img.bestOfN({
-      images: [new Uint8Array([1, 2, 3])],
-      model: "gemini-3.1-flash-image-preview",
-      instruction: "apply the oak texture",
-      mask: new Uint8Array([4, 5, 6]),
-      n: 2,
-      judge: (_candidates, context) => {
-        expect(context.instruction).toBe("apply the oak texture");
-        expect(context.prompt).toBeUndefined();
-        return { index: 0 };
-      },
-    });
-
-    expect(result.isOk()).toBe(true);
-    // Every candidate went through the edit path: files + mask reached the model.
-    expect(state.sawFiles).toHaveLength(2);
-    expect(state.sawFiles.every(Boolean)).toBe(true);
-    expect(state.sawMask.every(Boolean)).toBe(true);
-  });
-
-  it("passes a distinct seed (seed + index) to each candidate", async () => {
-    const state = newCountingState();
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => countingImageModel(state) }
-    );
-
-    const result = await img.bestOfN({
-      prompt: "x",
-      model: "gemini-3.1-flash-image-preview",
-      n: 3,
-      seed: 100,
-    });
-
-    expect(result.isOk()).toBe(true);
-    // Order across the parallel fan-out is not guaranteed; assert the set.
-    expect(
-      [...state.seeds].sort((a, b) => Number(a) - Number(b))
-    ).toStrictEqual([100, 101, 102]);
-  });
-
-  it("judges among the successes when some candidates fail", async () => {
-    const state = newCountingState({ throwOnCall: 2 });
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => countingImageModel(state) }
-    );
-
-    const result = await img.bestOfN({
-      prompt: "x",
-      model: "gemini-3.1-flash-image-preview",
-      n: 3,
-      judge: (candidates) => {
-        // One of three candidates failed; the judge sees only the survivors.
-        expect(candidates).toHaveLength(2);
-        return { index: 0 };
-      },
-    });
-
-    expect(result.isOk()).toBe(true);
-    if (result.isOk()) {
-      expect(result.value.candidates).toHaveLength(2);
-      // Only the two successes are billed.
-      expect(result.value.totalCostUsd).toBeCloseTo(
-        result.value.candidates.reduce(
-          (sum, candidate) => sum + (candidate.cost.usd ?? 0),
-          0
-        ),
-        6
-      );
-    }
-  });
-
-  it("returns Result.err when every candidate fails", async () => {
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => fakeImageModel({ throwErr: true }) }
-    );
-
-    const result = await img.bestOfN({
-      prompt: "x",
-      model: "gemini-3.1-flash-image-preview",
-      n: 2,
-    });
-
-    expect(result.isErr()).toBe(true);
-    if (result.isErr()) {
-      expect(result.error).toBeInstanceOf(MotifError);
-    }
-  });
-
-  it("returns Result.err when the judge throws", async () => {
-    const state = newCountingState();
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => countingImageModel(state) }
-    );
-
-    const result = await img.bestOfN({
-      prompt: "x",
-      model: "gemini-3.1-flash-image-preview",
-      n: 2,
-      judge: () => {
-        throw new Error("judge blew up");
-      },
-    });
-
-    expect(result.isErr()).toBe(true);
-    if (result.isErr()) {
-      expect(result.error).toBeInstanceOf(MotifError);
-      expect(result.error.message).toContain("judge blew up");
-    }
-  });
-
-  it("returns Result.err when the judge picks an out-of-range index", async () => {
-    const state = newCountingState();
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => countingImageModel(state) }
-    );
-
-    const result = await img.bestOfN({
-      prompt: "x",
-      model: "gemini-3.1-flash-image-preview",
-      n: 3,
-      judge: () => ({ index: 5 }),
-    });
-
-    expect(result.isErr()).toBe(true);
-    if (result.isErr()) {
-      expect(result.error).toBeInstanceOf(MotifError);
-      expect(result.error.message).toContain("out-of-range");
-    }
-  });
-
-  it("returns Result.err for a non-positive n", async () => {
-    const state = newCountingState();
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => countingImageModel(state) }
-    );
-
-    const result = await img.bestOfN({
-      prompt: "x",
-      model: "gemini-3.1-flash-image-preview",
-      n: 0,
-    });
-
-    expect(result.isErr()).toBe(true);
-    if (result.isErr()) {
-      expect(result.error).toBeInstanceOf(MotifError);
-    }
-    // No candidate calls were made.
-    expect(state.calls).toBe(0);
-  });
-
-  it("forwards the abort signal to every candidate call", async () => {
-    const controller = new AbortController();
-    const state = newCountingState();
-    const img = createMotifImage(
-      { openrouter: { apiKey: "test-key" } },
-      { resolveModel: () => countingImageModel(state) }
-    );
-
-    const result = await img.bestOfN({
-      prompt: "x",
-      model: "gemini-3.1-flash-image-preview",
-      n: 3,
-      signal: controller.signal,
-    });
-
-    expect(result.isOk()).toBe(true);
-    expect(state.signals).toHaveLength(3);
-    expect(state.signals.every((signal) => signal === controller.signal)).toBe(
-      true
-    );
-  });
-
-  it("prices fal edit endpoints and full OpenRouter slugs, and rejects empty edit images", async () => {
-    expect(
-      providerPricePerImageUsd("fal", "meta/muse-image-2/edit")
-    ).toBeCloseTo(0.01);
-    expect(
-      providerPricePerImageUsd("openrouter", "google/gemini-3.1-flash-image")
-    ).toBeCloseTo(0.067);
-
-    const img = createMotifImage({ fal: { apiKey: "test-key" } });
-    const empty = await img.edit({
-      images: [],
-      instruction: "brighten",
-      model: "meta/muse-image-2/edit",
-      provider: "fal",
-    });
-    expect(empty.isErr()).toBe(true);
-  });
-});
-
-describe("image client billing", () => {
-  function fixture(calls: FakeCall[]) {
-    return createMotifImage(
-      {},
-      {
-        resolveModel: () => fakeImageModel(),
-        generateImage: async () => {
-          await Promise.resolve();
-          return fakeResult({
-            calls: calls.flatMap((call) => fakeResult({}, call).calls),
-          });
-        },
-      }
-    );
-  }
-
-  const request = { model: "fal-ai/birefnet/v2", prompt: "x", provider: "fal" };
-  const measured = { headers: { "X-Fal-Billable-Units": "0.0005" } };
-
-  it("passes usage through the real fal adapter without using its inference timer", async () => {
-    const calls: string[] = [];
-    const client = createMotifImage({
-      fal: { apiKey: "test" },
-      fetch: async (url, init) => {
-        calls.push(url);
-        await Promise.resolve();
-        if (init.method === "POST") {
-          return Response.json(
-            {
-              image: {
-                url: "https://fal.run/fixture.png",
-                content_type: "image/png",
-              },
-              timings: { inference: 42 },
-            },
-            { headers: { "x-fal-billable-units": "0.25" } }
-          );
-        }
-        return new Response(
-          new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-          {
-            headers: { "content-type": "image/png" },
-          }
-        );
-      },
-    });
-    const result = await client.generate(request);
-    expect(result._unsafeUnwrap().cost).toMatchObject({
-      billableUnits: 0.25,
-      source: "billable-units",
-      usd: 0.00014375,
-    });
-    expect(calls).toStrictEqual([
-      "https://fal.run/fal-ai/birefnet/v2",
-      "https://fal.run/fixture.png",
-    ]);
-  });
-
-  it("keeps the tiny cost of actual compute units on the image subpath", async () => {
-    const result = await fixture([measured]).generate(request);
-    expect(result._unsafeUnwrap().cost).toStrictEqual({
-      billableUnits: 0.0005,
-      rate: { kind: "compute-second", usd: 0.000575 },
-      source: "billable-units",
-      usd: 0.000575 * 0.0005,
-    });
-  });
-
-  it("keeps an explicit zero and does not count missing calls as free", async () => {
-    const reported = {
-      ...measured,
-      providerMetadata: { fal: { images: [], usage: { cost: 0 } } },
-    };
-    const result = await fixture([reported]).generate(request);
-    expect(result._unsafeUnwrap().cost).toStrictEqual({
-      source: "provider-metadata",
-      usd: 0,
-    });
-    const batch = await fixture([reported, measured, {}]).generate(request);
-    expect(batch._unsafeUnwrap().cost).toStrictEqual({
-      source: "unknown",
-      usd: null,
-      totals: { measured: 0.000575 * 0.0005, projected: 0, unknown: 1 },
-    });
-    const best = await fixture([measured, {}]).bestOfN({ ...request, n: 2 });
-    expect(best._unsafeUnwrap().totalCostUsd).toBeNull();
-    expect(best._unsafeUnwrap().costs).toStrictEqual({
-      measured: 0.000575 * 0.001,
-      projected: 0,
-      unknown: 2,
-    });
-  });
-
-  it("uses a dollar-denominated endpoint's header and estimates missing calls separately", async () => {
-    const result = await fixture([measured]).generate({
-      ...request,
-      model: "google/nano-banana-3/edit",
-    });
-    expect(result._unsafeUnwrap().cost).toStrictEqual({
-      source: "billable-units",
-      usd: 0.0005,
-    });
-    const layers = await fixture([measured]).generate({
-      ...request,
-      model: "google/nano-banana-3/layer-decomposition",
-    });
-    expect(layers._unsafeUnwrap().cost).toStrictEqual({
-      source: "billable-units",
-      usd: 0.0005,
-    });
-    const split = await fixture([
-      {
-        providerMetadata: { fal: { images: [], cost: 0.04 } },
-      },
-      measured,
-    ]).generate({ ...request, model: "meta/muse-image-2" });
-    expect(split._unsafeUnwrap().cost).toStrictEqual({
-      source: "table",
-      usd: 0.05,
-      totals: { measured: 0.04, projected: 0.01, unknown: 0 },
-    });
   });
 });

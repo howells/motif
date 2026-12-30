@@ -15,6 +15,7 @@ import type { ImageRef } from "@/lib/site/home/types";
  * the `vw` heights in looks-and-moods.css. */
 function stripSizes({ height, width }: ImageRef): string {
   const shape = width / height;
+
   return imageSizes(Math.ceil(27.2 * shape), Math.ceil(53.3 * shape));
 }
 
@@ -26,6 +27,7 @@ export function LooksAndMoods() {
   const looks = entryWithId(LOOKS_AND_MOODS, "looks");
   const moods = entryWithId(LOOKS_AND_MOODS, "moods");
   const camera = entryWithId(LOOKS_AND_MOODS, "camera");
+
   return (
     <ChapterSection chapter={LOOKS_AND_MOODS}>
       <div className="grid gap-y-(--home-head-gap)">

@@ -24,14 +24,17 @@ function sizeOf(body: Record<string, unknown>): string {
 async function sentBodies(args: string[]): Promise<Record<string, unknown>[]> {
   const dir = project();
   const log = join(dir, "fal.log");
+
   const run = await motif(
     dir,
     ["series", "run", "vases", ...args, "--format", "json"],
     { images: [REMOTE_PNG] },
     { FAKE_FAL_LOG: log }
   );
+
   expect(run.stderr).toBe("");
   expect(run.code).toBe(0);
+
   return readFileSync(log, "utf-8")
     .split("\n")
     .filter(Boolean)
@@ -74,6 +77,7 @@ describe("series run scenes", () => {
 
   it("reports each scene's own plan in a dry run", async () => {
     const dir = project();
+
     const run = await motif(
       dir,
       [
@@ -94,7 +98,9 @@ describe("series run scenes", () => {
     );
 
     expect(run.code).toBe(0);
+
     const scenes = objects(json(run.stdout).scenes);
+
     expect(scenes).toHaveLength(2);
     expect(scenes[1]?.model).toBe(scenes[0]?.model);
     expect(scenes[1]?.size).toStrictEqual(scenes[0]?.size);
@@ -118,6 +124,7 @@ describe("planScenes", () => {
 
     const planned = planScenes(2, (index) => {
       asked.push(index);
+
       return plan(index);
     });
 
@@ -130,6 +137,7 @@ describe("planScenes", () => {
 
     const planned = planScenes(4, (index) => {
       asked.push(index);
+
       return plan(index);
     });
 

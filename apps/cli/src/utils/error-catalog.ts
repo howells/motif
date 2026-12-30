@@ -39,6 +39,7 @@ function metadata(
   } = {}
 ): ErrorMetadata {
   const slug = slugFromCode(code);
+
   return {
     docUri: `motif://describe/errors#${slug}`,
     isRetriable: options.isRetriable ?? false,

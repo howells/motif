@@ -14,6 +14,7 @@ const homes: string[] = [];
 function tempHome(): string {
   const dir = mkdtempSync(join(tmpdir(), "motif-series-argv-"));
   homes.push(dir);
+
   return dir;
 }
 
@@ -25,9 +26,11 @@ afterEach(() => {
 
 function parseJson(text: string): Record<string, unknown> {
   const value: unknown = JSON.parse(text);
+
   if (typeof value !== "object" || value === null) {
     throw new Error("expected a JSON object");
   }
+
   return Object.fromEntries(Object.entries(value));
 }
 
@@ -43,6 +46,7 @@ describe("motif series without stdin", () => {
         stdio: ["pipe", "pipe", "pipe"],
       }
     );
+
     let stdout = "";
     child.stdout.setEncoding("utf-8");
     child.stdout.on("data", (chunk: string) => {
@@ -54,6 +58,7 @@ describe("motif series without stdin", () => {
         child.kill();
         reject(new Error("series list waited on stdin"));
       }, 20_000);
+
       child.on("close", (exitCode) => {
         clearTimeout(timer);
         resolve(exitCode);
@@ -69,12 +74,14 @@ describe("motif series without stdin", () => {
 
   it("accepts --format and --fields before or after the subcommand", async () => {
     const home = tempHome();
+
     const after = await runMotifIn(home, [
       "series",
       "list",
       "--format",
       "json",
     ]);
+
     const before = await runMotifIn(home, ["series", "--format=json", "list"]);
 
     expect(after.code).toBe(0);
@@ -90,6 +97,7 @@ describe("motif series without stdin", () => {
       "--format",
       "json",
     ]);
+
     expect(parseJson(created.stdout)).toStrictEqual({ slug: "masked" });
   });
 

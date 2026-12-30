@@ -28,9 +28,11 @@ function nodes(value: unknown): Node[] {
   if (Array.isArray(value)) {
     return value.flatMap((item) => nodes(item));
   }
+
   if (!isNode(value)) {
     return [];
   }
+
   return [value, ...Object.values(value).flatMap((item) => nodes(item))];
 }
 
@@ -91,6 +93,7 @@ function docsPages(): Set<string> {
   const commandPages = GROUPS.flatMap((group) =>
     group.commands.map((spec) => `/docs/commands/${spec.id}`)
   );
+
   return new Set([
     "/docs",
     "/docs/commands",
@@ -111,12 +114,15 @@ function words(value: unknown, key = ""): string[] {
   if (typeof value === "string") {
     return ADDRESS_KEYS.has(key) ? [] : [value];
   }
+
   if (Array.isArray(value)) {
     return value.flatMap((item) => words(item));
   }
+
   if (typeof value !== "object" || value === null) {
     return [];
   }
+
   return Object.entries(value).flatMap(([name, item]) => words(item, name));
 }
 
@@ -128,17 +134,23 @@ function modelNames(): string[] {
     ...Object.entries(MODELS),
     ...Object.entries(FAL_TOOLS),
   ]);
+
   const ranked = new Set(
     Object.values(TASKS).flatMap((task) => task.models.map((m) => m.model))
   );
+
   const names = [...ranked].flatMap((id) => {
     const config = configs.get(id);
+
     if (config === undefined) {
       throw new Error(`Ranked Model ${id} is in neither registry`);
     }
+
     const [owner = "", hosted = ""] = config.endpoint.split("/");
+
     return [id, config.name, owner === "fal-ai" ? hosted : owner];
   });
+
   return [...new Set(["fal", "fal-ai", ...names])];
 }
 
@@ -146,6 +158,7 @@ function modelNames(): string[] {
  * ordinary word and `mai-image-2.7` matches only itself. */
 function mentions(text: string, name: string): boolean {
   const escaped = name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+
   return new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`, "i").test(text);
 }
 
@@ -158,17 +171,22 @@ function named(text: string): string {
   if (text === HOME.hero.install.text || text === HOME.close.install.text) {
     return "install";
   }
+
   // A flag shown on its own (`--look editorial`) belongs to generate.
   if (text.startsWith("--")) {
     return "generate";
   }
+
   const [program, word = ""] = text.split(" ");
+
   if (program !== "motif") {
     return `not a motif command: ${text}`;
   }
+
   if (word.startsWith('"') || word.startsWith("-")) {
     return "generate";
   }
+
   return word;
 }
 
@@ -186,6 +204,7 @@ describe("the homepage content", () => {
   it("runs the chapters in the order the design sets them", () => {
     // Read as plain data: the module's own types are out of this file's reach.
     const home: unknown = HOME;
+
     expect(home).toMatchObject({
       chapters: [
         { id: "make" },
@@ -216,9 +235,11 @@ describe("the homepage content", () => {
 
   it("names a real Task, or a known CLI command, in every command", () => {
     const tasks = new Set<string>(TASK_IDS);
+
     const unknown = commands
       .map((command) => named(command.text))
       .filter((name) => !tasks.has(name) && !NON_TASK.has(name));
+
     expect(unknown).toStrictEqual([]);
   });
 
@@ -226,29 +247,37 @@ describe("the homepage content", () => {
     const wrong = commands.filter((command) => {
       const name = named(command.text);
       const page = FLAG_PAGES.get(command.text) ?? `/docs/commands/${name}`;
+
       return name !== "install" && command.docs !== page;
     });
+
     expect(wrong).toStrictEqual([]);
   });
 
   it("never names a Model or its provider, in words or file names", () => {
     const copy = words(HOME);
     const names = modelNames();
+
     const found = copy.flatMap((text) =>
       names
         .filter((name) => mentions(text, name))
         .map((name) => `${name} in "${text}"`)
     );
+
     expect(found).toStrictEqual([]);
   });
 
   it("uses only images that exist, at the size it declares", async () => {
     expect(images.length).toBeGreaterThanOrEqual(1);
+
     const wrong: string[] = [];
+
     for (const image of images) {
       const file = path.join(PUBLIC, image.src);
+
       if (existsSync(file)) {
         const { height, width } = await sharp(file).metadata();
+
         if (width !== image.width || height !== image.height) {
           wrong.push(
             `${image.src} is ${width}x${height}, declared ${image.width}x${image.height}`
@@ -258,6 +287,7 @@ describe("the homepage content", () => {
         wrong.push(`${image.src} is missing`);
       }
     }
+
     expect(wrong).toStrictEqual([]);
   });
 
@@ -273,17 +303,23 @@ describe("the homepage content", () => {
           const { isOpaque } = await sharp(
             path.join(PUBLIC, image.src)
           ).stats();
+
           const has = placeholderOf(image.src) !== undefined;
+
           if (isOpaque && !has) {
             return [`${image.src} has no placeholder: run pnpm placeholders`];
           }
+
           if (!isOpaque && has) {
             return [`${image.src} is a cut-out with a placeholder`];
           }
+
           return [];
         })
       );
+
       const wrong = found.flat();
+
       expect(wrong).toStrictEqual([]);
     }
   );
@@ -294,6 +330,7 @@ describe("the homepage content", () => {
 
   it("links only to pages the docs site serves", () => {
     const pages = docsPages();
+
     expect(links.filter((href) => !pages.has(href))).toStrictEqual([]);
   });
 });

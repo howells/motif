@@ -13,6 +13,7 @@ function decodeBase64(data: string): DataView | undefined {
       atob(data),
       (char) => char.codePointAt(0) ?? 0
     );
+
     return new DataView(bytes.buffer);
   } catch {
     return undefined;
@@ -53,9 +54,11 @@ function pngSize(bytes: DataView): CustomImageSize | undefined {
   const isPng = PNG_SIGNATURE.every(
     (byte, index) => byteAt(bytes, index) === byte
   );
+
   if (!isPng || ascii(bytes, 12, 4) !== "IHDR") {
     return undefined;
   }
+
   return { height: bigEndian32(bytes, 20), width: bigEndian32(bytes, 16) };
 }
 
@@ -74,28 +77,36 @@ function jpegSize(bytes: DataView): CustomImageSize | undefined {
   if (byteAt(bytes, 0) !== 0xff || byteAt(bytes, 1) !== 0xd8) {
     return undefined;
   }
+
   let at = 2;
+
   while (at + 9 < bytes.byteLength) {
     if (byteAt(bytes, at) !== 0xff) {
       return undefined;
     }
+
     const marker = byteAt(bytes, at + 1);
+
     if (marker === 0xff) {
       at += 1;
       continue;
     }
+
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) {
       at += 2;
       continue;
     }
+
     if (isStartOfFrame(marker)) {
       return {
         height: bigEndian16(bytes, at + 5),
         width: bigEndian16(bytes, at + 7),
       };
     }
+
     at += 2 + bigEndian16(bytes, at + 2);
   }
+
   return undefined;
 }
 
@@ -103,13 +114,16 @@ function webpSize(bytes: DataView): CustomImageSize | undefined {
   if (ascii(bytes, 0, 4) !== "RIFF" || ascii(bytes, 8, 4) !== "WEBP") {
     return undefined;
   }
+
   const chunk = ascii(bytes, 12, 4);
+
   if (chunk === "VP8 ") {
     return {
       height: littleEndian16(bytes, 28) % FOURTEEN_BITS,
       width: littleEndian16(bytes, 26) % FOURTEEN_BITS,
     };
   }
+
   if (chunk === "VP8L") {
     // 14-bit width then 14-bit height, least significant bits first.
     const bits =
@@ -117,17 +131,20 @@ function webpSize(bytes: DataView): CustomImageSize | undefined {
       byteAt(bytes, 22) * 2 ** 8 +
       byteAt(bytes, 23) * 2 ** 16 +
       byteAt(bytes, 24) * 2 ** 24;
+
     return {
       height: 1 + (Math.floor(bits / FOURTEEN_BITS) % FOURTEEN_BITS),
       width: 1 + (bits % FOURTEEN_BITS),
     };
   }
+
   if (chunk === "VP8X") {
     return {
       height: 1 + littleEndian24(bytes, 27),
       width: 1 + littleEndian24(bytes, 24),
     };
   }
+
   return undefined;
 }
 
@@ -135,10 +152,13 @@ function webpSize(bytes: DataView): CustomImageSize | undefined {
 export function dataUrlImageSize(url: string): CustomImageSize | undefined {
   const data = DATA_URL_REGEX.exec(url)?.[1];
   const bytes = data === undefined ? undefined : decodeBase64(data);
+
   if (bytes === undefined) {
     return undefined;
   }
+
   const size = pngSize(bytes) ?? jpegSize(bytes) ?? webpSize(bytes);
+
   return size !== undefined && size.width > 0 && size.height > 0
     ? size
     : undefined;

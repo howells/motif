@@ -23,12 +23,18 @@ export type AspectRatio =
 export type Resolution = "0.5K" | "1K" | "2K" | "4K" | "8K";
 
 export type ModelType = "generation" | "utility" | "video";
+
 /** `gif` is an animation and `svg` a vector image, on the Models that make them. */
 export type ImageOutputFormat = "jpeg" | "png" | "webp" | "gif" | "svg";
+
 export type BackgroundMode = "auto" | "transparent" | "opaque";
+
 export type ImageQuality = "auto" | "low" | "medium" | "high" | "xhigh" | "max";
+
 export type ThinkingLevel = "minimal" | "medium" | "high";
+
 export type GptImageSize = "auto" | "1024x1024" | "1536x1024" | "1024x1536";
+
 export type FalImageSizePreset =
   | "auto"
   | "square_hd"
@@ -37,10 +43,12 @@ export type FalImageSizePreset =
   | "portrait_16_9"
   | "landscape_4_3"
   | "landscape_16_9";
+
 export interface CustomImageSize {
   height: number;
   width: number;
 }
+
 /** Limits an endpoint puts on an exact `{ width, height }` image size. */
 export interface ImageSizeBounds {
   /** Largest width or height over smallest, e.g. 3 for 3:1. */
@@ -52,6 +60,7 @@ export interface ImageSizeBounds {
   /** Both edges must be multiples of this. Motif uses 16 when absent. */
   multipleOf?: number;
 }
+
 export type ImageSize = GptImageSize | FalImageSizePreset | CustomImageSize;
 
 /** How the model accepts image dimensions */

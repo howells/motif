@@ -29,6 +29,7 @@ describe("command headlines", () => {
 
   it("uses the homepage's words for erase", () => {
     const erase = COMMANDS.find((spec) => spec.id === "erase");
+
     expect(erase?.headline).toBe("Remove an object");
   });
 });
@@ -36,11 +37,14 @@ describe("command headlines", () => {
 describe("command examples", () => {
   it("shows the exact JSON options and result for a cutout dry run", () => {
     const cutout = COMMANDS.find((spec) => spec.id === "cutout");
+
     if (cutout === undefined) {
       throw new Error("Missing cutout example");
     }
+
     const { command, output } = dryRun(cutout, cutout.example, true);
     const args = tokenise(command);
+
     expect(args).toStrictEqual(
       expect.arrayContaining(["--dry-run", "--format", "json"])
     );
@@ -51,15 +55,20 @@ describe("command examples", () => {
       "costRate",
       "output",
     ]);
+
     const guide = readFileSync(
       new URL("../docs/(getting-started)/results.mdx", import.meta.url),
       "utf-8"
     );
+
     expect(guide).toContain(command);
+
     const json = guide.split("```json\n")[1]?.split("\n```")[0];
+
     if (json === undefined) {
       throw new Error("Missing JSON in the results guide");
     }
+
     expect(JSON.parse(json)).toStrictEqual(JSON.parse(output));
     expect(JSON.parse(output)).toStrictEqual({
       model: "birefnet",
@@ -77,6 +86,7 @@ describe("command reference", () => {
       const names = tokenise(example.args).filter(
         (arg) => arg.endsWith(".jpg") && !arg.includes("*")
       );
+
       expect(example.inputs ?? [], example.args).toStrictEqual(names);
     }
   });
@@ -84,6 +94,7 @@ describe("command reference", () => {
   it("shows every model ID accepted by a task", () => {
     for (const task of TASK_IDS) {
       const table = modelTable(task, new Set()).join("\n");
+
       for (const entry of TASKS[task].models) {
         expect(table, task).toContain(`\`${entry.model}\``);
       }
@@ -99,6 +110,7 @@ describe("command reference", () => {
     const row = modelTable("generate", new Set()).find((line) =>
       line.includes(`\`${id}\``)
     );
+
     expect(row).toContain(limits);
   });
 
@@ -127,6 +139,7 @@ describe("command reference", () => {
       const row = modelTable(task, new Set([flag])).find((line) =>
         line.includes(id)
       );
+
       expect(row).toContain(flag);
     }
   );

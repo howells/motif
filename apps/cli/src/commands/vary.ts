@@ -43,6 +43,7 @@ interface VaryOptions extends VerbOptions {
 async function generationFor(path: string): Promise<Generation | undefined> {
   const target = resolve(path);
   const { generations } = await loadHistory();
+
   return generations.toReversed().find((g) => resolve(g.output) === target);
 }
 
@@ -53,14 +54,94 @@ async function varySource(
   if (hasText(image)) {
     return { generation: await generationFor(image), path: image };
   }
+
   const last = await getLastGeneration();
+
   if (!last) {
     exitNoPrevious(
       "No previous generation to vary; pass an image: motif vary <image>",
       emitOpts.format
     );
   }
+
   return { generation: last, path: last.output };
+}
+
+async function varyFiles(
+  path: string,
+  options: VaryOptions,
+  emitOpts: EmitOptions
+) {
+  let outputPath: string;
+
+  try {
+    outputPath = hasText(options.output)
+      ? validateOutputPath(options.output)
+      : generateFilename();
+  } catch (error) {
+    handleError(error, "INVALID_OUTPUT_PATH", emitOpts.format);
+  }
+
+  let source: string;
+
+  try {
+    source = await imageSource(path);
+  } catch (error) {
+    handleError(error, "INVALID_IMAGE_PATH", emitOpts.format);
+  }
+
+  let markup: string | undefined;
+
+  try {
+    markup = hasText(options.markup)
+      ? await imageSource(options.markup)
+      : undefined;
+  } catch (error) {
+    handleError(error, "INVALID_IMAGE_PATH", emitOpts.format);
+  }
+
+  return { markup, outputPath, source };
+}
+
+function canReuseModel(
+  generation: Generation,
+  common: TaskInput,
+  markup: string | undefined,
+  look: string | undefined,
+  config: MotifConfig
+): boolean {
+  return (
+    common.model === undefined &&
+    markup === undefined &&
+    look === undefined &&
+    resolveTaskModel(
+      "vary",
+      { model: generation.model, references: 1, source: "image" },
+      config,
+      { dryRun: true }
+    ).ok
+  );
+}
+
+function variationOptions(
+  options: VaryOptions,
+  generation: Generation | undefined,
+  emitOpts: EmitOptions
+) {
+  const creative = resolveCreativeDirection(options);
+  const prompt = hasText(options.prompt) ? options.prompt : generation?.prompt;
+
+  if (creative !== undefined) {
+    validateOption(emitOpts.format, () =>
+      enrichPrompt({ creative, prompt: prompt ?? "" })
+    );
+  }
+
+  const numImages = validateOption(emitOpts.format, () =>
+    parseIntegerOption(options.num ?? 1, "num images", { min: 1 })
+  );
+
+  return { creative, numImages, prompt };
 }
 
 async function vary(
@@ -72,50 +153,21 @@ async function vary(
   const common = commonInput(options, emitOpts.format);
   const { generation, path } = await varySource(image, emitOpts);
 
-  const creative = resolveCreativeDirection(options);
-  const prompt = hasText(options.prompt) ? options.prompt : generation?.prompt;
-  if (creative !== undefined) {
-    validateOption(emitOpts.format, () =>
-      enrichPrompt({ creative, prompt: prompt ?? "" })
-    );
-  }
-  const numImages = validateOption(emitOpts.format, () =>
-    parseIntegerOption(options.num ?? 1, "num images", { min: 1 })
+  const { creative, numImages, prompt } = variationOptions(
+    options,
+    generation,
+    emitOpts
   );
-  let outputPath: string;
-  try {
-    outputPath = hasText(options.output)
-      ? validateOutputPath(options.output)
-      : generateFilename();
-  } catch (error) {
-    handleError(error, "INVALID_OUTPUT_PATH", emitOpts.format);
-  }
-  let source: string;
-  try {
-    source = await imageSource(path);
-  } catch (error) {
-    handleError(error, "INVALID_IMAGE_PATH", emitOpts.format);
-  }
-  let markup: string | undefined;
-  try {
-    markup = hasText(options.markup)
-      ? await imageSource(options.markup)
-      : undefined;
-  } catch (error) {
-    handleError(error, "INVALID_IMAGE_PATH", emitOpts.format);
-  }
+
+  const { markup, outputPath, source } = await varyFiles(
+    path,
+    options,
+    emitOpts
+  );
 
   const reusable =
-    common.model === undefined &&
-    markup === undefined &&
-    creative?.look === undefined &&
     generation !== undefined &&
-    resolveTaskModel(
-      "vary",
-      { model: generation.model, references: 1, source: "image" },
-      config,
-      { dryRun: true }
-    ).ok;
+    canReuseModel(generation, common, markup, creative?.look, config);
 
   const input: TaskInput = {
     ...common,
@@ -171,6 +223,7 @@ export function registerVary(program: Command): void {
       "--markup <path>",
       "Guide the edit with a transparent PNG the same size as the source image"
     );
+
   withCommonOptions(command).action(async (image: string | undefined) => {
     await vary(image, command.opts<VaryOptions>(), await loadConfig());
   });

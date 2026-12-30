@@ -63,6 +63,7 @@
     "@howells/typescript-config": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
+    "ink-testing-library": "catalog:",
     "react-devtools-core": "catalog:",
     "tsup": "catalog:",
     "tsx": "catalog:",

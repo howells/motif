@@ -54,6 +54,7 @@ async function runCommand(
 describe("package smoke", () => {
   it("runs the built CLI binary without a Fal key", async () => {
     const cliBin = resolve(repoRoot, "apps/cli/bin/motif");
+
     expect(existsSync(resolve(repoRoot, "apps/cli/dist/index.js"))).toBe(true);
 
     const help = await runCommand(
@@ -61,6 +62,7 @@ describe("package smoke", () => {
       [cliBin, "--help"],
       repoRoot
     );
+
     expect(help.code).toBe(0);
     expect(help.stdout).toContain("Usage:");
 
@@ -83,11 +85,15 @@ describe("package smoke", () => {
       ],
       repoRoot
     );
+
     expect(dryRun.code).toBe(0);
+
     const payload: unknown = JSON.parse(dryRun.stdout);
+
     if (!isRecord(payload)) {
       throw new Error("expected a JSON object");
     }
+
     expect(payload).toMatchObject({ model: "sunburst", valid: true });
     expect(payload.request).toMatchObject({
       background: "transparent",

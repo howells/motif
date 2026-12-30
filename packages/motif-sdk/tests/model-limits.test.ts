@@ -26,23 +26,28 @@ function motif() {
 
 function planned(task: TaskId, input: TaskInput) {
   const result = motif().plan(task, input);
+
   if (result.isErr()) {
     throw result.error;
   }
+
   return result.value;
 }
 
 function refused(task: TaskId, input: TaskInput) {
   const result = motif().plan(task, input);
+
   if (result.isOk()) {
     throw new Error(`expected ${task} to be refused`);
   }
+
   return result.error;
 }
 
 function uint32(value: number): number[] {
   const bytes = Buffer.alloc(4);
   bytes.writeUInt32BE(value);
+
   return [...bytes];
 }
 
@@ -67,6 +72,7 @@ function pngDataUrl(width: number, height: number): string {
     0,
     0,
   ];
+
   return `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`;
 }
 
@@ -119,6 +125,7 @@ describe("resolutions fal's enum takes", () => {
           .model
       ).toBe("banana3");
     }
+
     for (const model of ["sunburst", "sunburst2.5", "mai-image-2.7"]) {
       expect(
         resolveTask("generate", { model, resolution: "8K" }, fal)
@@ -142,6 +149,7 @@ describe("Topaz billing per started 24MP", () => {
       image: pngDataUrl(1000, 1000),
       mode: "softness",
     });
+
     expect(small.model).toBe("topaz-sharpen");
     expect(small.cost).toStrictEqual({ basis: "projected", usd: 0.08 });
 
@@ -150,6 +158,7 @@ describe("Topaz billing per started 24MP", () => {
       mode: "softness",
       sourceSize: { height: 5000, width: 6000 },
     });
+
     expect(large.cost.usd).toBeCloseTo(0.16);
   });
 
@@ -184,6 +193,24 @@ function upscaleTask(model: string): TaskId {
   return model === "seedvr-seamless" ? "tile" : "upscale";
 }
 
+const upscaleAt = (scale: number, tier: "balanced" | "fast" | "quality") =>
+  planned("upscale", { image: IMAGE, scale, tier }).model;
+
+const source = (model: string): TaskInput =>
+  model === "topaz-video"
+    ? {
+        model,
+        sourceVideo: {
+          fps: 24,
+          frames: 96,
+          height: 720,
+          seconds: 4,
+          width: 1280,
+        },
+        video: "https://example.com/source.mp4",
+      }
+    : { image: IMAGE, model };
+
 describe("upscale factors fal's schema takes", () => {
   const RANGES = [
     ["topaz-precision", 4],
@@ -196,25 +223,13 @@ describe("upscale factors fal's schema takes", () => {
     ["clarity", 4],
     ["crystal", 200],
   ] as const;
-  const source = (model: string): TaskInput =>
-    model === "topaz-video"
-      ? {
-          model,
-          sourceVideo: {
-            fps: 24,
-            frames: 96,
-            height: 720,
-            seconds: 4,
-            width: 1280,
-          },
-          video: "https://example.com/source.mp4",
-        }
-      : { image: IMAGE, model };
+
   const MODES: Record<string, string> = {
     "seedvr-seamless": "upscale",
     "topaz-creative": "creative",
     "topaz-generative": "generative",
   };
+
   const input = (model: string, extra: Partial<TaskInput>): TaskInput => ({
     ...source(model),
     ...(MODES[model] === undefined ? {} : { mode: MODES[model] }),
@@ -229,8 +244,10 @@ describe("upscale factors fal's schema takes", () => {
           model
         );
       }
+
       for (const scale of [0.5, max + 1]) {
         const error = refused(upscaleTask(model), input(model, { scale }));
+
         expect(error.message).toContain(`it takes 1 to ${max}`);
         expect(error.details).toMatchObject({
           field: "scale",
@@ -244,27 +261,28 @@ describe("upscale factors fal's schema takes", () => {
     "%s holds the same range for a factor sent in params",
     (model, max) => {
       const key = model === "crystal" ? "scale_factor" : "upscale_factor";
+
       expect(
         planned(upscaleTask(model), input(model, { params: { [key]: max } }))
           .model
       ).toBe(model);
+
       const error = refused(
         upscaleTask(model),
         input(model, { params: { [key]: max + 1 } })
       );
+
       expect(error.message).toContain(`it takes 1 to ${max}`);
     }
   );
 
   it("ranks past a Model that cannot do the factor", () => {
-    const at = (scale: number, tier: "balanced" | "fast" | "quality") =>
-      planned("upscale", { image: IMAGE, scale, tier }).model;
-    expect(at(3, "balanced")).toBe("clarity");
-    expect(at(8, "balanced")).toBe("seedvr-upscale");
-    expect(at(8, "quality")).toBe("seedvr-upscale");
-    expect(at(8, "fast")).toBe("crystal");
-    expect(at(16, "balanced")).toBe("crystal");
-    expect(at(16, "quality")).toBe("crystal");
+    expect(upscaleAt(3, "balanced")).toBe("clarity");
+    expect(upscaleAt(8, "balanced")).toBe("seedvr-upscale");
+    expect(upscaleAt(8, "quality")).toBe("seedvr-upscale");
+    expect(upscaleAt(8, "fast")).toBe("crystal");
+    expect(upscaleAt(16, "balanced")).toBe("crystal");
+    expect(upscaleAt(16, "quality")).toBe("crystal");
   });
 
   it("refuses a factor below 1 and one above every Model's ceiling", () => {
@@ -277,6 +295,9 @@ describe("upscale factors fal's schema takes", () => {
   });
 });
 
+const generateAt = (count: number, tier: "balanced" | "fast" | "quality") =>
+  planned("generate", { count, prompt: "a chair", tier }).model;
+
 describe("images per request fal's schema allows", () => {
   const COUNTS = {
     banana3: 4,
@@ -288,6 +309,7 @@ describe("images per request fal's schema allows", () => {
   it("states a maximum exactly where a Model takes a count", () => {
     for (const id of GENERATION_MODELS) {
       const config = MODELS[id];
+
       expect(config?.maxCount, id).toBe(
         config?.supportsNumImages === true ? Reflect.get(COUNTS, id) : undefined
       );
@@ -301,10 +323,13 @@ describe("images per request fal's schema allows", () => {
         model,
         prompt: "a chair",
       };
+
       expect(
         planned("generate", { ...input, count: max }).body.num_images
       ).toBe(max);
+
       const error = refused("generate", { ...input, count: max + 1 });
+
       expect(error.message).toContain(`at most ${max}`);
     }
   );
@@ -317,6 +342,7 @@ describe("images per request fal's schema allows", () => {
         params: { num_images: num },
         prompt: "a chair",
       });
+
       expect(error.code).toBe("INVALID_OPTION");
       expect(error.details).toStrictEqual({
         field: "params",
@@ -328,6 +354,7 @@ describe("images per request fal's schema allows", () => {
 
   it("takes no count at all on MAI Image 2.7", () => {
     const model = "mai-image-2.7";
+
     expect(
       refused("generate", { count: 2, model, prompt: "a chair" }).code
     ).toBe("NO_MODEL_AVAILABLE");
@@ -346,6 +373,7 @@ describe("images per request fal's schema allows", () => {
       outputFormat: "svg",
       prompt: "a chair",
     } as const;
+
     expect(planned("generate", { ...text, count: 1 }).body.num_images).toBe(1);
     expect(refused("generate", { ...text, count: 2 }).message).toContain(
       "at most 1"
@@ -353,11 +381,9 @@ describe("images per request fal's schema allows", () => {
   });
 
   it("makes up to ten images on every tier's first choice", () => {
-    const at = (count: number, tier: "balanced" | "fast" | "quality") =>
-      planned("generate", { count, prompt: "a chair", tier }).model;
-    expect(at(10, "quality")).toBe("sunburst2.5");
-    expect(at(10, "balanced")).toBe("sunburst");
-    expect(at(10, "fast")).toBe("muse-image-2");
+    expect(generateAt(10, "quality")).toBe("sunburst2.5");
+    expect(generateAt(10, "balanced")).toBe("sunburst");
+    expect(generateAt(10, "fast")).toBe("muse-image-2");
     expect(refused("generate", { count: 11, prompt: "a chair" }).code).toBe(
       "NO_MODEL_AVAILABLE"
     );

@@ -10,6 +10,7 @@ import { docs } from "@/lib/site/home/commands";
 import "./checker.css";
 
 const title = "Free seamless pattern and texture checker – Motif";
+
 const description =
   "Check a repeating texture or pattern in your browser. Zoom out, centre four corners and mark the seams. No uploads, account or API key needed.";
 

@@ -25,6 +25,7 @@ import { MAKE } from "@/lib/site/home/make";
  * the first the full width and pairs the other two. */
 function FromASentence() {
   const item = entryWithId(MAKE, "from-a-sentence");
+
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={item.id}>
       <Grid className="items-end gap-y-(--home-gutter)">
@@ -60,6 +61,7 @@ function FromASentence() {
 function FromYourPhotos() {
   const item = entryWithId(MAKE, "from-your-photos");
   const references = [1, 2, 3, 4].map((index) => figureAt(item, index));
+
   return (
     <article id={item.id}>
       <Grid className="gap-y-(--home-gutter)">
@@ -104,6 +106,7 @@ function FromYourPhotos() {
  * then the words. */
 function Variations() {
   const item = entryWithId(MAKE, "variations");
+
   return (
     <article id={item.id}>
       <Grid row>
@@ -145,6 +148,7 @@ function MatchingSet() {
   const item = entryWithId(MAKE, "matching-set");
   /** The frames the phone keeps, in its two by two order. */
   const onPhone = [0, 2, 3, 5];
+
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={item.id}>
       <Grid className="gap-y-(--home-gutter)">
@@ -170,6 +174,7 @@ function MatchingSet() {
 function NoBackground() {
   const item = entryWithId(MAKE, "no-background");
   const { image } = figureAt(item, 0);
+
   return (
     <article id={item.id}>
       <Grid className="gap-y-4 lg:grid-flow-dense lg:items-center">
@@ -195,6 +200,7 @@ function NoBackground() {
  * The phone indents both by one column. */
 function Lettering() {
   const item = entryWithId(MAKE, "lettering");
+
   return (
     <article id={item.id}>
       <Grid row>
@@ -220,9 +226,11 @@ function FilmFromAStill() {
   const item = entryWithId(MAKE, "film");
   const poster = figureAt(item, 0);
   const { film } = poster;
+
   if (film === undefined) {
     throw new Error('Make entry "film" has no film');
   }
+
   return (
     <article id={item.id}>
       <Grid className="gap-y-4 lg:grid-flow-dense lg:items-start">
@@ -249,6 +257,7 @@ function FilmFromAStill() {
 function SeamlessTextures() {
   const item = entryWithId(MAKE, "seamless-textures");
   const { image } = figureAt(item, 0);
+
   return (
     <article className="flex flex-col gap-(--home-text-gap)" id={item.id}>
       <Grid>

@@ -45,12 +45,14 @@ describe(resolveCreativeDirection, () => {
 
   it("ignores option keys that are not creative fields", () => {
     const flags: Record<string, string> = { style: "free-text style prompt" };
+
     expect(resolveCreativeDirection(flags)).toBeUndefined();
   });
 
   it("honors every field in CREATIVE_FIELDS", () => {
     for (const field of CREATIVE_FIELDS) {
       const result = resolveCreativeDirection({ [field]: "x" });
+
       expect(result).toBeDefined();
       expect(result?.[field]).toBe("x");
     }

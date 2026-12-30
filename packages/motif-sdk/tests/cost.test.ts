@@ -9,6 +9,7 @@ import { projectedToolCost, reportedUsd } from "../src/tool-cost";
 describe("estimateCost", () => {
   it("multiplies a flat price by the image count", () => {
     const flat = MODELS["muse-image-2"]?.pricePerImageUsd;
+
     expect(flat).toBe(0.01);
     expect(estimateCost("muse-image-2")).toBeCloseTo(0.01);
     expect(estimateCost("muse-image-2", 3)).toBeCloseTo(0.03);
@@ -29,6 +30,7 @@ describe("estimateCost refusals", () => {
   it("takes the charge fal states over any rate, and nothing else as one", () => {
     expect(reportedUsd({ cost: 0.21 })).toBe(0.21);
     expect(reportedUsd({ cost: 0, currency: "USD" })).toBe(0);
+
     for (const usage of [
       undefined,
       null,
@@ -82,10 +84,10 @@ function priced(task: "cutout" | "mesh", input: TaskInput): number | null {
 describe("callPrice", () => {
   const image = "https://example.com/chair.png";
 
-  it("adds each of Meshy 7.5's options to its base price", () => {
-    const mesh = (params: Record<string, unknown>) =>
-      priced("mesh", { image, model: "meshy-v7.5", params });
+  const mesh = (params: Record<string, unknown>) =>
+    priced("mesh", { image, model: "meshy-v7.5", params });
 
+  it("adds each of Meshy 7.5's options to its base price", () => {
     expect(mesh({})).toBeCloseTo(1.2);
     expect(mesh({ should_texture: false })).toBeCloseTo(0.8);
     expect(mesh({ texture_resolution: "8k" })).toBeCloseTo(1.4);
@@ -111,6 +113,7 @@ describe("small costs", () => {
       0.00014375,
       null,
     ]);
+
     expect(unknown).toBe(2);
     expect(formatCost(known)).toBe("$0.00014376");
     expect(formatCost(1e-16)).toBe("$1e-16");

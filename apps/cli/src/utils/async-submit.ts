@@ -36,14 +36,17 @@ export async function submitAsyncRun(
   emitOpts: EmitOptions
 ): Promise<void> {
   const submitted = await client.submit(request.task, request.input);
+
   if (submitted.isErr()) {
     exitTaskError(submitted.error, emitOpts.format, {
       model: request.plan.model,
       task: request.task,
     });
   }
+
   const { plan, requestId } = submitted.value;
   let pendingFailure: string | undefined;
+
   try {
     await writePendingRun(
       pendingRun(
@@ -59,6 +62,7 @@ export async function submitAsyncRun(
   }
 
   const resumeCommand = `motif resume ${requestId}`;
+
   if (isStructured(emitOpts.format)) {
     emit(
       {
@@ -82,6 +86,7 @@ export async function submitAsyncRun(
     console.log(
       `  Output:       ${chalk.dim(request.output ?? "none, data only")}`
     );
+
     if (pendingFailure === undefined) {
       console.log(`  Collect with: ${chalk.cyan(resumeCommand)}`);
     }

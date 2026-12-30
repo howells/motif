@@ -11,8 +11,10 @@ function refusal(run: () => unknown): UnsupportedOptionError {
     if (error instanceof UnsupportedOptionError) {
       return error;
     }
+
     throw error;
   }
+
   throw new Error("expected an UnsupportedOptionError");
 }
 

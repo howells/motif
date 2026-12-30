@@ -35,6 +35,7 @@ async function layer(
   })
     .png()
     .toFile(path);
+
   return { key: "layers", path, size: "1KB" };
 }
 
@@ -59,7 +60,9 @@ describe(backgroundFirst, () => {
       "layer-1.png",
       "layer-2.png",
     ]);
+
     const { channels } = await sharp(files[0]?.path).stats();
+
     expect(channels[0]?.max).toBe(30);
   });
 
@@ -68,6 +71,7 @@ describe(backgroundFirst, () => {
       await layer("layers.png", 1, 0),
       await layer("layers-2.png", 2, 0),
     ];
+
     const both = [
       await layer("images.png", 1, 1),
       await layer("images-2.png", 2, 1),

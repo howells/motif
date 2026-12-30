@@ -10,6 +10,7 @@ describe("texture checker", () => {
     const image = await sharp(
       join(import.meta.dirname, "../../public", SAMPLE.src)
     ).metadata();
+
     expect([SAMPLE.width, SAMPLE.height]).toStrictEqual([
       image.width,
       image.height,

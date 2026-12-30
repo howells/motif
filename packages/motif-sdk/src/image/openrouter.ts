@@ -75,12 +75,15 @@ const OPENROUTER_BARE_PRICE_USD: Readonly<Record<string, number>> = {
 export const OPENROUTER_IMAGE_PRICE_USD: Readonly<Record<string, number>> =
   (() => {
     const prices: Record<string, number> = { ...OPENROUTER_BARE_PRICE_USD };
+
     for (const [bare, slug] of Object.entries(OPENROUTER_GEMINI_IMAGE_MODELS)) {
       const price = OPENROUTER_BARE_PRICE_USD[bare];
+
       if (price !== undefined) {
         prices[slug] = price;
       }
     }
+
     return prices;
   })();
 
@@ -93,25 +96,32 @@ export function openRouterModelSlug(modelId: string): string {
   if (modelId.includes("/")) {
     return modelId;
   }
+
   const slug = OPENROUTER_GEMINI_IMAGE_MODELS[modelId];
+
   if (slug === undefined) {
     throw new MotifError(
       `No OpenRouter image model for "${modelId}". Known: ${Object.keys(OPENROUTER_GEMINI_IMAGE_MODELS).join(", ")}; or pass an OpenRouter slug such as google/gemini-3.1-flash-image.`,
       0
     );
   }
+
   return slug;
 }
 
 /** The `ImageModel` shape `generateImage` drives. */
 type ImageModelV4 = Extract<ImageModel, { specificationVersion: "v4" }>;
+
 type CallOptions = Parameters<ImageModelV4["doGenerate"]>[0];
+
 type CallResult = Awaited<ReturnType<ImageModelV4["doGenerate"]>>;
+
 type InputFile = NonNullable<CallOptions["files"]>[number];
 
 function toDataUrl(mediaType: string, data: string | Uint8Array): string {
   const base64 =
     typeof data === "string" ? data : Buffer.from(data).toString("base64");
+
   return `data:${mediaType};base64,${base64}`;
 }
 
@@ -122,20 +132,20 @@ function toInputReference(file: InputFile): {
 } {
   const url =
     file.type === "url" ? file.url : toDataUrl(file.mediaType, file.data);
+
   return { type: "image_url", image_url: { url } };
 }
 
-function buildBody(
-  slug: string,
-  options: CallOptions
-): Record<string, unknown> {
+function buildBody(slug: string, options: CallOptions) {
   if (options.mask !== undefined) {
     throw new MotifError(
       "OpenRouter's Image API takes no mask; describe the region in the instruction instead.",
       0
     );
   }
+
   const passthrough = options.providerOptions[METADATA_KEY] ?? {};
+
   return {
     ...passthrough,
     model: slug,
@@ -153,10 +163,12 @@ function buildBody(
 function errorMessage(body: unknown, fallback: string): string {
   if (isRecord(body) && isRecord(body.error)) {
     const { message } = body.error;
+
     if (typeof message === "string" && message !== "") {
       return message;
     }
   }
+
   return fallback;
 }
 
@@ -169,19 +181,24 @@ function parseResponse(body: unknown): ParsedResponse {
   if (!isRecord(body) || !Array.isArray(body.data)) {
     throw new MotifError("OpenRouter image response had no data array", 502);
   }
+
   const images: string[] = [];
+
   for (const entry of body.data) {
     if (isRecord(entry) && typeof entry.b64_json === "string") {
       images.push(entry.b64_json);
     }
   }
+
   if (images.length === 0) {
     throw new MotifError("OpenRouter returned no images", 502);
   }
+
   const cost =
     isRecord(body.usage) && typeof body.usage.cost === "number"
       ? body.usage.cost
       : undefined;
+
   return { images, cost };
 }
 
@@ -191,6 +208,7 @@ function buildModel(
   doFetch: ProviderFetch
 ): ImageModel {
   const slug = openRouterModelSlug(modelId);
+
   return {
     specificationVersion: "v4",
     provider: METADATA_KEY,
@@ -199,9 +217,11 @@ function buildModel(
     maxImagesPerCall: 10,
     async doGenerate(options: CallOptions): Promise<CallResult> {
       const warnings: CallResult["warnings"] = [];
+
       if (options.seed !== undefined) {
         warnings.push({ type: "unsupported", feature: "seed" });
       }
+
       if (options.size !== undefined) {
         warnings.push({
           type: "unsupported",
@@ -209,7 +229,9 @@ function buildModel(
           details: "Gemini on OpenRouter takes aspectRatio, not pixel sizes.",
         });
       }
+
       const timestamp = new Date();
+
       const response = await doFetch(OPENROUTER_IMAGES_URL, {
         method: "POST",
         headers: {
@@ -222,20 +244,25 @@ function buildModel(
           ? {}
           : { signal: options.abortSignal }),
       });
+
       const text = await response.text();
       let body: unknown;
+
       try {
         body = JSON.parse(text);
       } catch {
         body = undefined;
       }
+
       if (!response.ok) {
         throw new MotifError(
           errorMessage(body, `OpenRouter ${response.status}: ${text}`),
           response.status
         );
       }
+
       const { images, cost } = parseResponse(body);
+
       return {
         images,
         warnings,
@@ -266,15 +293,17 @@ export function resolveModel(
   fetch?: FalFetch
 ): ImageModel {
   const key = apiKey ?? process.env[OPENROUTER_API_KEY_ENV];
+
   if (key === undefined || key === "") {
     throw new MotifError(
       `OpenRouter image generation requires an API key (config.openrouter.apiKey or ${OPENROUTER_API_KEY_ENV})`,
       0
     );
   }
-  const configured = toProviderFetch(fetch);
+
   const doFetch: ProviderFetch =
-    "fetch" in configured ? configured.fetch : globalThis.fetch;
+    toProviderFetch(fetch).fetch ?? globalThis.fetch;
+
   return buildModel(modelId, key, doFetch);
 }
 

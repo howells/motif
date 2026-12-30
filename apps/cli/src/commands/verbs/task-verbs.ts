@@ -41,9 +41,11 @@ async function maskInput(
   format: OutputFormat
 ): Promise<TaskInput> {
   const mask = stringOption(options, "mask");
+
   if (mask === undefined) {
     return {};
   }
+
   try {
     return { mask: await imageSource(mask) };
   } catch (error) {
@@ -75,25 +77,31 @@ function reframeTarget(
 ): { aspect?: AspectRatio; resolution?: Resolution } {
   const preset = exclusiveFlag(options, REFRAME_PRESETS, "reframe", format);
   const aspect = stringOption(options, "aspect");
+
   if (preset !== undefined && aspect !== undefined) {
     invalid(
       `motif reframe takes a preset or -a, not both; got --${preset} -a ${aspect}`,
       format
     );
   }
+
   if (preset !== undefined) {
     const target = findPreset(preset);
+
     if (target === undefined) {
       invalid(`No format preset named ${preset}`, format);
     }
+
     return {
       aspect: target.aspect,
       ...(target.resolution !== undefined && { resolution: target.resolution }),
     };
   }
+
   if (aspect === undefined) {
     return {};
   }
+
   return {
     aspect: validateOption(format, () =>
       validateEnumOption(aspect, ASPECT_RATIOS, "aspect")
@@ -103,6 +111,7 @@ function reframeTarget(
 
 function askData(output: TaskOutput): Record<string, unknown> {
   const { data } = output;
+
   return typeof data.output === "string"
     ? { answer: data.output, ...data }
     : data;
@@ -115,10 +124,13 @@ function askData(output: TaskOutput): Record<string, unknown> {
  */
 function renderAnswer(output: TaskOutput): string | undefined {
   const { data } = output;
+
   if (typeof data.output === "string" && data.output.trim() !== "") {
     return data.output.trim();
   }
+
   const located = data.objects ?? data.points;
+
   return JSON.stringify(located ?? data, null, 2);
 }
 
@@ -127,6 +139,7 @@ const MOOD_IDS = CREATIVE_TAXONOMY.mood.map((option) => option.id);
 /** `--mood <id>`; commander has already checked it against the mood ids. */
 function moodInput(options: VerbOptions): TaskInput {
   const mood = stringOption(options, "mood");
+
   return mood === undefined ? {} : { mood };
 }
 
@@ -141,6 +154,7 @@ function listOption(
   key: string
 ): readonly string[] | undefined {
   const value = options[key];
+
   return Array.isArray(value) ? value.map(String) : undefined;
 }
 
@@ -150,6 +164,7 @@ function once(flag: string): (value: string, previous?: string) => string {
     if (previous !== undefined) {
       throw new InvalidArgumentError(`--${flag} takes one image, not several.`);
     }
+
     return value;
   };
 }
@@ -161,9 +176,11 @@ async function referenceInput(
   reference: { flag: string; label: string; missing: string }
 ): Promise<TaskInput> {
   const path = stringOption(options, reference.flag);
+
   if (path === undefined) {
     invalid(reference.missing, format);
   }
+
   if (!REMOTE_URL_REGEX.test(path) && !existsSync(path)) {
     handleError(
       new Error(`${reference.label} not found: ${path}`),
@@ -171,6 +188,7 @@ async function referenceInput(
       format
     );
   }
+
   try {
     return { references: [await imageSource(path)] };
   } catch (error) {
@@ -268,6 +286,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     command: "cutout",
     input: (options, format) => {
       const outputFormat = stringOption(options, "outputFormat");
+
       return outputFormat === undefined
         ? {}
         : {
@@ -297,7 +316,9 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
           format
         );
       }
+
       const boxes = stringOption(options, "boxes");
+
       return {
         ...(await maskInput(options, format)),
         ...(boxes !== undefined && {
@@ -334,6 +355,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
       const layers = listOption(options, "layer");
       const prompt = stringOption(options, "prompt");
       const resolution = stringOption(options, "resolution");
+
       return {
         ...(layers !== undefined && { layers }),
         ...(prompt !== undefined && { prompt }),
@@ -427,6 +449,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     input: (options, format, mode) => {
       const margin = stringOption(options, "margin");
       const sizes = stringOption(options, "sizes");
+
       return {
         ...(mode === undefined ? reframeTarget(options, format) : {}),
         ...(margin !== undefined && {
@@ -470,6 +493,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
       if (mode !== undefined && stringOption(options, "mood") !== undefined) {
         invalid(`motif relight --${mode} takes no --mood`, format);
       }
+
       return {
         ...(await maskInput(options, format)),
         ...moodInput(options),
@@ -558,6 +582,7 @@ export const TASK_VERBS: readonly VerbDefinition[] = [
     command: "upscale",
     input: (options, format) => {
       const scale = stringOption(options, "scale");
+
       return {
         ...(scale !== undefined && {
           scale: validateOption(format, () =>

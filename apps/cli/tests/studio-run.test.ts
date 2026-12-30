@@ -62,7 +62,9 @@ describe("saveRun", () => {
       size: "70B",
     });
     expect(existsSync(target)).toBe(true);
+
     const { generations } = await loadHistory();
+
     expect(generations).toMatchObject([
       {
         cost: 0.04,
@@ -79,6 +81,7 @@ describe("saveRun", () => {
     const { loadHistory } = await import("../src/utils/config");
     const target = join(home, "invalid.png");
     mkdirSync(target);
+
     await expect(
       saveRun(output(`data:image/png;base64,${PNG_1X1}`), target, {
         aspect: "1:1",
@@ -86,7 +89,9 @@ describe("saveRun", () => {
         resolution: "2K",
       })
     ).rejects.toThrow("The run finished ($0.040)");
+
     const { generations, totalCost } = await loadHistory();
+
     expect(generations).toHaveLength(0);
     expect(totalCost.allTime).toBe(0.04);
   });
@@ -108,12 +113,14 @@ describe("saveRun", () => {
 async function pinned(model: string) {
   const { motifClient } = await import("../src/utils/motif-client");
   const { acceptsResolution } = await import("../src/studio/task");
+
   const client = motifClient({
     apiKey: "unused: planning is local",
     defaultAspect: "1:1",
     defaultResolution: "2K",
     tasks: { generate: { model } },
   });
+
   return acceptsResolution(client, "generate", {
     aspect: "1:1",
     prompt: "a cat",
@@ -137,6 +144,7 @@ describe("Edit modes", () => {
   it("name upscale and cutout files and history as the CLI verbs do", async () => {
     const { outputPathFor, promptLabelFor } =
       await import("../src/studio/edit-modes");
+
     // Inside the working directory, which is the allowed output root here.
     const source = join(process.cwd(), "cat.png");
 

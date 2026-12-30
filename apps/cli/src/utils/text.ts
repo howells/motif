@@ -31,5 +31,6 @@ export function firstText(
       return value;
     }
   }
+
   return undefined;
 }

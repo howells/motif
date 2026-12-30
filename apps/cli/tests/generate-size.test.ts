@@ -21,6 +21,7 @@ function home(config: Record<string, unknown>): string {
   homes.push(dir);
   mkdirSync(join(dir, ".motif"));
   writeFileSync(join(dir, ".motif/config.json"), JSON.stringify(config));
+
   return dir;
 }
 
@@ -41,11 +42,14 @@ async function dryRun(
     "--format",
     "json",
   ]);
+
   const text = run.code === 0 ? run.stdout : run.stderr;
   const value: unknown = JSON.parse(text);
+
   if (typeof value !== "object" || value === null) {
     throw new Error("expected a JSON object");
   }
+
   return Object.fromEntries(Object.entries(value));
 }
 
@@ -65,6 +69,7 @@ describe("what generate sends", () => {
     [{}, ["--look", "still-life", "-r", "1K"], "NO_MODEL_AVAILABLE"],
   ])("config %j, args %j -> error %s", async (config, args, code) => {
     const result = await dryRun(config, args);
+
     expect(result.code).toBe(code);
   });
 
@@ -81,6 +86,7 @@ describe("what generate sends", () => {
     [{ defaultAspect: "4:3" }, ["--look", "interior"], "3:2", "2K"],
   ])("config %j, args %j -> %s at %s", async (config, args, aspect, size) => {
     const result = await dryRun(config, args);
+
     expect(result).toMatchObject({ aspect, resolution: size });
     expect(result.request).toMatchObject(
       result.model === "banana3"

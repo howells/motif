@@ -24,6 +24,7 @@ const tempHomes: string[] = [];
 function tempHome(): string {
   const dir = mkdtempSync(join(tmpdir(), "motif-cli-flags-"));
   tempHomes.push(dir);
+
   return dir;
 }
 
@@ -75,12 +76,16 @@ async function dryRunBody(
     model,
     ...flags,
   ]);
+
   expect(result.code, result.stderr).toBe(0);
   expect(result.stderr).toBe("");
+
   const payload: unknown = JSON.parse(result.stdout.trim());
+
   if (!isRecord(payload) || !isRecord(payload.request)) {
     throw new Error("expected a dry-run request object");
   }
+
   return payload.request;
 }
 
@@ -91,6 +96,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 afterEach(() => {
   while (tempHomes.length > 0) {
     const dir = tempHomes.pop();
+
     if (dir !== undefined && dir !== "") {
       rmSync(dir, { force: true, recursive: true });
     }
@@ -100,11 +106,13 @@ afterEach(() => {
 describe("advanced generation flags reach the request body", () => {
   it("--seed lands as body.seed (banana3)", async () => {
     const body = await dryRunBody("banana3", ["--seed", "42"]);
+
     expect(body.seed).toBe(42);
   });
 
   it("--output-format lands as body.output_format (muse-image-2)", async () => {
     const body = await dryRunBody("muse-image-2", ["--output-format", "png"]);
+
     expect(body.output_format).toBe("png");
   });
 
@@ -115,12 +123,14 @@ describe("advanced generation flags reach the request body", () => {
       "--param",
       "enable_safety_checker=false",
     ]);
+
     expect(body.style).toBe("realistic_image");
     expect(body.enable_safety_checker).toBe(false);
   });
 
   it("-o with an image extension asks for that format where the Model takes one (muse-image-2)", async () => {
     const body = await dryRunBody("muse-image-2", ["-o", "out.png"]);
+
     expect(body.output_format).toBe("png");
   });
 });
@@ -135,6 +145,7 @@ describe("generation flags", () => {
       "--style",
       "realistic_image",
     ]);
+
     expect(result.code).toBe(2);
     expect(JSON.parse(result.stderr.trim())).toMatchObject({
       code: "INVALID_OPTION",
@@ -150,6 +161,7 @@ describe("generation flags", () => {
       "--param",
       "raw=true",
     ]);
+
     expect(result.code).toBe(2);
     expect(JSON.parse(result.stderr.trim())).toMatchObject({
       code: "INVALID_OPTION",

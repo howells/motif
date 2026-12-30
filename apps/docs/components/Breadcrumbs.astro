@@ -12,26 +12,24 @@ interface Props {
 const { crumbs } = Astro.props;
 ---
 
-{
-  crumbs.length > 1 && (
-    <div class="docs-crumbs">
-      <nav aria-label="Breadcrumb">
-        <ol>
-          {crumbs.map((crumb, index) =>
-            index === crumbs.length - 1 ? (
-              <li aria-current="page">{crumb.label}</li>
-            ) : (
-              <li>
-                {crumb.route === undefined ? (
-                  <span>{crumb.label}</span>
-                ) : (
-                  <a href={withMountedBase(crumb.route)}>{crumb.label}</a>
-                )}
-              </li>
-            )
-          )}
-        </ol>
-      </nav>
-    </div>
-  )
-}
+{crumbs.length > 1 && (
+  <div class="docs-crumbs">
+    <nav aria-label="Breadcrumb">
+      <ol>
+        {crumbs.map((crumb, index) =>
+          index === crumbs.length - 1 ? (
+            <li aria-current="page">{crumb.label}</li>
+          ) : (
+            <li>
+              {crumb.route === undefined ? (
+                <span>{crumb.label}</span>
+              ) : (
+                <a href={withMountedBase(crumb.route)}>{crumb.label}</a>
+              )}
+            </li>
+          )
+        )}
+      </ol>
+    </nav>
+  </div>
+)}

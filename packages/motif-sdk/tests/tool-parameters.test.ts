@@ -6,10 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import {
-  FAL_TOOL_PARAMETERS,
-  falToolParameters,
-} from "../src/tool-parameters.generated";
+import { FAL_TOOL_PARAMETERS, falToolParameters } from "../src/tool-parameters";
 import { FAL_TOOL_IDS } from "../src/tools";
 
 describe("fal tool parameters", () => {
@@ -23,6 +20,7 @@ describe("fal tool parameters", () => {
 
   it("documents no tool the registry does not have", () => {
     const known = new Set<string>(FAL_TOOL_IDS);
+
     const unknown = Object.keys(FAL_TOOL_PARAMETERS).filter(
       (id) => !known.has(id)
     );

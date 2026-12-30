@@ -86,6 +86,7 @@ async function printSaved(saved: SaveResult): Promise<void> {
   for (const image of saved.images) {
     console.log(savedLine(image));
   }
+
   if (saved.historyRecorded) {
     const { totalCost } = await loadHistory();
     console.log(
@@ -145,8 +146,10 @@ function creativeFields(run: GenerationContext): Record<string, unknown> {
   if (run.creative === undefined) {
     return {};
   }
+
   const { creative } = run;
   const enriched = enrichPrompt({ creative, prompt: run.basePrompt });
+
   return { basePrompt: enriched.basePrompt, creative: enriched.creative };
 }
 
@@ -158,9 +161,11 @@ function printDryRun(run: GenerationContext, plan: TaskPlan): void {
   console.log(`  Output: ${chalk.dim(run.outputPath)}`);
   console.log(`  Cost:   ${chalk.yellow(formatCost(plan.cost.usd))}`);
   printPromptWarnings(run.warnings);
+
   if (run.ephemeral) {
     console.log("  Remote files: deleted from fal after download");
   }
+
   if (run.editPaths) {
     console.log(`  Edit:   ${chalk.dim(run.editPaths.join(", "))}`);
   }
@@ -177,6 +182,7 @@ function printStart(run: GenerationContext, plan: TaskPlan): void {
   );
   console.log(`Estimated cost: ${chalk.yellow(formatCost(plan.cost.usd))}`);
   printPromptWarnings(run.warnings);
+
   if (run.editPaths) {
     console.log(`References: ${chalk.dim(run.editPaths.join(", "))}`);
   }
@@ -189,6 +195,7 @@ export async function runGeneration(
   emitOpts: EmitOptions
 ): Promise<void> {
   const { async: runAsync = false, dryRun, input: requested, ...run } = full;
+
   if (runAsync && run.ephemeral) {
     handleError(
       new Error(
@@ -198,7 +205,9 @@ export async function runGeneration(
       emitOpts.format
     );
   }
+
   const client = motifClient(config);
+
   const planned = planForOutput(
     client,
     run.task,
@@ -206,9 +215,11 @@ export async function runGeneration(
     run.explicitOutput ? run.outputPath : undefined,
     dryRun
   );
+
   if (planned.isErr()) {
     exitTaskError(planned.error, emitOpts.format, { task: run.task });
   }
+
   const { input, plan } = planned.value;
 
   if (dryRun) {
@@ -236,9 +247,11 @@ export async function runGeneration(
       },
       emitOpts
     );
+
     if (!isStructured(emitOpts.format)) {
       printDryRun(run, plan);
     }
+
     return;
   }
 
@@ -247,6 +260,7 @@ export async function runGeneration(
   if (!run.ephemeral) {
     await loadHistory();
   }
+
   await prepareOutput(run.outputPath, "file", emitOpts.format);
 
   if (runAsync) {
@@ -263,20 +277,24 @@ export async function runGeneration(
       },
       emitOpts
     );
+
     return;
   }
 
   if (!isStructured(emitOpts.format)) {
     printStart(run, plan);
   }
+
   const spinner = isStructured(emitOpts.format)
     ? null
     : ora("Generating...").start();
+
   const onProgress = (status: string) => {
     if (spinner) {
       spinner.text = `Generating... ${status}`;
     }
   };
+
   const pending = trackSubmission((requestId) =>
     run.ephemeral || !runsQueued(plan, { onProgress })
       ? undefined
@@ -285,12 +303,14 @@ export async function runGeneration(
           outputPath: resolve(run.outputPath),
         })
   );
+
   const ran = await client.run(run.task, {
     ...input,
     onProgress,
     ...(!run.ephemeral &&
       runsQueued(plan, { onProgress }) && { onSubmitted: pending.onSubmitted }),
   });
+
   if (ran.isErr()) {
     spinner?.fail("Generation failed");
     exitTaskError(ran.error, emitOpts.format, {
@@ -299,6 +319,7 @@ export async function runGeneration(
       task: run.task,
     });
   }
+
   spinner?.succeed("Generated");
   await finishGeneration(run, ran.value, client, emitOpts);
 }
@@ -317,6 +338,7 @@ export async function finishGeneration(
     if (output.files.length === 0) {
       throw new Error(`${run.task} returned no images`);
     }
+
     const saved = await saveGeneratedImages(
       output.files,
       run.outputPath,
@@ -335,13 +357,16 @@ export async function finishGeneration(
       },
       !run.ephemeral
     );
+
     forgetPendingRun(output.requestId);
+
     if (!isStructured(emitOpts.format)) {
       console.log(
         `Cost: ${chalk.yellow(formatRunCost(costFields(output.cost)))}`
       );
       await printSaved(saved);
     }
+
     openAfterRun(saved.images[0]?.path, run.open);
 
     const { payloadDeleteError, payloadsDeleted } = run.ephemeral
@@ -383,49 +408,23 @@ export async function finishGeneration(
   }
 }
 
-async function referenceSources(
-  paths: readonly string[] | undefined,
-  emitOpts: EmitOptions
-): Promise<string[] | undefined> {
-  if (paths === undefined) {
-    return undefined;
-  }
-  try {
-    return await imageSources(paths);
-  } catch (error) {
-    handleError(error, "INVALID_EDIT_PATH", emitOpts.format);
-  }
-}
-
-/** A mask or markup image path, read as a data URL. */
-async function maskSource(
-  mask: string | undefined,
-  emitOpts: EmitOptions
-): Promise<string | undefined> {
-  if (!hasText(mask)) {
-    return undefined;
-  }
-  try {
-    return await imageSource(mask);
-  } catch (error) {
-    handleError(error, "INVALID_EDIT_PATH", emitOpts.format);
-  }
-}
-
-export async function generateImage(
+function generationSettings(
   prompt: string,
   options: CliOptions,
   stdinData: StdinPayload | null,
   config: MotifConfig,
   emitOpts: EmitOptions
-): Promise<void> {
+) {
   const creative = resolveCreativeDirection(options, stdinData?.creative);
+
   const creativeResult = creative
     ? validateOption(emitOpts.format, () => enrichPrompt({ creative, prompt }))
     : undefined;
+
   const look = hasText(creative?.look) ? getLook(creative.look) : undefined;
   // Advisory only, and checked against the caller's own words.
   const editFiles = options.edit ?? stdinData?.editImages;
+
   const warnings = promptWarnings(creativeResult?.basePrompt ?? prompt, {
     editing: (editFiles ?? []).length > 0,
   });
@@ -444,8 +443,25 @@ export async function generateImage(
     })
   );
 
+  return {
+    aspect,
+    creative,
+    editFiles,
+    numImages,
+    request,
+    resolution,
+    warnings,
+  };
+}
+
+function generationOutput(
+  options: CliOptions,
+  stdinData: StdinPayload | null,
+  emitOpts: EmitOptions
+) {
   const rawOutput = firstText(options.output, stdinData?.output);
   let outputPath: string;
+
   try {
     outputPath = hasText(rawOutput)
       ? validateOutputPath(rawOutput)
@@ -459,6 +475,7 @@ export async function generateImage(
       ? parseIntegerOption(options.seed ?? stdinData?.seed ?? 0, "seed")
       : undefined
   );
+
   const outputFormat = validateOption(emitOpts.format, () =>
     hasText(options.outputFormat) || hasText(stdinData?.outputFormat)
       ? validateEnumOption(
@@ -468,24 +485,95 @@ export async function generateImage(
         )
       : undefined
   );
+
   if (!hasText(rawOutput) && outputFormat !== undefined) {
     outputPath = withExtension(
       outputPath,
       outputFormat === "jpeg" ? ".jpg" : `.${outputFormat}`
     );
   }
+
+  return { outputFormat, outputPath, rawOutput, seed };
+}
+
+function creativeOptions(creative: CreativeDirection | undefined): TaskInput {
+  return {
+    ...(hasText(creative?.look) && { look: creative.look }),
+    ...(hasText(creative?.shot) && { shot: creative.shot }),
+    ...(hasText(creative?.lens) && { lens: creative.lens }),
+    ...(hasText(creative?.mood) && { mood: creative.mood }),
+  };
+}
+
+async function editSources(
+  paths: readonly string[] | undefined,
+  options: CliOptions,
+  stdinData: StdinPayload | null,
+  emitOpts: EmitOptions
+) {
+  const mask = options.mask ?? stdinData?.maskImageUrl;
+  const markup = options.markup ?? stdinData?.markupImageUrl;
+
+  // Read independent files together, but report failures in argument order.
+  const [references, maskImage, markupImage] = await Promise.allSettled([
+    paths === undefined ? undefined : imageSources(paths),
+    hasText(mask) ? imageSource(mask) : undefined,
+    hasText(markup) ? imageSource(markup) : undefined,
+  ]);
+
+  if (references.status === "rejected") {
+    handleError(references.reason, "INVALID_EDIT_PATH", emitOpts.format);
+  }
+
+  if (maskImage.status === "rejected") {
+    handleError(maskImage.reason, "INVALID_EDIT_PATH", emitOpts.format);
+  }
+
+  if (markupImage.status === "rejected") {
+    handleError(markupImage.reason, "INVALID_EDIT_PATH", emitOpts.format);
+  }
+
+  return {
+    references: references.value,
+    mask: maskImage.value,
+    markup: markupImage.value,
+  };
+}
+
+export async function generateImage(
+  prompt: string,
+  options: CliOptions,
+  stdinData: StdinPayload | null,
+  config: MotifConfig,
+  emitOpts: EmitOptions
+): Promise<void> {
+  const {
+    aspect,
+    creative,
+    editFiles,
+    numImages,
+    request,
+    resolution,
+    warnings,
+  } = generationSettings(prompt, options, stdinData, config, emitOpts);
+
+  const { outputFormat, outputPath, rawOutput, seed } = generationOutput(
+    options,
+    stdinData,
+    emitOpts
+  );
+
   const transparent = (options.transparent ?? stdinData?.transparent) === true;
   const ephemeral = (options.ephemeral ?? stdinData?.ephemeral) === true;
   const editPaths = resolveEditPaths(editFiles, emitOpts.format);
-  const references = await referenceSources(editPaths, emitOpts);
-  const mask = await maskSource(
-    options.mask ?? stdinData?.maskImageUrl,
+
+  const { references, mask, markup } = await editSources(
+    editPaths,
+    options,
+    stdinData,
     emitOpts
   );
-  const markup = await maskSource(
-    options.markup ?? stdinData?.markupImageUrl,
-    emitOpts
-  );
+
   const common = commonInput(
     {
       model: firstText(options.model, stdinData?.model),
@@ -506,10 +594,7 @@ export async function generateImage(
     ...(references !== undefined && { references }),
     ...(mask !== undefined && { mask }),
     ...(markup !== undefined && { markup }),
-    ...(hasText(creative?.look) && { look: creative.look }),
-    ...(hasText(creative?.shot) && { shot: creative.shot }),
-    ...(hasText(creative?.lens) && { lens: creative.lens }),
-    ...(hasText(creative?.mood) && { mood: creative.mood }),
+    ...creativeOptions(creative),
     ...(ephemeral && { ephemeral }),
   };
 

@@ -52,6 +52,7 @@ export function Preview() {
   const [edges, setEdges] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const repeats = repeatsAt(scale);
+
   return (
     <>
       <Stage
@@ -87,6 +88,7 @@ export function Preview() {
                   if (event.target.files) {
                     openFiles(event.target.files);
                   }
+
                   // The same file can be opened again after an edit.
                   event.target.value = "";
                 }}

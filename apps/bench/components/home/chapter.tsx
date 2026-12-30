@@ -46,9 +46,11 @@ export function Headline({ children }: { readonly children: ReactNode }) {
  * it never sets its words through `Words` or `WideWords`. */
 function wordsOf(entry: Entry): { body: string; headline: string } {
   const { body, headline } = entry;
+
   if (body === undefined || headline === undefined) {
     throw new Error(`Entry "${entry.id}" needs a headline and a body`);
   }
+
   return { body, headline };
 }
 
@@ -64,9 +66,11 @@ export function EntryBody({ entry }: { readonly entry: Entry }) {
 /** The entry's command, with the phone's shorter one where it has one. */
 export function EntryCommand({ entry }: { readonly entry: Entry }) {
   const phone = entry.phoneCommand;
+
   if (phone === undefined) {
     return <CommandLink command={entry.command} />;
   }
+
   return (
     <>
       <span className="hidden lg:inline">
