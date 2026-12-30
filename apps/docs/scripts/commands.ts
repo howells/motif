@@ -94,6 +94,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Generate an image",
         id: "generate",
+        lede: "Choose a model or let Motif pick one for you.",
         summary: "Generate an image from a prompt",
       },
       {
@@ -108,6 +109,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Try a few variations",
         id: "vary",
+        lede: "Leave out the filename to use the last image you made with Motif.",
         summary: "Make variations of an image",
       },
       {
@@ -192,6 +194,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Extend the frame",
         id: "reframe",
+        lede: "Change the aspect ratio without cropping the original image.",
         summary: "Extend an image to a new aspect ratio",
       },
       {
@@ -212,6 +215,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Upscale an image",
         id: "upscale",
+        lede: "Scale both dimensions by the same amount to keep the original aspect ratio.",
         summary: "Increase image resolution",
       },
       {
@@ -229,6 +233,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Restore a photo",
         id: "restore",
+        lede: "Reduce blur and noise, repair damage and bring back faded colours.",
         summary: "Restore faded, damaged or blurry photos",
       },
       {
@@ -274,6 +279,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Match a style",
         id: "restyle",
+        lede: "Use a second image as a guide for colour and texture.",
         summary: "Apply the style of a reference image",
       },
       {
@@ -299,6 +305,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Try on clothes",
         id: "try-on",
+        lede: "Combine a portrait with a product photo to preview an outfit.",
         summary: "Preview clothing on a person",
       },
     ],
@@ -323,6 +330,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Ask about an image",
         id: "ask",
+        lede: "Count objects, read a label or get alt text for a photo.",
         summary: "Get a caption, a count or an answer",
       },
       {
@@ -354,6 +362,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Generate depth, pose and edge maps",
         id: "map",
+        lede: "Use these maps to guide the composition or pose in a new image.",
         summary: "Generate depth, edge, normal or pose maps",
       },
     ],
@@ -390,6 +399,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Make a seamless texture",
         id: "tile",
+        lede: "Create a pattern that repeats without visible seams.",
         summary: "Generate a repeating texture",
       },
       {
@@ -411,6 +421,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Split an image into layers",
         id: "layers",
+        lede: "Describe which parts of a scene you want on separate layers.",
         summary: "Separate an image into transparent layers",
       },
       {
@@ -457,6 +468,7 @@ export const GROUPS: readonly GroupSpec[] = [
         },
         headline: "Animate a photo",
         id: "animate",
+        lede: "Describe what should move and choose the duration in seconds.",
         summary: "Turn an image into a video",
       },
       {
