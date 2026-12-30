@@ -1,6 +1,5 @@
 import type { TaskId } from "@howells/motif-sdk";
 
-import { SITE } from "@/lib/site/content";
 import type { Command } from "@/lib/site/home/types";
 
 /** A page of the docs site, which the main site serves under `/docs`. Pass
@@ -23,8 +22,12 @@ export function cliCommand(command: CliCommandId, text: string): Command {
   return { docs: docs(`commands/${command}`), text };
 }
 
-/** The install line, linked to the quickstart that follows it. */
-export const INSTALL: Command = {
+export const SDK_INSTALL: Command = {
+  docs: docs("sdk"),
+  text: "npm install @howells/motif-sdk",
+};
+
+export const CLI_INSTALL: Command = {
   docs: docs("quickstart"),
-  text: SITE.install,
+  text: "npm install -g @howells/motif-cli",
 };

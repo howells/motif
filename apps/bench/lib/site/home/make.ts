@@ -37,7 +37,7 @@ export const MAKE: Chapter = {
     {
       id: "from-a-sentence",
       headline: "A picture from a sentence.",
-      body: "Describe it as you'd brief a photographer. Motif picks the model best suited to that kind of picture.",
+      body: "Describe it as you'd brief a photographer.",
       command: taskCommand("generate", 'motif "…"'),
       figures: [
         picture({

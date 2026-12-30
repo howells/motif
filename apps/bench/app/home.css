@@ -366,6 +366,10 @@
   margin-block: -10px;
   overflow-wrap: anywhere;
   padding-block: 10px;
+}
+
+.home-command,
+.home-hero-words .home-link {
   text-decoration: underline 1px var(--rule);
   text-underline-position: from-font;
 }

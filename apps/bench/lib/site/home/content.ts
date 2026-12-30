@@ -1,6 +1,11 @@
 import { GITHUB_URL, SITE } from "@/lib/site/content";
 import { CHAPTERS } from "@/lib/site/home/chapters";
-import { docs, INSTALL, taskCommand } from "@/lib/site/home/commands";
+import {
+  CLI_INSTALL,
+  docs,
+  SDK_INSTALL,
+  taskCommand,
+} from "@/lib/site/home/commands";
 import type { Home, Link } from "@/lib/site/home/types";
 
 /** Every word on the homepage, in page order, as the Paper file "Motif" sets
@@ -24,8 +29,9 @@ export const HOME: Home = {
 
   hero: {
     intro:
-      "Make and edit pictures by describing them. Motif picks the model, shows the price when it's known and saves the file.",
-    install: INSTALL,
+      "One SDK for the best image models. A consistent API and sensible defaults, including which model to use.",
+    install: SDK_INSTALL,
+    cli: { href: CLI_INSTALL.docs, label: "Or use the CLI" },
     figure: {
       caption: "Made from one sentence.",
       command: taskCommand(
@@ -54,12 +60,12 @@ export const HOME: Home = {
   chapters: CHAPTERS,
 
   close: {
-    line: "Start with a sentence.",
-    install: INSTALL,
+    line: "Try the CLI.",
+    install: CLI_INSTALL,
     links: [
+      { href: SDK_INSTALL.docs, label: "Read the SDK guide" },
       { href: docs(), label: "Read the docs" },
       { href: docs("commands"), label: "Browse every task" },
-      { href: docs("sdk"), label: "Use it from code" },
       {
         href: docs("agents"),
         label: "Use it with Claude Code and other agents",

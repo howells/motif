@@ -13,9 +13,7 @@ export interface ImageRef {
   readonly width: number;
 }
 
-/** A command as the page prints it, linked to the docs page that explains
- * it. Build one with `taskCommand`, `cliCommand` or `INSTALL` so the link is
- * derived, never typed by hand. */
+/** A command as the page prints it, linked to its guide in `commands.ts`. */
 export interface Command {
   /** Site-relative docs page, e.g. `/docs/commands/erase`. */
   readonly docs: string;
@@ -107,6 +105,7 @@ export interface Home {
     readonly credit: string;
   };
   readonly hero: {
+    readonly cli: Link;
     readonly figure: Figure & {
       readonly caption: string;
       readonly command: Command;

@@ -149,14 +149,13 @@ function mentions(text: string, name: string): boolean {
   return new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`, "i").test(text);
 }
 
-/** The CLI commands the page shows that are not Tasks: the install line, the
- * Series Run, the contact sheet, and the generate Task's own flags. */
+/** Commands outside the Task registry. */
 const NON_TASK = new Set(["install", "series", "sheet"]);
 
 /** What a command line names, read from its text alone: the second word, or
  * `generate` when the line opens on a quoted prompt or a flag. */
 function named(text: string): string {
-  if (text.startsWith("npm install -g @howells/motif-cli")) {
+  if (text === HOME.hero.install.text || text === HOME.close.install.text) {
     return "install";
   }
   // A flag shown on its own (`--look editorial`) belongs to generate.
@@ -198,8 +197,21 @@ describe("the homepage content", () => {
     });
   });
 
-  it("shows at least the install line and the hero's command", () => {
-    expect(commands.length).toBeGreaterThanOrEqual(2);
+  it("leads with the SDK and links each install command to its guide", () => {
+    expect(HOME.hero.install).toStrictEqual({
+      docs: "/docs/sdk",
+      text: "npm install @howells/motif-sdk",
+    });
+    expect(HOME.hero.cli).toStrictEqual({
+      href: "/docs/quickstart",
+      label: "Or use the CLI",
+    });
+    expect(HOME.close.install).toStrictEqual({
+      docs: "/docs/quickstart",
+      text: "npm install -g @howells/motif-cli",
+    });
+    expect(HOME.close.links[0]?.href).toBe("/docs/sdk");
+    expect(commands).toContain(HOME.hero.figure.command);
   });
 
   it("names a real Task, or a known CLI command, in every command", () => {

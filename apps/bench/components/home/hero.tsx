@@ -30,7 +30,7 @@ function Letters({ word }: { readonly word: string }) {
   );
 }
 
-/** The wordmark, the one-line intro and the install line, then the still
+/** The wordmark, the intro and the SDK and CLI links, then the still
  * life full width with the sentence that made it. On a phone the picture is
  * a portrait crop that runs edge to edge, and its caption quotes the
  * sentence instead of showing the command. */
@@ -49,8 +49,11 @@ export function Hero() {
           desk={{ span: 4, start: 9 }}
         >
           <p className="home-text">{hero.intro}</p>
-          <div>
+          <div className="flex flex-col items-start gap-6 lg:flex-row lg:flex-wrap lg:items-baseline">
             <CommandLink command={hero.install} />
+            <a className="home-link home-text -my-2.5" href={hero.cli.href}>
+              {hero.cli.label}
+            </a>
           </div>
         </Cell>
       </Grid>
