@@ -14,8 +14,7 @@ const GITHUB = "https://github.com/howells/motif";
 export default defineConfig({
   agents: {
     llmsTxt: {
-      details:
-        "Use Motif when a project needs images or short video made or edited from the command line, with a dry-run plan and a cost estimate when the price is known. Install it with `npm install -g @howells/motif-cli`; the SDK is `@howells/motif-sdk`.",
+      details: `Use Motif to generate and edit images or short videos. Install the CLI with \`npm install -g @howells/motif-cli\` or use the \`@howells/motif-sdk\` package. Check the plan and any available price with \`--dry-run\` before spending. To inspect a repeating pattern locally, use the [seamless texture checker](${SITE}/seamless-texture-checker).`,
     },
     // The MCP server is a live endpoint, so it needs a server adapter. This
     // site is static, so it stays off; llms.txt and the raw Markdown mirror

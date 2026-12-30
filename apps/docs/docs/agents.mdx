@@ -1,24 +1,124 @@
 ---
-title: For agents
-description: JSON output, dry-run plans and a schema for every command.
+title: Generate and edit images in Claude Code with Motif
+description: Claude Code can use the Motif CLI to generate a WebP for your site or remove text from a photo. Try both examples without a fal key.
 sidebar:
-  label: For agents
+  label: Claude Code and agents
 ---
+
+The skill shows you a free preview of the command, output path and price when known. Making the image uses your fal credits.
+
+For other coding agents, see [JSON output](#json-output), [errors and exit codes](#errors-and-exit-codes) and the [command schema](#read-the-schema).
+
+## Install the Motif skill
+
+In your project directory, install the command-line tool and add the [Motif skill](https://github.com/howells/motif/tree/main/skills/motif) to this project.
+
+```sh
+npm install -g @howells/motif-cli
+npx skills add howells/motif --skill motif -a claude-code --project
+```
+
+Start Claude Code in that directory and type `/motif` to find the skill. If it’s missing, check that the [project skill](https://code.claude.com/docs/en/skills) is at `.claude/skills/motif/SKILL.md` and that `motif --version` works in your terminal.
+
+## Generate a hero image
+
+For a website that serves files from `public/`, paste this into Claude Code.
+
+```text
+/motif Make a wide photograph of amber bottles and a brass dish on a walnut shelf for public/hero.webp. Use 16:9. Run only the dry run and show me the command, price and output path. Wait for approval before spending anything.
+```
+
+Here’s the equivalent [generation command](/commands/generate) to try in your terminal.
+
+```sh
+motif "amber bottles and a brass dish on a walnut shelf" --aspect 16:9 -o public/hero.webp --dry-run --format json --fields model,cost,costBasis,output
+```
+
+Check that `output` ends in `public/hero.webp`. A dry run writes no image. In our run, `cost` was `null` and `costBasis` was `unknown` because the model bills by usage. A typical price from Claude is only an example. If you need a firm limit, ask for a fixed-price option and check its plan before approving.
+
+To make the image, [set your fal key](/setup) in the environment where you launch Claude Code. Keep it out of the chat and your source files. Once you approve the cost, ask Claude to run the same command without `--dry-run` and open the saved file.
+
+<div class="docs-pictures docs-pictures-1">
+  <figure>
+    <img
+      src="/images/commands/hero.jpg"
+      alt="Amber bottles and a brass dish on a walnut shelf, with late sunlight on the green wall"
+      width="1400"
+      height="787"
+      loading="lazy"
+    />
+    <figcaption>
+      One result from the shelf prompt. Each run can look different.
+    </figcaption>
+  </figure>
+</div>
+
+Once you’ve checked the picture, use the public URL on your page. Adjust the alt text to describe your result.
+
+```html
+<img src="/hero.webp" alt="Amber bottles and a brass dish on a walnut shelf" />
+```
+
+## Remove text from a photo
+
+Save [the printed card](/images/commands/label.jpg) as `label.jpg` in your project directory. In Claude Code, ask for a separate output file to keep the original intact.
+
+```text
+/motif Remove the lettering from label.jpg. Keep the card, the shadow and the original file. Show me the dry run for public/blank-card.png and wait for approval.
+```
+
+```sh
+motif erase --text label.jpg -o public/blank-card.png --dry-run --format json --fields model,cost,costBasis,output
+```
+
+Our dry run returned `cost: 0.04` and `costBasis: "projected"`, an estimate of four US cents. Check your own plan before you approve it. A paid edit sends the source photo to fal.
+
+<div class="docs-pictures docs-pictures-2">
+  <figure>
+    <img
+      src="/images/commands/label.jpg"
+      alt="A card printed with the name Salvage and Co"
+      width="1400"
+      height="781"
+      loading="lazy"
+    />
+    <figcaption>Original</figcaption>
+  </figure>
+  <figure>
+    <img
+      src="/images/commands/label-erased.jpg"
+      alt="The same card with the paper and shadow intact and the lettering removed"
+      width="1400"
+      height="756"
+      loading="lazy"
+      style={{ aspectRatio: "1400 / 781", objectFit: "cover" }}
+    />
+    <figcaption>After text removal</figcaption>
+  </figure>
+</div>
+
+The [erase command](/commands/erase) with `--text` removes all lettering and returns a PNG. To keep some words, describe just the part you want to remove instead.
+
+## Recover an interrupted run
+
+If fal accepted the job before the connection dropped, look for a request ID in the error. Ask Claude to run [`motif resume`](/commands/resume) with that ID. Repeating the original command can charge you twice. If you have no ID, check your fal dashboard before trying again.
 
 ## JSON output
 
 Pass `--format json` for one object on stdout. Errors arrive as one object on stderr.
 
 ```sh
-motif "amber bottles and a brass dish on a walnut shelf" --format json
+motif "amber bottles and a brass dish on a walnut shelf" --dry-run --format json
 ```
+
+The plan names the destination in `output`. After a successful generation, read `images[].path`. For an edit such as `erase`, read `path` for the primary file and `files[].path` for every file saved.
 
 ## Check the plan first
 
 `--dry-run` reports the resolved model, output path and projected cost without spending anything. A `cost` of `null` means the total is unknown. It may stay unknown after a run.
 
 ```sh
-motif cutout street.jpg --dry-run --format json --fields cost,costBasis,costRate,output
+motif cutout label.jpg --dry-run --format json --fields cost,costBasis,costRate,output
 ```
 
 The cost fields shown here are in the repository version. CLI 5.12.0 can report zero for compute-priced tools even when the charge is unknown.
@@ -58,6 +158,4 @@ motif --describe erase --format json
 
 ## Docs for agents
 
-Use the [Motif skill](https://github.com/howells/motif/tree/main/skills/motif) to plan and run image tasks with a coding agent.
-
-Read [llms.txt](/llms.txt) for a plain-text index of every page.
+Browse [all commands](/commands), use the [Node.js SDK](/sdk) or read [llms.txt](/llms.txt) for a plain-text index of every page.

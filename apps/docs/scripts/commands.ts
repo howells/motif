@@ -26,7 +26,7 @@ export interface Example {
   /** Files the command names, mapped to the picture they stand in for, so the
    * dry run has real inputs to read. Keys are the names `args` uses. */
   readonly inputs?: Readonly<Record<string, string>>;
-  /** One sentence under the Example heading. */
+  /** The short introduction under the Example heading. */
   readonly note: string;
   /** What the command prints, where that is the point of the example. */
   readonly output?: string;
@@ -366,7 +366,7 @@ export const GROUPS: readonly GroupSpec[] = [
         example: {
           args: "motif material linen.jpg",
           inputs: { "linen.jpg": "linen.jpg" },
-          note: "A flat photograph of linen becomes a set of PBR maps. This is the base colour.",
+          note: "A flat photograph of linen becomes a set of PBR maps. This is the base colour. Before applying it to a large surface, [check how the texture repeats](https://motif-sdk.dev/seamless-texture-checker).",
           pictures: [
             before("linen.jpg", "A flat photograph of woven linen"),
             after("linen-basecolor.jpg", "The base colour map of the linen"),
@@ -379,7 +379,7 @@ export const GROUPS: readonly GroupSpec[] = [
       {
         example: {
           args: 'motif tile "a seamless limestone wall"',
-          note: "A texture that repeats with no visible seam.",
+          note: "Make a tile from a description, then open the [free seamless texture checker](https://motif-sdk.dev/seamless-texture-checker) to see this limestone repeat or test your own file.",
           pictures: [
             {
               alt: "A limestone wall texture that tiles",

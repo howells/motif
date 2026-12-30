@@ -74,6 +74,8 @@ export interface Entry {
   readonly headline?: string;
   /** The fragment the entry answers to, unique on the page. */
   readonly id: string;
+  /** Another way to try the example, alongside its CLI command. */
+  readonly link?: Link;
   /** Words the phone board sets differently: a shorter command, or a body
    * that points up and down instead of left and right. */
   readonly phone?: {

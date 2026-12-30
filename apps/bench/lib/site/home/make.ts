@@ -1,5 +1,6 @@
 // Relative, not `@/`, so the Make tests (outside the app's tsconfig) can
 // read the chapter's type.
+import { CHECKER_PATH } from "../content";
 import { cliCommand, taskCommand } from "./commands";
 import type { Chapter, Figure, ImageRef } from "./types";
 
@@ -205,6 +206,7 @@ export const MAKE: Chapter = {
       headline: "Seamless textures.",
       body: "Stone, plaster, linen or paper that repeats with no visible join. Here, one travertine tile is laid four times.",
       command: taskCommand("tile", "motif tile"),
+      link: { href: CHECKER_PATH, label: "Check your own tile" },
       figures: [
         picture({
           alt: "A tile of pale travertine, laid four times side by side with no visible join.",

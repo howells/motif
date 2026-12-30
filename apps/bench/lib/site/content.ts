@@ -14,3 +14,4 @@ export const SITE = {
 } as const;
 
 export const GITHUB_URL = "https://github.com/howells/motif";
+export const CHECKER_PATH = "/seamless-texture-checker";

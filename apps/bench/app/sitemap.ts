@@ -1,10 +1,9 @@
 import type { MetadataRoute } from "next";
 
-import { SITE } from "@/lib/site/content";
+import { CHECKER_PATH, SITE } from "@/lib/site/content";
 
-/** One public page. */
 function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: SITE.url }];
+  return [{ url: SITE.url }, { url: SITE.url + CHECKER_PATH }];
 }
 
 export default sitemap;

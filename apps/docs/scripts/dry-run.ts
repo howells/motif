@@ -13,7 +13,7 @@ const IMAGES = here("../public/images/commands");
 const OUTPUT = z.record(z.string(), z.json());
 
 /** Split a command line into arguments, honouring double quotes. */
-function tokenise(line: string): string[] {
+export function tokenise(line: string): string[] {
   const tokens: string[] = [];
   for (const match of line.matchAll(/"([^"]*)"|(\S+)/gu)) {
     tokens.push(match[1] ?? match[2] ?? "");

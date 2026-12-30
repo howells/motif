@@ -60,7 +60,10 @@ export const HOME: Home = {
       { href: docs(), label: "Read the docs" },
       { href: docs("commands"), label: "Browse every task" },
       { href: docs("sdk"), label: "Use it from code" },
-      { href: docs("agents"), label: "Use it with an AI agent" },
+      {
+        href: docs("agents"),
+        label: "Use it with Claude Code and other agents",
+      },
       GITHUB,
     ],
     credit: "Every picture on this page was made or edited with Motif.",

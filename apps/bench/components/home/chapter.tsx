@@ -118,8 +118,13 @@ export function WideWords({ entry }: { readonly entry: Entry }) {
         desk={{ span: 4, start: 7 }}
       >
         <EntryBody entry={entry} />
-        <div>
+        <div className="flex flex-wrap items-center gap-x-6">
           <EntryCommand entry={entry} />
+          {entry.link && (
+            <a className="home-link home-text -my-2.5" href={entry.link.href}>
+              {entry.link.label}
+            </a>
+          )}
         </div>
       </Cell>
     </Grid>
