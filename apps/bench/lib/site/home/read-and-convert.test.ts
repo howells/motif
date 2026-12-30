@@ -16,8 +16,7 @@ describe("the Read and convert chapter", () => {
   it("sits on the mount with the intro the Paper file gives it", () => {
     const { intro, tone } = READ_AND_CONVERT;
     expect({ intro, tone }).toStrictEqual({
-      intro:
-        "Ask what's in a picture, or turn it into layers, maps, vectors and 3D.",
+      intro: "Get captions, masks, layers and 3D models from your images.",
       tone: "mount",
     });
   });
@@ -31,43 +30,43 @@ describe("the Read and convert chapter", () => {
       ])
     ).toStrictEqual([
       [
-        "Ask about a picture.",
-        "Get captions, alt text, counts or the words on a label. A question costs a fraction of a penny.",
+        "Ask about an image.",
+        "Count objects, read a label or generate alt text.",
         "motif ask",
       ],
       [
-        "Select one object.",
-        "Say “the white bowl” and you get the bowl alone, cut along its real edge. Works on video too.",
+        "Select an object.",
+        "Use a phrase like “the white bowl” to mask part of a photo or video.",
         "motif segment",
       ],
       [
-        "Split a picture into layers.",
-        "The wall, the plinth and the pot each become a separate transparent layer you can move or replace.",
+        "Split an image into layers.",
+        "Move the pot, plinth and background independently.",
         "motif layers",
       ],
       [
-        "Depth, pose and edge maps.",
-        "Use them to keep a picture's structure while another tool changes the rest.",
+        "Generate depth, pose and edge maps.",
+        "Use a map from a reference photo to guide the composition of a new image.",
         "motif map",
       ],
       [
-        "Materials for 3D.",
-        "A photo of linen becomes the maps a 3D app needs to render it.",
+        "Create a 3D material.",
+        "Turn a photo of linen into a set of texture maps.",
         "motif material",
       ],
       [
         "Convert to SVG.",
-        "Logos, icons and illustrations traced as SVG, sharp at any size.",
+        "Trace a logo or illustration as a vector that stays sharp at any size.",
         "motif vectorize",
       ],
       [
-        "A 3D model from a photo.",
-        "It comes textured, with a skeleton if you want to pose it.",
+        "Build a 3D model.",
+        "Generate a textured mesh from one photo. Add a rig for animation.",
         "motif mesh",
       ],
       [
         "Make a contact sheet.",
-        "Give it your pictures. Each one is captioned with its name or price.",
+        "Compare images side by side, labelled by filename or cost.",
         "motif sheet",
       ],
     ]);
@@ -114,9 +113,9 @@ describe("the chapter's pictures", () => {
       [],
       [],
       ["Depth", "Pose", "Edges"],
-      ["Colour", "Bumps", "Shine"],
+      ["Base colour", "Normal", "Roughness"],
       ["Original, zoomed in", "SVG, zoomed in"],
-      ["The photo", "The 3D model, rigged"],
+      ["Photo", "Rigged 3D model"],
       [],
     ]);
   });

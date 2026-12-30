@@ -6,11 +6,11 @@ import { describe, expect, it } from "vitest";
 import { HOME } from "./content";
 import { MAKE } from "./make";
 
-// The Make chapter, checked against the Paper file's words (desktop
+// The Create chapter, checked against the Paper file's words (desktop
 // sections 03 to 05, phone 04 to 06), copied by hand from the artboards, so
 // a change on either side shows up here.
 
-describe("the Make chapter", () => {
+describe("the Create chapter", () => {
   it("comes first, with its title, intro and masthead link", () => {
     // The homepage's own types are out of reach from here; reading it as
     // plain data is enough to find the chapter's place.
@@ -18,46 +18,36 @@ describe("the Make chapter", () => {
     expect(home).toHaveProperty(["chapters", 0], MAKE);
     const { intro, nav, title, tone } = MAKE;
     expect({ intro, nav, title, tone }).toStrictEqual({
-      intro: "Start from a sentence, or from something you already have.",
-      nav: "What it does",
-      title: "Make",
+      intro: "Start with a prompt and add reference photos if you like.",
+      nav: "Examples",
+      title: "Create",
       tone: "ground",
     });
   });
 
   it("runs its entries in the artboards' order", () => {
     expect(MAKE.entries.map((entry) => entry.headline)).toStrictEqual([
-      "A picture from a sentence.",
-      "One picture from several of yours.",
-      "Variations.",
-      "A matching set.",
-      "No background.",
-      "Lettering, spelled right.",
-      "Film from a still.",
-      "Seamless textures.",
+      "Generate an image.",
+      "Combine a few photos.",
+      "Try a few variations.",
+      "Create a series.",
+      "Skip the background.",
+      "Add text to an image.",
+      "Animate a photo.",
+      "Make a seamless texture.",
     ]);
   });
 
-  it("gives the phone its own words where its board differs", () => {
-    const phone = MAKE.entries.flatMap((entry) =>
-      entry.phone === undefined
-        ? []
-        : [
-            {
-              body: entry.phone.body,
-              command: entry.phone.command?.text,
-              id: entry.id,
-            },
-          ]
+  it("uses shorter commands for the two longer examples on phones", () => {
+    const phone = MAKE.entries.flatMap(({ id, phoneCommand }) =>
+      phoneCommand === undefined ? [] : [{ command: phoneCommand.text, id }]
     );
     expect(phone).toStrictEqual([
       {
-        body: "Add photos of things you own and say how to arrange them. The still life above was made from the four below it.",
         command: 'motif "…" -e cup.jpg -e vase.jpg …',
         id: "from-your-photos",
       },
       {
-        body: undefined,
         command: 'motif "a label that reads…"',
         id: "lettering",
       },
@@ -97,9 +87,9 @@ describe("the Make chapter", () => {
       )
     );
     expect(captions).toStrictEqual([
-      "variations: Yours",
-      "variations: Variation one",
-      "variations: Variation two",
+      "variations: Original",
+      "variations: Variation 1",
+      "variations: Variation 2",
     ]);
   });
 });

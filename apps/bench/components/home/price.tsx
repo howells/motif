@@ -1,5 +1,4 @@
 import { CommandLink } from "@/components/home/command";
-import { Responsive } from "@/components/home/figure";
 import { Cell, Grid } from "@/components/home/grid";
 import { PRICE } from "@/lib/site/home/price";
 
@@ -36,9 +35,7 @@ export function Price() {
                 className="flex items-baseline justify-between gap-(--home-gutter) border-t border-(--rule) pt-3.75 pb-4 last:border-b last:pb-3.75 lg:pt-4.75 lg:pb-5 lg:first:border-t-0 lg:first:pt-5 lg:last:pb-4.75"
                 key={row.job}
               >
-                <dt className="home-text">
-                  <Responsive desk={row.job} phone={row.phone?.job} />
-                </dt>
+                <dt className="home-text">{row.job}</dt>
                 <dd className="home-text tabular-nums">{row.price}</dd>
               </div>
             ))}

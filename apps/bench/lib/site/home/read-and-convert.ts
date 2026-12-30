@@ -7,8 +7,8 @@ import type { Chapter, Entry } from "./types";
 
 const ASK = {
   id: "ask",
-  headline: "Ask about a picture.",
-  body: "Get captions, alt text, counts or the words on a label. A question costs a fraction of a penny.",
+  headline: "Ask about an image.",
+  body: "Count objects, read a label or generate alt text.",
   command: taskCommand("ask", "motif ask"),
   // From a real `motif ask` on this picture. If the picture or the question
   // changes, run it again and use the new answer word for word.
@@ -36,8 +36,8 @@ const ASK = {
 
 const SEGMENT = {
   id: "segment",
-  headline: "Select one object.",
-  body: "Say “the white bowl” and you get the bowl alone, cut along its real edge. Works on video too.",
+  headline: "Select an object.",
+  body: "Use a phrase like “the white bowl” to mask part of a photo or video.",
   command: taskCommand("segment", "motif segment"),
   figures: [
     {
@@ -53,8 +53,8 @@ const SEGMENT = {
 
 const LAYERS = {
   id: "layers",
-  headline: "Split a picture into layers.",
-  body: "The wall, the plinth and the pot each become a separate transparent layer you can move or replace.",
+  headline: "Split an image into layers.",
+  body: "Move the pot, plinth and background independently.",
   command: taskCommand("layers", "motif layers"),
   // Back to front. Each is its layer alone, on a square the size of the
   // tilted sheet it is drawn on.
@@ -88,8 +88,8 @@ const LAYERS = {
 
 const MAPS = {
   id: "map",
-  headline: "Depth, pose and edge maps.",
-  body: "Use them to keep a picture's structure while another tool changes the rest.",
+  headline: "Generate depth, pose and edge maps.",
+  body: "Use a map from a reference photo to guide the composition of a new image.",
   command: taskCommand("map", "motif map"),
   figures: [
     {
@@ -124,12 +124,12 @@ const MAPS = {
 
 const MATERIALS = {
   id: "material",
-  headline: "Materials for 3D.",
-  body: "A photo of linen becomes the maps a 3D app needs to render it.",
+  headline: "Create a 3D material.",
+  body: "Turn a photo of linen into a set of texture maps.",
   command: taskCommand("material", "motif material"),
   figures: [
     {
-      caption: "Colour",
+      caption: "Base colour",
       image: {
         alt: "Folds of natural cream linen, its weave visible, lit evenly.",
         height: 1400,
@@ -138,7 +138,7 @@ const MATERIALS = {
       },
     },
     {
-      caption: "Bumps",
+      caption: "Normal",
       image: {
         alt: "The same linen as a blue and violet normal map, its folds and weave as shifts of colour.",
         height: 1400,
@@ -147,7 +147,7 @@ const MATERIALS = {
       },
     },
     {
-      caption: "Shine",
+      caption: "Roughness",
       image: {
         alt: "The same linen as a roughness map in dark greys.",
         height: 1400,
@@ -161,7 +161,7 @@ const MATERIALS = {
 const VECTORIZE = {
   id: "vectorize",
   headline: "Convert to SVG.",
-  body: "Logos, icons and illustrations traced as SVG, sharp at any size.",
+  body: "Trace a logo or illustration as a vector that stays sharp at any size.",
   command: taskCommand("vectorize", "motif vectorize"),
   figures: [
     {
@@ -187,12 +187,12 @@ const VECTORIZE = {
 
 const MESH = {
   id: "mesh",
-  headline: "A 3D model from a photo.",
-  body: "It comes textured, with a skeleton if you want to pose it.",
+  headline: "Build a 3D model.",
+  body: "Generate a textured mesh from one photo. Add a rig for animation.",
   command: taskCommand("mesh", "motif mesh"),
   figures: [
     {
-      caption: "The photo",
+      caption: "Photo",
       image: {
         alt: "A woman in a loose linen top and trousers standing in a bare room with a tall window.",
         height: 1400,
@@ -201,7 +201,7 @@ const MESH = {
       },
     },
     {
-      caption: "The 3D model, rigged",
+      caption: "Rigged 3D model",
       image: {
         alt: "The same woman as a textured 3D model, standing on her own with no room around her.",
         height: 532,
@@ -215,7 +215,7 @@ const MESH = {
 const SHEET = {
   id: "sheet",
   headline: "Make a contact sheet.",
-  body: "Give it your pictures. Each one is captioned with its name or price.",
+  body: "Compare images side by side, labelled by filename or cost.",
   command: cliCommand("sheet", "motif sheet"),
   figures: [
     {
@@ -240,8 +240,7 @@ const SHEET = {
 export const READ_AND_CONVERT: Chapter = {
   id: "read-and-convert",
   title: "Read and convert",
-  intro:
-    "Ask what's in a picture, or turn it into layers, maps, vectors and 3D.",
+  intro: "Get captions, masks, layers and 3D models from your images.",
   tone: "mount",
   entries: [ASK, SEGMENT, LAYERS, MAPS, MATERIALS, VECTORIZE, MESH, SHEET],
 };

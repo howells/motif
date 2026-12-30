@@ -33,7 +33,7 @@ export const HOME: Home = {
     install: SDK_INSTALL,
     cli: { href: CLI_INSTALL.docs, label: "Or use the CLI" },
     figure: {
-      caption: "Made from one sentence.",
+      caption: "The prompt",
       command: taskCommand(
         "generate",
         'motif "amber bottles and a brass dish on a walnut shelf…"'
@@ -45,8 +45,7 @@ export const HOME: Home = {
         width: 2560,
       },
       phone: {
-        caption:
-          "Made from one sentence: “amber bottles and a brass dish on a walnut shelf”.",
+        caption: "“amber bottles and a brass dish on a walnut shelf”",
         image: {
           alt: STILL_LIFE,
           height: 1440,
@@ -68,7 +67,7 @@ export const HOME: Home = {
       { href: docs("commands"), label: "Browse every task" },
       {
         href: docs("agents"),
-        label: "Use it with Claude Code and other agents",
+        label: "Use Motif with Claude Code and other agents",
       },
       GITHUB,
     ],

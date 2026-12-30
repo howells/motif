@@ -63,8 +63,8 @@ describe("the Edit chapter", () => {
       ["The original photo"],
       ["360 pixels", "1,440 pixels"],
       ["Flat daylight", "Evening light"],
-      ["Your photo", "The reference"],
-      ["Wearing it", "The person", "The jacket"],
+      ["Original", "Style reference"],
+      ["Result", "Person", "Jacket"],
       ["Before", "After"],
     ]);
   });

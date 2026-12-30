@@ -263,7 +263,7 @@ export const LOOK_STRIP_LABEL = "Looks";
 /** The six Mood plates under their headline, and the `--mood` flag. */
 const MOOD_ROW: Entry = {
   id: "moods",
-  headline: "One kitchen prompt in six moods.",
+  headline: "One kitchen, six moods.",
   command: moodFlag("lamplit"),
   figures: MOOD_PLATES.map(({ image, label }) => ({ caption: label, image })),
 };
@@ -271,7 +271,7 @@ const MOOD_ROW: Entry = {
 /** Four Shot and Lens plates under their headline, and a `--shot` flag. */
 const CAMERA_ROW: Entry = {
   id: "camera",
-  headline: "One prompt, four cameras.",
+  headline: "From wide shots to close-ups.",
   command: shotFlag("overhead"),
   figures: CAMERA_PLATES.map(({ image, label }) => ({ caption: label, image })),
 };
@@ -280,7 +280,7 @@ export const LOOKS_AND_MOODS: Chapter = {
   id: "looks-and-moods",
   title: "Looks and moods",
   intro:
-    "Nine house styles you can add to any prompt. A mood sets the light; a shot and a lens set the camera.",
+    "Choose from nine styles. For photos, you can also set the lighting, framing and lens.",
   nav: "Looks",
   tone: "ground",
   entries: [LOOK_ROW, MOOD_ROW, CAMERA_ROW],

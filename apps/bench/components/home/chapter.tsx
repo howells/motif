@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import { CommandLink } from "@/components/home/command";
-import { Responsive } from "@/components/home/figure";
 import { Cell, Grid } from "@/components/home/grid";
 import type { Chapter, Entry } from "@/lib/site/home/types";
 
@@ -63,18 +62,13 @@ export function EntryHeadline({ entry }: { readonly entry: Entry }) {
   return <Headline>{wordsOf(entry).headline}</Headline>;
 }
 
-/** The entry's line, with the phone's own where it has one. */
 export function EntryBody({ entry }: { readonly entry: Entry }) {
-  return (
-    <Text>
-      <Responsive desk={wordsOf(entry).body} phone={entry.phone?.body} />
-    </Text>
-  );
+  return <Text>{wordsOf(entry).body}</Text>;
 }
 
 /** The entry's command, with the phone's shorter one where it has one. */
 export function EntryCommand({ entry }: { readonly entry: Entry }) {
-  const phone = entry.phone?.command;
+  const phone = entry.phoneCommand;
   if (phone === undefined) {
     return <CommandLink command={entry.command} />;
   }

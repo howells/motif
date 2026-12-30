@@ -7,7 +7,7 @@ import type { Chapter, Entry } from "@/lib/site/home/types";
 const erase = {
   id: "remove-an-object",
   headline: "Remove an object.",
-  body: "Name it, and Motif removes it and fills in the space behind.",
+  body: "Ask Motif to remove the small bottle and fill in the gap.",
   command: taskCommand("erase", "motif erase"),
   figures: [
     {
@@ -34,7 +34,7 @@ const erase = {
 const cutout = {
   id: "remove-the-background",
   headline: "Remove the background.",
-  body: "The subject keeps a clean edge, ready to place on a page or in a new scene.",
+  body: "Cut out the subject of a photo or video.",
   command: taskCommand("cutout", "motif cutout"),
   figures: [
     {
@@ -59,7 +59,7 @@ const cutout = {
 const reframe = {
   id: "extend-the-frame",
   headline: "Extend the frame.",
-  body: "Turn a wide shot into a square or a tall one. Motif paints in what lies past the old edges.",
+  body: "Turn a landscape photo into a square without cropping the original.",
   command: taskCommand("reframe", "motif reframe"),
   figures: [
     {
@@ -82,8 +82,8 @@ const reframe = {
 
 const upscale = {
   id: "upscale",
-  headline: "Upscale up to four times.",
-  body: "Detail is redrawn at the new size, so the picture stays sharp.",
+  headline: "Upscale an image.",
+  body: "This photo went from 360 to 1,440 pixels wide.",
   command: taskCommand("upscale", "motif upscale"),
   figures: [
     {
@@ -109,8 +109,8 @@ const upscale = {
 
 const relight = {
   id: "relight",
-  headline: "Relight a photo.",
-  body: "Say what time of day it should be. Everything in the room stays where it was. You can also soften harsh light.",
+  headline: "Change the lighting.",
+  body: "Swap daylight for warm lamplight or soften harsh shadows.",
   command: taskCommand("relight", "motif relight"),
   figures: [
     {
@@ -148,8 +148,8 @@ const relight = {
 
 const restyle = {
   id: "match-the-style",
-  headline: "Match the style of another picture.",
-  body: "Use a drawing, print or photograph as the reference. Your picture is redrawn in that style, with everything kept in place.",
+  headline: "Match a style.",
+  body: "Use a reference image to turn a photo into an ink and watercolour illustration.",
   command: taskCommand("restyle", "motif restyle"),
   figures: [
     {
@@ -161,7 +161,7 @@ const restyle = {
       },
     },
     {
-      caption: "Your photo",
+      caption: "Original",
       image: {
         alt: "A sunlit room with a wooden bench, a cream throw and a branch in a white vase.",
         height: 781,
@@ -170,7 +170,7 @@ const restyle = {
       },
     },
     {
-      caption: "The reference",
+      caption: "Style reference",
       image: {
         alt: "An ink and watercolour drawing of a kitchen with dark green cabinets, pendant lamps and stools.",
         height: 1024,
@@ -183,12 +183,12 @@ const restyle = {
 
 const tryOn = {
   id: "put-on-a-garment",
-  headline: "Put a garment on a person.",
-  body: "Give it a photo of the garment and a photo of the person. Motif shows them wearing it, folds and fit included.",
+  headline: "Try on clothes.",
+  body: "Preview a jacket on someone using a portrait and a product photo.",
   command: taskCommand("try-on", "motif try-on"),
   figures: [
     {
-      caption: "Wearing it",
+      caption: "Result",
       image: {
         alt: "A woman standing barefoot in a plaster-walled room, wearing a rust cotton work jacket over linen trousers.",
         height: 2048,
@@ -197,7 +197,7 @@ const tryOn = {
       },
     },
     {
-      caption: "The person",
+      caption: "Person",
       image: {
         alt: "The same woman in a white T-shirt and linen trousers.",
         height: 2048,
@@ -206,7 +206,7 @@ const tryOn = {
       },
     },
     {
-      caption: "The jacket",
+      caption: "Jacket",
       image: {
         alt: "A rust cotton work jacket laid flat on a cream ground.",
         height: 1256,
@@ -219,8 +219,8 @@ const tryOn = {
 
 const restore = {
   id: "repair-a-damaged-photo",
-  headline: "Repair a damaged photo.",
-  body: "Fixes blur, noise and faded colour without changing what's in the picture.",
+  headline: "Restore a photo.",
+  body: "Reduce blur and noise, and bring back faded colours.",
   command: taskCommand("restore", "motif restore"),
   figures: [
     {
@@ -246,7 +246,7 @@ export const EDIT = {
   id: "edit",
   title: "Edit",
   intro:
-    "Change pictures you already have. Every edit saves a new file and leaves the original as it was.",
+    "The CLI saves edits as new files by default, so you keep the original.",
   tone: "ground",
   entries: [erase, cutout, reframe, upscale, relight, restyle, tryOn, restore],
 } as const satisfies Chapter;

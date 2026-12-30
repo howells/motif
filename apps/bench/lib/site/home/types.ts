@@ -74,12 +74,8 @@ export interface Entry {
   readonly id: string;
   /** Another way to try the example, alongside its CLI command. */
   readonly link?: Link;
-  /** Words the phone board sets differently: a shorter command, or a body
-   * that points up and down instead of left and right. */
-  readonly phone?: {
-    readonly body?: string;
-    readonly command?: Command;
-  };
+  /** A shorter example for the phone, where the full command would wrap. */
+  readonly phoneCommand?: Command;
 }
 
 export interface Chapter {

@@ -4,8 +4,8 @@ import { CHECKER_PATH } from "../content";
 import { cliCommand, taskCommand } from "./commands";
 import type { Chapter, Figure, ImageRef } from "./types";
 
-/** The Make chapter, as the Paper file "Motif" sets it: desktop sections 03
- * (Make), 04 (Seamless textures) and 05 (Make, continued); phone 04 to 06. */
+/** The Create chapter, as the Paper file "Motif" sets it: desktop sections 03
+ * (Create), 04 (Seamless textures) and 05 (Create, continued); phone 04 to 06. */
 
 const VASE: ImageRef = {
   alt: "A cream stoneware vase on a linen cloth by a window.",
@@ -29,15 +29,15 @@ function seriesFrame(number: string, alt: string): Figure {
 
 export const MAKE: Chapter = {
   id: "make",
-  title: "Make",
-  intro: "Start from a sentence, or from something you already have.",
-  nav: "What it does",
+  title: "Create",
+  intro: "Start with a prompt and add reference photos if you like.",
+  nav: "Examples",
   tone: "ground",
   entries: [
     {
       id: "from-a-sentence",
-      headline: "A picture from a sentence.",
-      body: "Describe it as you'd brief a photographer.",
+      headline: "Generate an image.",
+      body: "Switch models without changing how you set the aspect ratio or resolution.",
       command: taskCommand("generate", 'motif "…"'),
       figures: [
         picture({
@@ -62,16 +62,16 @@ export const MAKE: Chapter = {
     },
     {
       id: "from-your-photos",
-      headline: "One picture from several of yours.",
-      body: "Add photos of things you own and say how to arrange them. The still life on the left was made from these four.",
+      headline: "Combine a few photos.",
+      body: "The cup, vase, bottle and linen each came from a different photo.",
       command: taskCommand(
         "generate",
         'motif "…" -e cup.jpg -e linen.jpg -e vase.jpg -e bottle.jpg'
       ),
-      phone: {
-        body: "Add photos of things you own and say how to arrange them. The still life above was made from the four below it.",
-        command: taskCommand("generate", 'motif "…" -e cup.jpg -e vase.jpg …'),
-      },
+      phoneCommand: taskCommand(
+        "generate",
+        'motif "…" -e cup.jpg -e vase.jpg …'
+      ),
       figures: [
         picture({
           alt: "A still life of a ribbed cup, a cream vase and an amber bottle on folded linen against an olive wall.",
@@ -102,13 +102,13 @@ export const MAKE: Chapter = {
     },
     {
       id: "variations",
-      headline: "Variations.",
-      body: "Give it one picture and get several new versions of it.",
+      headline: "Try a few variations.",
+      body: "Keep the original prompt or change a detail, like the shape of the vase.",
       command: taskCommand("vary", "motif vary"),
       figures: [
-        { caption: "Yours", image: VASE },
+        { caption: "Original", image: VASE },
         {
-          caption: "Variation one",
+          caption: "Variation 1",
           image: {
             alt: "A rounder stoneware vase holding dried flowers, on a linen cloth by a window.",
             height: 1000,
@@ -117,7 +117,7 @@ export const MAKE: Chapter = {
           },
         },
         {
-          caption: "Variation two",
+          caption: "Variation 2",
           image: {
             alt: "A pale green vase holding dried grasses and honesty, on linen in front of a curtain.",
             height: 1000,
@@ -129,8 +129,8 @@ export const MAKE: Chapter = {
     },
     {
       id: "matching-set",
-      headline: "A matching set.",
-      body: "Name a theme and how many pictures you want. They come back in the same light and colour.",
+      headline: "Create a series.",
+      body: "Pick a theme and generate a set of images in the same style.",
       command: cliCommand("series", "motif series run"),
       figures: [
         seriesFrame(
@@ -155,8 +155,8 @@ export const MAKE: Chapter = {
     },
     {
       id: "no-background",
-      headline: "No background.",
-      body: "The picture comes back transparent, so there's nothing to cut out.",
+      headline: "Skip the background.",
+      body: "Generate a cutout you can drop straight into a design.",
       command: taskCommand("generate", 'motif "…" --transparent'),
       figures: [
         picture({
@@ -169,12 +169,10 @@ export const MAKE: Chapter = {
     },
     {
       id: "lettering",
-      headline: "Lettering, spelled right.",
-      body: "Put the words in your prompt and they appear as written. This label came from the prompt.",
+      headline: "Add text to an image.",
+      body: "Put the exact wording for a label or sign in your prompt.",
       command: taskCommand("generate", 'motif "a bottle label that reads…"'),
-      phone: {
-        command: taskCommand("generate", 'motif "a label that reads…"'),
-      },
+      phoneCommand: taskCommand("generate", 'motif "a label that reads…"'),
       figures: [
         picture({
           alt: "An amber bottle whose cream label reads “Motif”, beside a sprig of dried herb against a terracotta wall.",
@@ -186,8 +184,8 @@ export const MAKE: Chapter = {
     },
     {
       id: "film",
-      headline: "Film from a still.",
-      body: "A few seconds long. Here the light moves across the shelf and the bottles stay where they are.",
+      headline: "Animate a photo.",
+      body: "Ask for the sunlight to move across the shelf while the bottles stay still.",
       command: taskCommand("animate", "motif animate"),
       figures: [
         {
@@ -203,8 +201,8 @@ export const MAKE: Chapter = {
     },
     {
       id: "seamless-textures",
-      headline: "Seamless textures.",
-      body: "Stone, plaster, linen or paper that repeats with no visible join. Here, one travertine tile is laid four times.",
+      headline: "Make a seamless texture.",
+      body: "The same travertine tile repeats four times without a visible seam.",
       command: taskCommand("tile", "motif tile"),
       link: { href: CHECKER_PATH, label: "Check your own tile" },
       figures: [

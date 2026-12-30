@@ -5,8 +5,6 @@ import type { Chapter, Command } from "@/lib/site/home/types";
 interface PriceRow {
   /** The job in plain words. */
   readonly job: string;
-  /** The phone board's shorter wording, where it differs. */
-  readonly phone?: { readonly job: string };
   /** What a dry run of `request` quotes, exactly as the SDK's `formatCost`
    * prints it. The price test re-runs the dry run and fails on any
    * difference, so change the request and the price together. */
@@ -30,15 +28,15 @@ const DRY_RUN: Command = { docs: docs("quickstart"), text: "--dry-run" };
 
 export const PRICE: PriceChapter = {
   id: "price",
-  title: "Check before you spend.",
+  title: "Check the cost.",
   intro:
-    "A dry run shows what Motif would do, and the price when it's known in advance. Nothing is spent.",
+    "A dry run is free. You’ll see the model and a cost estimate when available.",
   tone: "ground",
   entries: [],
   command: DRY_RUN,
   rows: [
     {
-      job: "Count the blocks of clay in a photo",
+      job: "Count blocks of clay in a photo",
       price: "$0.002",
       request: [
         "ask",
@@ -47,7 +45,7 @@ export const PRICE: PriceChapter = {
       ],
     },
     {
-      job: "Upscale a photo four times",
+      job: "Upscale a photo by 4×",
       price: "$0.062",
       request: ["upscale", "/demo/upscale/source.jpg", "--scale", "4"],
     },
@@ -57,8 +55,7 @@ export const PRICE: PriceChapter = {
       request: ["tile", "a seamless travertine tile"],
     },
     {
-      job: "Make five seconds of film from a still",
-      phone: { job: "Five seconds of film from a still" },
+      job: "Animate a photo for five seconds",
       price: "$0.840",
       request: [
         "animate",
@@ -69,5 +66,5 @@ export const PRICE: PriceChapter = {
       ],
     },
   ],
-  note: "Prices from dry runs.",
+  note: "Estimated costs in USD.",
 };
