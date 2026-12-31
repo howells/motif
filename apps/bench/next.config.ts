@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
     return [
       { destination: `${DOCS_ORIGIN}/docs`, source: "/docs" },
       { destination: `${DOCS_ORIGIN}/docs/:path*`, source: "/docs/:path*" },
+      {
+        destination: `${DOCS_ORIGIN}/docs/.well-known/agent-skills/:path*`,
+        source: "/.well-known/agent-skills/:path*",
+      },
       { destination: `${DOCS_ORIGIN}/docs/llms.txt`, source: "/llms.txt" },
       {
         destination: `${DOCS_ORIGIN}/docs/llms-full.txt`,

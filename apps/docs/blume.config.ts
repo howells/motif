@@ -16,10 +16,9 @@ export default defineConfig({
     llmsTxt: {
       details: `Use Node.js 22.12 or later. Install the SDK with \`npm install @howells/motif-sdk\` or the CLI with \`npm install -g @howells/motif-cli\`. Add \`--dry-run\` to a CLI command to preview the request and estimated cost for free. When the total is unknown, the CLI returns \`cost: null\`. Check [results and costs](${SITE}/docs/results) for the saved file fields and how to resume a queued request. To inspect a repeating pattern locally, use the [seamless texture checker](${SITE}/seamless-texture-checker).`,
     },
-    // The MCP server is a live endpoint, so it needs a server adapter. This
-    // site is static, so it stays off; llms.txt and the raw Markdown mirror
-    // are the agent surface.
+    // The MCP server needs a live endpoint. The skills and Markdown are static.
     mcp: { enabled: false },
+    skills: "../../skills",
   },
   deployment: {
     base: "/docs",
