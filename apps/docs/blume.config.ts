@@ -1,5 +1,6 @@
 import { defineConfig } from "blume";
 
+import { guideTransition } from "./guide-transition";
 import { GROUPS } from "./scripts/commands";
 
 const SITE = "https://motif-sdk.dev";
@@ -42,6 +43,7 @@ export default defineConfig({
       { href: `${SITE}/docs/llms.txt`, label: "llms.txt" },
     ],
   },
+  integrations: [guideTransition],
   logo: { href: SITE, text: "Motif" },
   markdown: { code: { icons: false } },
   navigation: {

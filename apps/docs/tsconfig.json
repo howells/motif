@@ -4,5 +4,11 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["scripts", "blume.config.ts", "components.ts", "docs/**/meta.ts"]
+  "include": [
+    "scripts",
+    "blume.config.ts",
+    "guide-transition.ts",
+    "components.ts",
+    "docs/**/meta.ts"
+  ]
 }

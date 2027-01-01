@@ -201,7 +201,7 @@ function pictures(items: readonly Picture[]): string {
 
     return [
       "  <figure>",
-      `    <img src="/images/commands/${item.file}" alt="${item.alt}" loading="lazy"${style} />`,
+      `    <img src="/images/commands/${item.file}" alt="${item.alt}" loading="eager" fetchpriority="high"${style} />`,
       `    <figcaption>${item.caption}</figcaption>`,
       "  </figure>",
     ].join("\n");
@@ -211,6 +211,9 @@ function pictures(items: readonly Picture[]): string {
     `<div class="docs-pictures docs-pictures-${items.length}">`,
     ...figures,
     "</div>",
+    // The first frame waits for this, so the pictures are there to move
+    // (../guide-transition.ts).
+    '<span id="docs-pictures-end"></span>',
   ].join("\n");
 }
 

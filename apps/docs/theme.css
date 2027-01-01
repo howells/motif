@@ -682,3 +682,30 @@ a:has(> svg use[href="#blume-i-arrow-right"]) .text-xs {
 p.font-semibold {
   font-weight: 500;
 }
+
+/* A home example and its guide are two documents that share a picture. The
+   browser carries it across and fades the rest. Asking for less motion leaves
+   both pages loading as they always did. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+
+::view-transition-group(motif-picture) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  overflow: clip;
+}
+
+::view-transition-old(motif-picture),
+::view-transition-new(motif-picture) {
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 320ms;
+}
